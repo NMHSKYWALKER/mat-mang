@@ -16,6 +16,7 @@ export function setupShell(game: Phaser.Game): void {
   const app = el('app');
   const start = el('start');
   const startPrompt = el('start-prompt');
+  const startHelp = el('start-help');
   const rotate = el('rotate');
   const touchRoot = el('touch');
 
@@ -23,6 +24,9 @@ export function setupShell(game: Phaser.Game): void {
   const onReady = () => {
     start.classList.add('ready');
     startPrompt.textContent = session.touch ? 'TAP TO START' : 'PRESS SPACE TO START';
+    startHelp.textContent = session.touch
+      ? 'HOLD ▶ RUN · ◀ BRAKE · TAP JUMP, TAP AGAIN TO FLUTTER · SWIPE ↓ DUCK'
+      : '→ RUN · ← BRAKE · SPACE JUMP, AGAIN TO FLUTTER · ↓ DUCK';
   };
   if (session.ready) onReady();
   else game.events.once(READY_EVENT, onReady);

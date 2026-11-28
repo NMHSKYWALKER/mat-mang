@@ -8,9 +8,16 @@
 import Phaser from 'phaser';
 import { ZZFX } from 'zzfx';
 
+// Phase 1 placeholders for game feel; the real sound pass is Phase 4.
 export const SFX = {
   jump: [0.9, 0, 260, 0.005, 0.03, 0.09, 1, 1, 12],
   start: [0.8, 0, 520, 0, 0.03, 0.08, 0, 1, 0, 0, 260, 0.04],
+  flutter: [0.5, 0, 700, 0.01, 0.12, 0.06, 0, 1.5, 0, 0, 0, 0, 0.03, 0, 0, 0, 0, 0.6],
+  hit: [1, 0, 140, 0, 0.04, 0.22, 3, 1.6, -6, 0, 0, 0, 0, 1.2, 0, 0.1],
+  land: [1.4, 0, 55, 0, 0.06, 0.35, 4, 2, 0, 0, 0, 0, 0, 0.9, 0, 0.3],
+  warn: [0.4, 0, 900, 0, 0.03, 0.03, 1, 1, 0, 0, 0, 0, 0.07],
+  caught: [0.9, 0, 420, 0, 0.12, 0.45, 2, 1, -9, 0, 0, 0, 0, 0, 0, 0.1],
+  clear: [0.8, 0, 523, 0, 0.12, 0.3, 0, 1, 0, 0, 262, 0.08, 0.12],
 } satisfies Record<string, (number | undefined)[]>;
 
 export type SfxName = keyof typeof SFX;

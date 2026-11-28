@@ -9,7 +9,7 @@ import { COLORS, GAME_HEIGHT, GAME_WIDTH } from './config.ts';
 import { isIOS, isTouchDevice, params } from './platform.ts';
 import { BootScene } from './scenes/BootScene.ts';
 import { PreloadScene } from './scenes/PreloadScene.ts';
-import { TestScene } from './scenes/TestScene.ts';
+import { ChaseScene } from './scenes/ChaseScene.ts';
 import { setupShell } from './ui/shell.ts';
 import { installRemoteLog } from './debug/remote-log.ts';
 
@@ -38,7 +38,7 @@ const game = new Phaser.Game({
   input: { keyboard: false, mouse: false, touch: false, gamepad: false },
   disableContextMenu: true,
   banner: false,
-  scene: [BootScene, PreloadScene, TestScene],
+  scene: [BootScene, PreloadScene, ChaseScene],
 });
 
 setupShell(game);

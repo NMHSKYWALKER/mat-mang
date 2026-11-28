@@ -118,7 +118,11 @@ export class ActionGesture {
   up(id: number, now: number): ActionState {
     const f = this.live(id);
     if (f) {
-      if (f.mode === 'pending') this.decide(f, 'jump', 'tap', now);
+      if (f.mode === 'pending') {
+        this.decide(f, 'jump', 'tap', now);
+        // Even a tap too short for the clock to measure (Safari counts whole ms) has to jump.
+        f.lag = Math.max(f.lag, 1);
+      }
       if (f.mode === 'jump' && f.lag > 0) f.releaseAt = now + f.lag;
       else this.fingers.delete(id);
     }

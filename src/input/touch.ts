@@ -20,11 +20,14 @@ export function attachTouch(input: Input, root: HTMLElement): () => void {
   // Dev only: one line per touch in the dev server's terminal, to tune the wait from real thumbs.
   actGesture.onDecide = (d) => rlog(`touch ${d.how} → ${d.as} after ${Math.round(d.afterMs)} ms`);
 
-  // The split line between ◀ and ▶: halfway between the two buttons' centres.
+  // The split line between ◀ and ▶: touchTuning.splitAt of the way from ◀'s centre to ▶'s
+  // (halfway by default). Everything left of it in the steering zone brakes, right of it runs.
   const splitX = () => {
     const a = btnLeft.getBoundingClientRect();
     const b = btnRight.getBoundingClientRect();
-    return (a.left + a.right + b.left + b.right) / 4;
+    const fromX = (a.left + a.right) / 2;
+    const toX = (b.left + b.right) / 2;
+    return fromX + (toX - fromX) * touchTuning.splitAt;
   };
   const swipeDistance = () => Math.max(14, Math.min(40, window.innerHeight * 0.05));
 

@@ -27,13 +27,37 @@ Dev pages: `/` is the game, `/art.html` plays every animation for art review.
 
 | Path | What |
 | --- | --- |
-| `src/` | The game. `sim/` is plain-TypeScript game logic (fixed 60 Hz, unit-tested), `scenes/` is Phaser rendering, `input/` merges keyboard and touch |
+| `src/` | The game. `sim/` is plain-TypeScript game logic (fixed 60 Hz, unit-tested), `scenes/` and `view/` are Phaser rendering, `input/` merges keyboard and touch |
+| `src/rounds/` | Round layouts as JSON. Save one while `npm run dev` runs and the game restarts the round with it |
+| `src/sim/tuning.ts` | Every tuning number, with its default |
 | `art/` | Pixel art as text grids, one character per pixel (`palette.art` holds the colours) |
 | `audio-src/voice/` | Your voice recordings go here. See [`docs/voice-lines.md`](docs/voice-lines.md) |
 | `audio-src/music/` | Music tracks go here. See [`docs/music-slots.md`](docs/music-slots.md) |
 | `public/assets/` | What the game loads (generated sprites, converted MP3s) |
 | `scripts/` | The art and audio pipelines |
 | `tests/` | `unit/` (Vitest) and `e2e/` (Playwright) |
+
+## Playing and tuning the chase (Phase 1)
+
+| Keyboard | Phone | Does |
+| --- | --- | --- |
+| → | hold ▶ | Sprint |
+| (nothing) | (nothing) | Jog: slower than the auntie, so easing off costs you |
+| ← | hold ◀ | Brake hard, then step back |
+| Space or ↑ (hold for higher) | tap the right side | Jump. Press again at the top of a jump to **flutter** |
+| ↓ | swipe down on the right side | Duck (in the air: drop fast) |
+
+At the start of the round her shadow appears on you: run. A hit costs you a stumble, and she does the rest. Motorbikes back out of gates: ease off or brake to let them pass.
+
+With `?debug` in the address, the panel has:
+
+- **Test:** restart, the Gap regrowth variant (**A**: lost Gap never comes back; **B**: it slowly grows back while you run clean), god mode, hitboxes, the autopilot, slow motion, and the red Gap bar (one notch per hit you can still afford; switch it off to feel the chase the way a player will: the real game has no meter).
+- A slider for every number, grouped (chicken, stumble, Gap and pursuer, the Drop, camera). Your changes are saved in that browser and survive reloads. **reset all to defaults** clears them.
+- **Touch (phone):** the tap wait and swipe for jump and duck, and the layout: how wide the steering side is, the size and place of ◀ ▶, and where ◀ ends and ▶ begins. Tune it with your thumbs on the phone; it's saved there too.
+- **send tuning to terminal** prints everything you changed (tuning and touch) in the `npm run dev` terminal, so the numbers can go into the code.
+- The Gap in seconds and in "hits" (1 hit = the Gap one stumble costs), shown top left in the game too.
+
+Every death and clear prints a line in the dev terminal: where, hits, start and minimum Gap, and the variant.
 
 ## Testing on a phone over Wi-Fi
 

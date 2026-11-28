@@ -36,7 +36,9 @@ if (!arg || !/^[a-z0-9_-]+$/.test(arg)) {
 const draftDir = path.join(root, 'art', 'drafts');
 const outDir = path.join(root, 'art-preview', 'drafts', arg);
 const globalPalette = parsePalette(await readFile(path.join(root, 'art', 'palette.art'), 'utf8'), 'art/palette.art');
-const files = (await readdir(draftDir)).filter((f) => f === `${arg}.art` || (f.startsWith(`${arg}-`) && f.endsWith('.art'))).sort();
+const files = (await readdir(draftDir))
+  .filter((f) => f === `${arg}.art` || (f.startsWith(`${arg}-`) && f.endsWith('.art')))
+  .sort((a, b) => Number(b === `${arg}.art`) - Number(a === `${arg}.art`) || a.localeCompare(b)); // the base sheet first
 if (!files.length) {
   console.error(`no drafts: art/drafts/${arg}.art or ${arg}-*.art`);
   process.exit(1);
@@ -176,15 +178,22 @@ const imgSet = (set: Record<string, string>, alt: string) =>
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
 
-// Lineup: every draft's run (or first) animation on one ground line, at phone size.
-const lineupAnims = drafts.map((d) => d.sheet.anims.find((a) => a.name === 'run') ?? d.sheet.anims[0]).filter((a): a is AnimDef => !!a);
+// Lineup: every draft's run (or first) animation on one ground line, at phone size. For other
+// characters, the game's chicken runs at the right end for scale.
+const lineupDrafts = [...drafts];
+const withChicken = !arg.startsWith('chicken');
+if (withChicken) {
+  const sheet = parseSheet(await readFile(path.join(root, 'art', 'chicken.art'), 'utf8'), 'art/chicken.art', globalPalette);
+  lineupDrafts.push({ sheet, caption: [], colour: usesColour(sheet) });
+}
+const lineupAnims = lineupDrafts.map((d) => d.sheet.anims.find((a) => a.name === 'run') ?? d.sheet.anims[0]).filter((a): a is AnimDef => !!a);
 const gap = 14 * LINEUP_SCALE;
-const groundY = Math.max(...drafts.map((d) => d.sheet.pivotY)) * LINEUP_SCALE + 3 * LINEUP_SCALE;
-const lineupW = drafts.reduce((s, d) => s + d.sheet.width * LINEUP_SCALE + gap, gap);
+const groundY = Math.max(...lineupDrafts.map((d) => d.sheet.pivotY)) * LINEUP_SCALE + 3 * LINEUP_SCALE;
+const lineupW = lineupDrafts.reduce((s, d) => s + d.sheet.width * LINEUP_SCALE + gap, gap);
 const lineupH = groundY + 4 * LINEUP_SCALE;
 const lineup = await gifSet('lineup', lineupW, lineupH, lineupAnims, (r, names, mode) => {
   let x = gap;
-  drafts.forEach((d, i) => {
+  lineupDrafts.forEach((d, i) => {
     paint(r, d, names[i] ?? '', x, groundY - d.sheet.pivotY * LINEUP_SCALE, LINEUP_SCALE, mode);
     x += d.sheet.width * LINEUP_SCALE + gap;
   });
@@ -281,7 +290,7 @@ const html = `<!doctype html>
 <input type="checkbox" id="night" class="tog"><label for="night">night</label>
 <input type="checkbox" id="slow" class="tog"><label for="slow">slow motion (¼ speed)</label>
 <main>
-  <h3>Actual size on a phone (4× of the 480×270 game), running</h3>
+  <h3>Actual size on a phone (4× of the 480×270 game), running${withChicken ? ' · the game\'s chicken on the right, for scale' : ''}</h3>
   ${imgSet(lineup, 'all drafts running')}
   ${cards.join('\n')}
 </main>

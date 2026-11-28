@@ -25,6 +25,7 @@ async function load(page: Page) {
 }
 
 const chicken = (page: Page) => page.evaluate(() => window.__mm!.chicken()!);
+const run = (page: Page) => page.evaluate(() => window.__mm!.run()!);
 
 /** Synthetic touch-pointer events on the touch zones (works the same in Chromium and WebKit). */
 async function pointer(page: Page, type: 'pointerdown' | 'pointermove' | 'pointerup', id: number, x: number, y: number) {
@@ -91,27 +92,29 @@ test('controls move the chicken and sounds play', async ({ page }, testInfo) => 
   test.skip(portrait, 'portrait shows the rotate card instead');
   const errors = watchErrors(page);
   await load(page);
+  await page.evaluate(() => window.__mm!.setDebug({ god: true })); // nobody gets caught mid-test
 
-  // Start: tap on touch screens, Space on desktop. The voice line plays after it.
+  // Start: tap on touch screens, Space on desktop. The Drop starts with her battle cry.
   if (touch) await page.tap('#start');
   else await page.keyboard.press('Space');
   await expect.poll(() => page.evaluate(() => window.__mm!.started())).toBe(true);
   await expect(page.locator('#start')).toBeHidden();
-  await expect.poll(() => page.evaluate(() => window.__mm!.sounds())).toContain('voice/auntie-dung-lai-1');
+  await expect.poll(() => page.evaluate(() => window.__mm!.sounds())).toContain('voice/auntie-battle-cry');
 
   const x0 = (await chicken(page)).x;
+  const cam0 = (await run(page)).cameraX;
 
   if (!touch) {
-    // → moves right, ← moves back.
+    // → runs (and the camera follows), ← brakes and steps back.
+    // (Polled rather than timed: a busy machine renders fewer frames, and the game caps how far
+    // one slow frame moves things.)
     await page.keyboard.down('ArrowRight');
-    await page.waitForTimeout(500);
+    await expect.poll(async () => (await chicken(page)).x).toBeGreaterThan(x0 + 30);
+    await expect.poll(async () => (await run(page)).cameraX).toBeGreaterThan(cam0 + 20);
     await page.keyboard.up('ArrowRight');
-    const x1 = (await chicken(page)).x;
-    expect(x1).toBeGreaterThan(x0 + 30);
     await page.keyboard.down('ArrowLeft');
-    await page.waitForTimeout(300);
+    await expect.poll(async () => (await chicken(page)).vx).toBeLessThan(0);
     await page.keyboard.up('ArrowLeft');
-    expect((await chicken(page)).x).toBeLessThan(x1);
 
     // Space jumps (and plays the jump sound).
     await page.keyboard.down('Space');
@@ -125,21 +128,19 @@ test('controls move the chicken and sounds play', async ({ page }, testInfo) => 
     await expect.poll(async () => (await chicken(page)).ducking).toBe(true);
     await page.keyboard.up('ArrowDown');
   } else {
-    // Hold ▶ (left thumb) to run right.
+    // Hold ▶ (left thumb) to run.
     const right = await centerOf(page, '.pad-btn[data-dir="right"]');
     await pointer(page, 'pointerdown', 11, right.x, right.y);
-    await page.waitForTimeout(500);
+    await expect.poll(async () => (await chicken(page)).x).toBeGreaterThan(x0 + 30);
+    await expect.poll(async () => (await run(page)).cameraX).toBeGreaterThan(cam0 + 20);
     await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-2-run.png` });
     await pointer(page, 'pointerup', 11, right.x, right.y);
-    const x1 = (await chicken(page)).x;
-    expect(x1).toBeGreaterThan(x0 + 30);
 
-    // Hold ◀ to step back.
+    // Hold ◀ to brake and step back.
     const left = await centerOf(page, '.pad-btn[data-dir="left"]');
     await pointer(page, 'pointerdown', 12, left.x, left.y);
-    await page.waitForTimeout(300);
+    await expect.poll(async () => (await chicken(page)).vx).toBeLessThan(0);
     await pointer(page, 'pointerup', 12, left.x, left.y);
-    expect((await chicken(page)).x).toBeLessThan(x1);
 
     // A quick tap on the right side jumps (when the finger lifts: it might have been a swipe).
     const vp = page.viewportSize()!;
@@ -174,5 +175,85 @@ test('controls move the chicken and sounds play', async ({ page }, testInfo) => 
   }
 
   await expect.poll(() => page.evaluate(() => window.__mm!.sounds())).toContain('sfx/jump');
+  expect(errors).toEqual([]);
+});
+
+test('standing still gets you caught, and any input goes again', async ({ page }, testInfo) => {
+  const { touch, portrait } = setup(testInfo);
+  test.skip(portrait, 'portrait shows the rotate card instead');
+  const errors = watchErrors(page);
+  await load(page);
+  if (touch) await page.tap('#start');
+  else await page.keyboard.press('Space');
+
+  // Do nothing: her shadow grows, she lands on the chicken. (The Drop is 2.4 s of game time, but
+  // headless WebKit on a busy machine can run the game well below real time, hence the long wait.)
+  await expect.poll(async () => (await run(page)).phase, { timeout: 15_000 }).toBe('caught');
+  await expect.poll(async () => (await run(page)).card).toBe('caught');
+  expect(await page.evaluate(() => window.__mm!.sounds())).toContain('sfx/caught');
+  await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-4-caught.png` });
+
+  // Any new press restarts the round with the Drop, well under a second after the card. (God
+  // mode from here on, so a slow poll can't miss the new round before she lands again.)
+  await page.evaluate(() => window.__mm!.setDebug({ god: true }));
+  if (touch) {
+    const vp = page.viewportSize()!;
+    await pointer(page, 'pointerdown', 21, vp.width * 0.8, vp.height * 0.4);
+    await pointer(page, 'pointerup', 21, vp.width * 0.8, vp.height * 0.4);
+  } else {
+    await page.keyboard.press('ArrowRight');
+  }
+  await expect.poll(async () => (await run(page)).card).toBe(null);
+  expect(await run(page)).toMatchObject({ deaths: 1, hits: 0 });
+  expect(['drop', 'chase']).toContain((await run(page)).phase);
+  expect(errors).toEqual([]);
+});
+
+test('?debug: the panel stays on screen after the start tap, and the touch layout can be tuned', async ({ page }, testInfo) => {
+  const { touch, portrait } = setup(testInfo);
+  test.skip(portrait, 'portrait shows the rotate card instead');
+  const errors = watchErrors(page);
+  // A layout saved by the panel's Touch folder, as when tuning on a phone.
+  await page.addInitScript(() => localStorage.setItem('mm-touch-v1', JSON.stringify({ layout: { padSize: 22, padGap: 40 } })));
+  await page.goto('/?debug');
+  await page.waitForFunction(() => window.__mm?.ready() === true);
+  await page.waitForSelector('.lil-root', { state: 'attached' });
+  if (touch) await page.tap('#start');
+  else await page.keyboard.press('Space');
+  await expect.poll(() => page.evaluate(() => window.__mm!.started())).toBe(true);
+
+  // On Android the start tap puts the game in fullscreen: the panel has to be inside it.
+  const panelOnTop = await page.evaluate(() => {
+    const b = document.querySelector('.lil-root > .lil-title')!.getBoundingClientRect();
+    return !!document.elementFromPoint(b.x + 20, b.y + b.height / 2)?.closest('.lil-root');
+  });
+  expect(panelOnTop).toBe(true);
+
+  if (touch) {
+    // ◀ ▶ at 22% of the screen height (kept within 77–110 px), 40 px apart.
+    const vh = page.viewportSize()!.height;
+    const left = (await page.locator('.pad-btn[data-dir="left"]').boundingBox())!;
+    const right = (await page.locator('.pad-btn[data-dir="right"]').boundingBox())!;
+    expect(left.width).toBeCloseTo(Math.min(110, Math.max(77, vh * 0.22)), 0);
+    expect(right.x - (left.x + left.width)).toBeCloseTo(40, 0);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('the autopilot clears the test round', async ({ page }, testInfo) => {
+  test.skip(!['desktop-1366', 'safari-1366', 'pixel7-landscape'].includes(testInfo.project.name), 'one run per engine is enough');
+  test.setTimeout(60_000);
+  const errors = watchErrors(page);
+  const { touch } = setup(testInfo);
+  await load(page);
+  await page.evaluate(() => window.__mm!.setDebug({ autopilot: true, timeScale: 2 }));
+  if (touch) await page.tap('#start');
+  else await page.keyboard.press('Space');
+
+  await expect.poll(async () => (await run(page)).progress, { timeout: 30_000 }).toBeGreaterThan(0.45);
+  await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-5-chase.png` });
+  await expect.poll(async () => (await run(page)).card, { timeout: 30_000 }).toBe('cleared');
+  expect(await run(page)).toMatchObject({ phase: 'cleared', hits: 0, deaths: 0, clears: 1 });
+  await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-6-clear.png` });
   expect(errors).toEqual([]);
 });

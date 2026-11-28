@@ -1,54 +1,255 @@
-// Debug panel, only loaded with ?debug in the URL. A slider for every tuning knob.
-import GUI from 'lil-gui';
+// Debug panel, only loaded with ?debug in the URL. A slider for every tuning knob, switches for
+// testing (god mode, hitboxes, autopilot, slow motion), and live readouts.
+//
+// Slider changes are saved in this browser (localStorage) and come back on reload, so tuning on
+// the phone survives live reloads. "send tuning to terminal" prints them in the dev server's
+// terminal, so Claude can read the numbers you settled on. The Touch folder lays out the phone
+// controls (◀ ▶ size and place, how wide the steering side is) the same way.
+
+import GUI, { type Controller } from 'lil-gui';
 import type Phaser from 'phaser';
-import { input, session } from '../app.ts';
+import { RESTART_EVENT, debug, input, session } from '../app.ts';
 import { SFX, sfxKey, type SfxName } from '../audio/sfx.ts';
 import { playSound, voiceKey } from '../audio/sound.ts';
 import { VOICE_LINES } from '../audio/voice-lines.ts';
-import { touchTuning, tuning } from '../sim/tuning.ts';
+import { TOUCH_LAYOUT_DEFAULTS, applyTouchLayout, touchLayout, type TouchLayout } from '../input/touch-layout.ts';
+import { gapInHits, hitCost } from '../sim/gap.ts';
+import { runGap } from '../sim/run.ts';
+import { REGROWTH_VARIANTS, TOUCH_TUNING_DEFAULTS, TUNING_DEFAULTS, touchTuning, tuning, type Tuning } from '../sim/tuning.ts';
+import { rlog } from './remote-log.ts';
+
+const STORAGE_KEY = 'mm-tuning-v1';
+const TOUCH_KEY = 'mm-touch-v1';
+
+type NumKey = { [K in keyof Tuning]: Tuning[K] extends number ? K : never }[keyof Tuning];
+type Slider = [NumKey, number, number, number, string?];
+
+const GROUPS: Array<[string, Slider[]]> = [
+  [
+    'Chicken: running',
+    [
+      ['sprintSpeed', 60, 400, 1, 'sprint speed (→)'],
+      ['cruiseSpeed', 0, 300, 1, 'cruise speed (no input)'],
+      ['backSpeed', 0, 200, 1, 'step-back speed (←)'],
+      ['accel', 100, 4000, 10],
+      ['brakeDecel', 100, 6000, 10, 'brake decel'],
+    ],
+  ],
+  [
+    'Chicken: jump + flutter',
+    [
+      ['jumpVelocity', 100, 600, 1],
+      ['gravity', 300, 4000, 10],
+      ['jumpCutVelocity', 0, 400, 1],
+      ['fastFallMultiplier', 1, 6, 0.1],
+      ['jumpBufferFrames', 0, 15, 1],
+      ['coyoteFrames', 0, 15, 1],
+      ['flutterWindow', 0, 300, 1, 'flutter window (|vy|)'],
+      ['flutterTime', 0, 1, 0.01],
+      ['flutterGravity', 0, 1, 0.01],
+      ['flutterLift', 0, 200, 1],
+    ],
+  ],
+  [
+    'Chicken: hitbox',
+    [
+      ['boxW', 4, 24, 1],
+      ['boxH', 4, 30, 1],
+      ['duckBoxW', 4, 30, 1],
+      ['duckBoxH', 4, 20, 1],
+    ],
+  ],
+  [
+    'Stumble',
+    [
+      ['stumbleTime', 0.1, 3, 0.05],
+      ['stumbleSpeedFactor', 0, 1, 0.05, 'speed while stumbling'],
+      ['stumbleGrace', 0, 1, 0.05],
+    ],
+  ],
+  [
+    'Gap + pursuer',
+    [
+      ['pursuerSpeedRatio', 0.5, 1.5, 0.01, 'her speed × sprint'],
+      ['pursuerAccel', 100, 4000, 10],
+      ['regrowRate', 0, 0.3, 0.005, 'B: regrow (s per s)'],
+      ['regrowDelay', 0, 10, 0.1, 'B: clean time before'],
+      ['regrowCapHits', 0, 4, 0.1, 'B: regrow up to (hits)'],
+      ['rubberBandHits', 0.5, 5, 0.1, 'rubber band above (hits)'],
+      ['rubberBandStrength', 0, 3, 0.05],
+      ['rubberBandMaxBoost', 0, 2, 0.05],
+      ['leashHits', 0.5, 5, 0.05, 'leash: most Gap (hits)'],
+      ['grabReach', 0, 40, 1],
+    ],
+  ],
+  [
+    'The Drop',
+    [
+      ['dropTime', 0.5, 6, 0.1],
+      ['shadowFollowSpeed', 0, 300, 1],
+      ['shadowStartRadius', 0, 40, 1],
+      ['shadowEndRadius', 2, 60, 1, 'landing radius'],
+      ['landRecover', 0, 2, 0.05],
+    ],
+  ],
+  [
+    'Camera',
+    [
+      ['cameraAnchor', 0.1, 0.7, 0.01],
+      ['cameraLookahead', 0, 1, 0.01],
+      ['cameraLerp', 0.5, 30, 0.5],
+    ],
+  ],
+];
+
+type Knobs = Record<string, unknown>;
+
+/** Copies saved values over the knobs, keeping only known keys of the right type. */
+function merge(into: object, defaults: object, saved: unknown) {
+  if (!saved || typeof saved !== 'object') return;
+  for (const [k, v] of Object.entries(saved)) {
+    if (k in defaults && typeof v === typeof (defaults as Knobs)[k]) (into as Knobs)[k] = v;
+  }
+}
+
+function loadSaved() {
+  try {
+    merge(tuning, TUNING_DEFAULTS, JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null'));
+    if (!REGROWTH_VARIANTS.includes(tuning.regrowth)) tuning.regrowth = TUNING_DEFAULTS.regrowth;
+    const touch = JSON.parse(localStorage.getItem(TOUCH_KEY) ?? 'null') as { tuning?: unknown; layout?: unknown } | null;
+    merge(touchTuning, TOUCH_TUNING_DEFAULTS, touch?.tuning);
+    merge(touchLayout, TOUCH_LAYOUT_DEFAULTS, touch?.layout);
+  } catch {
+    // ignore a broken save
+  }
+}
+
+const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(tuning));
+const saveTouch = () => localStorage.setItem(TOUCH_KEY, JSON.stringify({ tuning: touchTuning, layout: touchLayout }));
+
+/** Only the knobs that differ from their defaults (what to copy into the source). */
+function changed(knobs: object, defaults: object): Knobs {
+  const out: Knobs = {};
+  for (const [k, v] of Object.entries(knobs)) if (v !== (defaults as Knobs)[k]) out[k] = v;
+  return out;
+}
 
 export function createDebugPanel(game: Phaser.Game): GUI {
+  loadSaved();
+  const touchRoot = document.getElementById('touch');
+  if (touchRoot) applyTouchLayout(touchRoot);
   const gui = new GUI({ title: 'Debug' });
-  const scene = () => game.scene.getScene('Test');
+  gui.domElement.style.maxHeight = '100vh';
+  // Inside #app: on phones the start tap puts #app in fullscreen, which hides everything else.
+  document.getElementById('app')?.appendChild(gui.domElement);
+  const scene = () => game.scene.getScene('Chase');
+  const controllers: Controller[] = [];
 
-  const move = gui.addFolder('Test chicken');
-  move.add(tuning, 'runSpeed', 20, 300, 1);
-  move.add(tuning, 'backSpeed', 20, 300, 1);
-  move.add(tuning, 'accel', 100, 4000, 10);
-  move.add(tuning, 'jumpVelocity', 100, 600, 1);
-  move.add(tuning, 'gravity', 300, 4000, 10);
-  move.add(tuning, 'jumpCutVelocity', 0, 400, 1);
-  move.add(tuning, 'fastFallMultiplier', 1, 6, 0.1);
-  move.add(tuning, 'jumpBufferFrames', 0, 15, 1);
-  move.add(tuning, 'coyoteFrames', 0, 15, 1);
-  const defaults = { ...tuning };
-  move.add({ reset: () => (Object.assign(tuning, defaults), move.controllers.forEach((c) => c.updateDisplay())) }, 'reset').name('reset to defaults');
+  // Testing switches.
+  const test = gui.addFolder('Test');
+  test.add({ restart: () => game.events.emit(RESTART_EVENT) }, 'restart').name('↺ restart round');
+  test.add(tuning, 'regrowth', REGROWTH_VARIANTS).name('Gap regrowth').onChange(save).listen();
+  test.add(debug, 'god').name("god mode (can't be caught)").listen();
+  test.add(debug, 'hitboxes').name('show hitboxes').listen();
+  test.add(debug, 'autopilot').name('autopilot (bot plays)').listen();
+  test.add(debug, 'timeScale', { '¼×': 0.25, '½×': 0.5, '1×': 1, '2×': 2 }).name('speed').listen();
+  test.add(debug, 'gapMeter').name('show Gap bar (top left)').listen();
+  test
+    .add(
+      {
+        send: () => {
+          const all = { tuning: changed(tuning, TUNING_DEFAULTS), touch: changed(touchTuning, TOUCH_TUNING_DEFAULTS), layout: changed(touchLayout, TOUCH_LAYOUT_DEFAULTS) };
+          rlog(`tuning (changed from defaults): ${JSON.stringify(all)}`);
+          console.info('tuning (changed from defaults)', all);
+        },
+      },
+      'send',
+    )
+    .name('send tuning to terminal');
+  test
+    .add(
+      {
+        reset: () => {
+          Object.assign(tuning, TUNING_DEFAULTS);
+          Object.assign(touchTuning, TOUCH_TUNING_DEFAULTS);
+          Object.assign(touchLayout, TOUCH_LAYOUT_DEFAULTS);
+          if (touchRoot) applyTouchLayout(touchRoot);
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(TOUCH_KEY);
+          controllers.forEach((c) => c.updateDisplay());
+        },
+      },
+      'reset',
+    )
+    .name('reset all to defaults');
 
-  const touch = gui.addFolder('Touch (right side)');
-  touch.add(touchTuning, 'tapWindowMs', 0, 200, 5).name('tap wait (ms)');
-  touch.add(touchTuning, 'swipeIntentPx', 2, 40, 1).name('swipe intent (px)');
+  // Live readouts.
+  const live = gui.addFolder('Live');
+  const state = { gap: '', pursuer: '', chicken: '', run: '', input: '', fps: '' };
+  for (const k of Object.keys(state) as (keyof typeof state)[]) live.add(state, k).disable().listen();
 
-  const sound = gui.addFolder('Sound');
+  // Tuning sliders.
+  for (const [name, sliders] of GROUPS) {
+    const folder = gui.addFolder(name).close();
+    for (const [key, min, max, step, label] of sliders) {
+      const c = folder.add(tuning, key, min, max, step).onChange(save);
+      if (label) c.name(label);
+      controllers.push(c);
+    }
+  }
+  controllers.push(...test.controllers);
+
+  // Phone controls: the right side's tap/swipe timing, and the layout (try it with your thumbs).
+  const touch = gui.addFolder('Touch (phone)').close();
+  controllers.push(
+    touch.add(touchTuning, 'tapWindowMs', 0, 200, 5).name('tap wait (ms)').onChange(saveTouch),
+    touch.add(touchTuning, 'swipeIntentPx', 2, 40, 1).name('swipe intent (px)').onChange(saveTouch),
+    touch.add(touchTuning, 'splitAt', 0, 1, 0.05).name('◀|▶ line (0 at ◀, 1 at ▶)').onChange(saveTouch),
+  );
+  const layoutSliders: Array<[keyof TouchLayout, number, number, number, string]> = [
+    ['padZone', 25, 70, 1, 'steering side (% width)'],
+    ['padSize', 8, 30, 0.5, '◀ ▶ size (% height)'],
+    ['padBottom', 0, 50, 0.5, '◀ ▶ up from bottom (% height)'],
+    ['padLeft', 0, 25, 0.5, '◀ in from left (% width)'],
+    ['padGap', 0, 120, 1, 'gap ◀ to ▶ (px)'],
+    ['padOpacity', 0.05, 1, 0.01, '◀ ▶ visibility'],
+  ];
+  const relayout = () => {
+    if (touchRoot) applyTouchLayout(touchRoot);
+    saveTouch();
+  };
+  for (const [key, min, max, step, label] of layoutSliders) {
+    controllers.push(touch.add(touchLayout, key, min, max, step).name(label).onChange(relayout));
+  }
+
+  const sound = gui.addFolder('Sound').close();
   const sfxActions = Object.fromEntries((Object.keys(SFX) as SfxName[]).map((n) => [n, () => playSound(scene(), sfxKey(n))]));
   for (const n of Object.keys(sfxActions)) sound.add(sfxActions, n).name(`▶ sfx: ${n}`);
   const voice = { line: VOICE_LINES[0]?.id ?? '', play: () => playSound(scene(), voiceKey(voice.line)) };
   sound.add(voice, 'line', VOICE_LINES.map((v) => v.id)).name('voice line');
   sound.add(voice, 'play').name('▶ play voice line');
 
-  const view = gui.addFolder('View');
+  const view = gui.addFolder('View').close();
   const opts = { touchUI: session.touch };
   view.add(opts, 'touchUI').name('touch zones').onChange((on: boolean) => document.body.classList.toggle('touch', on));
 
-  const live = gui.addFolder('Live');
-  const state = { input: '', chicken: '', fps: '' };
-  live.add(state, 'input').disable().listen();
-  live.add(state, 'chicken').disable().listen();
-  live.add(state, 'fps').disable().listen();
+  // On a phone the panel covers the game: start it collapsed there.
+  if (session.touch) gui.close();
+
   const tick = () => {
+    const r = session.run;
+    const gap = r ? runGap(r, tuning) : null;
+    state.gap = gap === null ? '–' : `${gap.toFixed(2)} s · ${gapInHits(gap, tuning).toFixed(2)} hits (1 hit = ${hitCost(tuning).toFixed(2)} s)`;
+    state.pursuer = r ? `${r.pursuer.state} · ${r.pursuer.vx.toFixed(0)} px/s` : '–';
+    const c = r?.chicken;
+    state.chicken = c
+      ? `${c.vx.toFixed(0)} px/s · ${c.stumbleT > 0 ? 'stumbling' : c.grounded ? (c.ducking ? 'duck' : 'ground') : c.flutterT > 0 ? 'flutter' : 'air'}`
+      : '–';
+    state.run = r
+      ? `${r.phase} · ${Math.round((r.chicken.x / r.round.length) * 100)}% · hits ${r.stats.hits} · deaths ${session.deaths} · clears ${session.clears}`
+      : '–';
     const h = input.peek();
     state.input = (Object.keys(h) as (keyof typeof h)[]).filter((k) => h[k]).join(' ') || '–';
-    const c = session.chicken;
-    state.chicken = c ? `x ${c.x.toFixed(0)} y ${c.y.toFixed(0)} ${c.grounded ? (c.ducking ? 'duck' : 'ground') : 'air'}` : '–';
     state.fps = game.loop.actualFps.toFixed(0);
     requestAnimationFrame(tick);
   };

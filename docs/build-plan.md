@@ -100,6 +100,24 @@ The doc's two embedded diagrams (game flow and build roadmap) didn't come throug
 | 5 | Meta and polish | Dish collection and death counts, Hell mode with speedrun timer, helmet reward, assist mode, juice (feathers, screen shake) | Feature review |
 | 6 | Test and ship | Offline/installable PWA, performance, device testing, GitHub Pages deploy via Actions, playtests and tuning | Public link, and no tester says "unfair" |
 
+## Phase log
+
+**Phase 1: chase prototype. Approved and committed 2026-11-29.**
+- Built: the chase simulation (`src/sim/`: the chicken, the Gap, the auntie's Drop and chase, obstacles, a deterministic 60 Hz run), `ChaseScene` and its views (`src/view/`), the test round (`src/rounds/test-round.json`), an autopilot that proves the round can be beaten, and a debug-panel slider for every number.
+- Changed from the table above:
+  - The timed motorbike blocker came forward from Phase 2, so holding → isn't always the answer.
+  - The chicken and the auntie already have their real art (from the separate art session), not gray boxes.
+  - The auntie never leaves the screen (your call: "the auntie must be visible to add to the adrenaline"). She can't fall more than `leashHits` (2.3 hits) behind. The camera holds her at the left edge and lets the chicken move right, always keeping at least 200 px of road ahead of it. The slipper marker stays as a fallback.
+  - The debug Gap meter is a red bar with a notch per hit. The real game still has no meter.
+- Numbers at commit (`src/sim/tuning.ts`):
+  - Speeds: sprint 170 px/s, jog 110.
+  - One hit = 0.6 s of Gap.
+  - The Drop lasts 2.4 s. A perfect start gives about 2.1 hits, a second late about 1.
+  - The rubber band starts at 2 hits, and the leash is at 2.3.
+- Still open:
+  - Gap regrowth A or B. A (no regrowth) is the default, and both stay switchable in `?debug` → Test until you pick.
+  - The phone touch layout is still at its defaults. Tune it on the phone in `?debug` → Touch (phone), then "send tuning to terminal" prints the values to bake in.
+
 ## Phase 0 steps, after approval
 
 1. `git init -b main` and a `.gitignore`. After you've checked each phase, I commit it with a short summary.

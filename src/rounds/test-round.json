@@ -1,0 +1,38 @@
+{
+  "id": "test",
+  "name": "Test alley",
+  "length": 6900,
+  "pursuer": "auntie",
+  "start": 60,
+  "obstacles": [
+    { "kind": "stool", "x": 800 },
+    { "kind": "stool", "x": 1050 },
+    { "kind": "stool", "x": 1300 },
+    { "kind": "stool", "x": 1420 },
+    { "kind": "stool", "x": 1700 },
+
+    { "kind": "pot", "x": 2000 },
+    { "kind": "stool", "x": 2250 },
+    { "kind": "pot", "x": 2370 },
+    { "kind": "pot", "x": 2650 },
+
+    { "kind": "wires", "x": 3000 },
+    { "kind": "wires", "x": 3250, "w": 60 },
+    { "kind": "stool", "x": 3500 },
+    { "kind": "wires", "x": 3640 },
+
+    { "kind": "pothole", "x": 3950 },
+    { "kind": "pothole", "x": 4250, "w": 60 },
+    { "kind": "pothole", "x": 4550, "w": 84 },
+
+    { "kind": "moto", "x": 5000 },
+    { "kind": "stool", "x": 5300 },
+    { "kind": "moto", "x": 5600 },
+
+    { "kind": "stool", "x": 6000 },
+    { "kind": "wires", "x": 6130 },
+    { "kind": "pot", "x": 6300 },
+    { "kind": "pothole", "x": 6480, "w": 50 },
+    { "kind": "stool", "x": 6650 }
+  ]
+}

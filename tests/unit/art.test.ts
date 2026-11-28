@@ -36,7 +36,13 @@ describe('art parser', () => {
   it('every sheet in art/ parses', async () => {
     const sheets = await loadSheets();
     expect(sheets.length).toBeGreaterThan(0);
-    expect(sheets.find((s) => s.name === 'chicken')?.anims.map((a) => a.name)).toEqual(['idle', 'run', 'jump', 'duck']);
+    expect(sheets.find((s) => s.name === 'chicken')?.anims.map((a) => a.name)).toEqual([
+      'idle', 'run', 'jump', 'flutter', 'duck', 'stumble', 'down', 'getup', 'grabbed', 'walk', 'look',
+    ]);
+    expect(sheets.find((s) => s.name === 'auntie')?.anims.map((a) => a.name)).toEqual([
+      'idle', 'run', 'fall', 'land', 'grab', 'hold', 'throw', 'call', 'storm',
+    ]);
+    expect(sheets.find((s) => s.name === 'slipper')?.anims.map((a) => a.name)).toEqual(['spin']);
   });
 });
 

@@ -33,6 +33,6 @@ export class PreloadScene extends Phaser.Scene {
 
   create() {
     registerSfx(this.game);
-    this.scene.start('Test');
+    this.scene.start('Chase');
   }
 }

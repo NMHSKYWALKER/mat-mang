@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Input } from '../../src/input/input.ts';
 import { ActionGesture, PadGesture } from '../../src/input/gestures.ts';
-import { createBody, stepBody } from '../../src/sim/test-body.ts';
+import { createChicken, stepChicken } from '../../src/sim/chicken.ts';
 import { touchTuning, tuning } from '../../src/sim/tuning.ts';
 
 describe('Input', () => {
@@ -59,6 +59,13 @@ describe('touch gestures', () => {
     expect(act.tick(119)).toEqual(JUMP);
     expect(act.tick(120)).toEqual(NONE);
     expect(act.nextDeadline()).toBe(null);
+  });
+
+  it('a tap too short to measure (down and up in the same ms) still jumps', () => {
+    const act = new ActionGesture(timing);
+    act.down(6, 300, 100, 500);
+    expect(act.up(6, 500)).toEqual(JUMP); // held for a moment, so the input latches a press
+    expect(act.tick(501)).toEqual(NONE);
   });
 
   it('a swipe down inside the wait ducks without ever jumping', () => {
@@ -138,7 +145,7 @@ describe('touch → chicken, frame by frame', () => {
   function swipe(tapWindowMs: number) {
     const act = new ActionGesture({ tapWindowMs, swipeIntentPx: 10 });
     const input = new Input();
-    const body = createBody(100);
+    const body = createChicken(100);
     const apply = (s: { jump: boolean; duck: boolean }) => {
       input.set('touch', 'jump', s.jump);
       input.set('touch', 'duck', s.duck);
@@ -151,7 +158,7 @@ describe('touch → chicken, frame by frame', () => {
       else if (frame < 20) apply(act.move(1, 300, 100 + frame * 3, now));
       else if (frame === 20) apply(act.up(1, now));
       apply(act.tick(now));
-      stepBody(body, input.poll(), tuning, 1 / 60, 0, 480);
+      stepChicken(body, input.poll(), tuning, 1 / 60);
       maxY = Math.max(maxY, body.y);
       ducked ||= body.ducking;
     }

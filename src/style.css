@@ -43,6 +43,18 @@ body {
   position: absolute;
   inset: 0;
   z-index: 10;
+  /* Layout knobs. src/input/touch-layout.ts has the same defaults, and ?debug → Touch tunes them
+     live. Units: zone % of width, size and bottom % of height, left % of width, gap px. */
+  --pad-zone: 45;
+  --pad-size: 15;
+  --pad-bottom: 5;
+  --pad-left: 3;
+  --pad-gap: 14;
+  --pad-opacity: 0.28;
+  /* ◀ ▶ grow with the screen height, kept within bounds that grow with the knob. */
+  --btn: clamp(calc(var(--pad-size) * 3.5px), calc(var(--pad-size) * 1vh), calc(var(--pad-size) * 5px));
+  --btn-left: max(12px, calc(var(--pad-left) * 1vw));
+  --btn-bottom: max(12px, calc(var(--pad-bottom) * 1vh));
 }
 body.touch #touch {
   display: block;
@@ -55,41 +67,41 @@ body.touch #touch {
 }
 #pad {
   left: 0;
-  width: 45%;
+  width: calc(var(--pad-zone) * 1%);
 }
 #act {
   right: 0;
-  width: 55%;
+  width: calc((100 - var(--pad-zone)) * 1%);
 }
 .pad-btn {
   position: absolute;
-  bottom: max(16px, 5vh);
-  width: clamp(52px, 15vh, 76px);
-  height: clamp(52px, 15vh, 76px);
+  bottom: var(--btn-bottom);
+  width: var(--btn);
+  height: var(--btn);
   border: 2px solid var(--ink);
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: clamp(22px, 7vh, 34px);
+  font-size: calc(var(--btn) * 0.46);
   color: var(--ink);
-  opacity: 0.28;
+  opacity: var(--pad-opacity);
   transition: opacity 60ms;
   pointer-events: none;
 }
 .pad-btn[data-dir='left'] {
-  left: max(16px, 3vw);
+  left: var(--btn-left);
 }
 .pad-btn[data-dir='right'] {
-  left: calc(max(16px, 3vw) + clamp(52px, 15vh, 76px) + 14px);
+  left: calc(var(--btn-left) + var(--btn) + var(--pad-gap) * 1px);
 }
 .pad-btn.on {
-  opacity: 0.6;
+  opacity: min(1, calc(var(--pad-opacity) + 0.32));
   background: rgba(83, 83, 83, 0.12);
 }
 .act-hint {
   position: absolute;
   right: max(16px, 3vw);
-  bottom: max(16px, 5vh);
+  bottom: var(--btn-bottom);
   text-align: right;
   font-size: clamp(14px, 4.5vh, 20px);
   line-height: 1;
@@ -158,6 +170,12 @@ body.touch #touch {
 #rotate p {
   margin: 0.4em 1em 0;
 }
+#start-help {
+  margin: 0.6em 0 0;
+  padding: 0 1em;
+  font-size: clamp(14px, 4vh, 22px);
+  opacity: 0.6;
+}
 #rotate .small {
   font-size: 18px;
   opacity: 0.6;
@@ -184,7 +202,4 @@ body.ios .android-only {
   }
 }
 
-/* ---------- lil-gui debug panel (?debug) ---------- */
-.lil-gui.root {
-  z-index: 50;
-}
+/* The lil-gui debug panel (?debug) places itself (fixed, top right, z-index 1001) inside #app. */
