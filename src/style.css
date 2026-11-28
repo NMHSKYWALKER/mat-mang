@@ -1,0 +1,190 @@
+:root {
+  --paper: #f7f7f7;
+  --ink: #535353;
+  --mid: #a0a0a0;
+  --font: 'VT323', ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  background: var(--paper);
+}
+
+#game {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- touch zones (phones and tablets only) ---------- */
+
+#touch {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+body.touch #touch {
+  display: block;
+}
+#touch .zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  touch-action: none;
+}
+#pad {
+  left: 0;
+  width: 45%;
+}
+#act {
+  right: 0;
+  width: 55%;
+}
+.pad-btn {
+  position: absolute;
+  bottom: max(16px, 5vh);
+  width: clamp(52px, 15vh, 76px);
+  height: clamp(52px, 15vh, 76px);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: clamp(22px, 7vh, 34px);
+  color: var(--ink);
+  opacity: 0.28;
+  transition: opacity 60ms;
+  pointer-events: none;
+}
+.pad-btn[data-dir='left'] {
+  left: max(16px, 3vw);
+}
+.pad-btn[data-dir='right'] {
+  left: calc(max(16px, 3vw) + clamp(52px, 15vh, 76px) + 14px);
+}
+.pad-btn.on {
+  opacity: 0.6;
+  background: rgba(83, 83, 83, 0.12);
+}
+.act-hint {
+  position: absolute;
+  right: max(16px, 3vw);
+  bottom: max(16px, 5vh);
+  text-align: right;
+  font-size: clamp(14px, 4.5vh, 20px);
+  line-height: 1;
+  opacity: 0.3;
+  pointer-events: none;
+}
+#act.on .act-hint {
+  opacity: 0.55;
+}
+
+/* ---------- start screen ---------- */
+
+#start {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgba(247, 247, 247, 0.86);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#start[hidden] {
+  display: none;
+}
+.start-card {
+  text-align: center;
+}
+.start-card h1 {
+  margin: 0;
+  font-weight: 400;
+  font-size: clamp(40px, 14vh, 96px);
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+#start-prompt {
+  margin: 0.6em 0 0;
+  font-size: clamp(18px, 6vh, 32px);
+}
+#start.ready #start-prompt {
+  animation: blink 1.1s steps(2, start) infinite;
+}
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* ---------- rotate card: touch devices held upright ---------- */
+
+#rotate {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  place-items: center;
+  background: var(--paper);
+  text-align: center;
+  font-size: 26px;
+}
+@media (orientation: portrait) {
+  body.touch #rotate {
+    display: grid;
+  }
+}
+#rotate p {
+  margin: 0.4em 1em 0;
+}
+#rotate .small {
+  font-size: 18px;
+  opacity: 0.6;
+}
+body.ios .android-only {
+  display: none;
+}
+.phone {
+  width: 44px;
+  height: 76px;
+  margin: 0 auto 12px;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  animation: turn 2.4s ease-in-out infinite;
+}
+@keyframes turn {
+  0%,
+  25% {
+    transform: rotate(0deg);
+  }
+  55%,
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+
+/* ---------- lil-gui debug panel (?debug) ---------- */
+.lil-gui.root {
+  z-index: 50;
+}

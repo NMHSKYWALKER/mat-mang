@@ -1,0 +1,13 @@
+// Fixed render resolution. The canvas scales up to fit the screen with square, crisp pixels.
+// 480×270 is exactly 4× on a 1080p phone in fullscreen landscape.
+export const GAME_WIDTH = 480;
+export const GAME_HEIGHT = 270;
+
+export const COLORS = {
+  paper: 0xf7f7f7, // background
+  ink: 0x535353, // main grey
+  mid: 0xa0a0a0,
+  light: 0xdadada,
+} as const;
+
+export const ASSET_BASE = 'assets/';

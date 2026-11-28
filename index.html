@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <meta name="theme-color" content="#f7f7f7" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="description" content="A chicken, an auntie with a slipper, and no internet." />
+    <link rel="icon" href="data:," />
+    <title>Mất Mạng</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="game"></div>
+
+      <div id="touch" aria-hidden="true">
+        <div id="pad" class="zone">
+          <div class="pad-btn" data-dir="left">◀</div>
+          <div class="pad-btn" data-dir="right">▶</div>
+        </div>
+        <div id="act" class="zone">
+          <div class="act-hint">TAP: JUMP<br />SWIPE ↓: DUCK</div>
+        </div>
+      </div>
+
+      <div id="start" role="button" tabindex="0">
+        <div class="start-card">
+          <h1>MẤT MẠNG</h1>
+          <p id="start-prompt">LOADING…</p>
+        </div>
+      </div>
+
+      <div id="rotate">
+        <div class="rotate-card">
+          <div class="phone" aria-hidden="true"></div>
+          <p>TURN YOUR PHONE SIDEWAYS</p>
+          <p class="small android-only">or tap here</p>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+.vite/
+# test output
+test-results/
+playwright-report/
+blob-report/
+/art-preview/
+# Raw audio sources stay on this Mac (keep your own backup of the takes).
+# Only the converted MP3s in public/assets/audio/ are committed (and published).
+audio-src/**
+!audio-src/**/
+!audio-src/**/.gitkeep
+
+# generated from art/ by the dev server and the build (npm run art)
+public/assets/sprites/
+
+# Reference photos stay on this Mac (probably not ours to publish)
+/Reference images/

@@ -1,0 +1,7 @@
+// Shared palette for every sheet. One character per colour; '.' is always transparent.
+// The look is Chrome's offline-page grey. Night is a render-time colour inversion,
+// so there is no second palette.
+D #535353   // ink: the main grey
+M #a0a0a0   // mid grey: detail lines (wing, wattle)
+L #dadada   // light grey: dust, faint details
+W #f7f7f7   // paper: same as the background (eye whites, cut-outs)

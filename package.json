@@ -1,0 +1,40 @@
+{
+  "name": "mat-mang",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Mất Mạng: a chicken-chase parody of the offline dino game",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "dev:lan": "vite --host",
+    "build": "npm run check && vite build",
+    "preview": "vite preview",
+    "check": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "art": "node scripts/build-art.ts",
+    "art:preview": "node scripts/build-art.ts --preview",
+    "art:drafts": "node scripts/art/drafts.ts",
+    "audio": "node scripts/build-audio.ts",
+    "audio:placeholders": "node scripts/make-placeholder-voices.ts"
+  },
+  "dependencies": {
+    "@fontsource/vt323": "^5.3.0",
+    "lil-gui": "^0.21.0",
+    "phaser": "^4.2.1",
+    "zzfx": "^1.4.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^22.20.7",
+    "@types/pngjs": "^6.0.5",
+    "pngjs": "^7.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

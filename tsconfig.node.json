@@ -1,0 +1,9 @@
+{
+  // Node-side code: build scripts (run directly by Node's type stripping), tests, tool configs.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"]
+  },
+  "include": ["scripts", "tests", "vite.config.ts", "vitest.config.ts", "playwright.config.ts"]
+}

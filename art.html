@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Mất Mạng · art review</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #f7f7f7; color: #535353; font: 18px 'VT323', monospace; }
+      body.night { background: #080808; }
+      body.night #game canvas { filter: invert(1); }
+      #bar { position: fixed; top: 8px; right: 12px; z-index: 5; display: flex; gap: 14px; align-items: center; }
+      body.night #bar { color: #acacac; }
+      #game { position: absolute; inset: 0; }
+      label { cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <div id="bar">
+      <span>ART REVIEW · saving a file in art/ reloads this page</span>
+      <label><input type="checkbox" id="night" /> night</label>
+      <label><input type="checkbox" id="slow" /> slow motion</label>
+    </div>
+    <div id="game"></div>
+    <script type="module" src="/src/art-viewer.ts"></script>
+  </body>
+</html>
