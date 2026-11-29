@@ -1,45 +1,73 @@
-// Phase 1: the chase prototype in grey boxes. One round, the auntie's Drop, chase and grab.
+// The whole run in one scene: from the offline page through ten rounds, the slipper, the night,
+// Cậu Vàng and the finish line, to the truck and back to the offline page.
+//
 // The simulation (src/sim) runs at a fixed 60 Hz; this scene feeds it input, draws it with the
-// views in src/view, plays sounds for its events, and handles death → card → restart.
+// views in src/view, plays sounds for its events, runs the cutscenes (cutscenes.ts), and handles
+// death → card → restart from the round's sign (the checkpoint).
+//
+// Flow: offline (the fake page is up) → play ⇄ dead; play → cutscene: slipper → play (night);
+// play → cutscene: ending → offline.
 
 import Phaser from 'phaser';
-import { COLORS } from '../config.ts';
-import { READY_EVENT, RESTART_EVENT, START_EVENT, debug, input, session } from '../app.ts';
+import { GAME_HEIGHT, GAME_WIDTH } from '../config.ts';
+import { OFFLINE_EVENT, READY_EVENT, RESTART_EVENT, SKIP_CUTSCENE_EVENT, SKIP_TO_EVENT, START_EVENT, debug, input, session } from '../app.ts';
 import { sfxKey, type SfxName } from '../audio/sfx.ts';
 import { playSound, voiceKey } from '../audio/sound.ts';
 import { rlog } from '../debug/remote-log.ts';
 import type { InputFrame } from '../input/input.ts';
-import { ROUND_CHANGED, getRound } from '../rounds/index.ts';
+import { params } from '../platform.ts';
+import { ROUND_CHANGED, getCourse } from '../rounds/index.ts';
 import { Autopilot } from '../sim/autopilot.ts';
 import { FixedStep, SIM_DT } from '../sim/fixed-step.ts';
 import { gapInHits } from '../sim/gap.ts';
-import { createRun, stepRun, type RunEvents, type RunState } from '../sim/run.ts';
+import { createRun, currentRound, isNight, roundEnd, roundNumber, roundProgress, stepRun, type RunEvents, type RunState } from '../sim/run.ts';
 import { tuning } from '../sim/tuning.ts';
-import { ActorsView } from '../view/actors.ts';
-import { chickenFraming, stepCamera } from '../view/camera.ts';
+import { ActorsView, type ActorPositions } from '../view/actors.ts';
+import { CHASE_FRAMING, FRAMING_EASE, HEAP_FRAMING, blendFraming, chickenFraming, stepCamera } from '../view/camera.ts';
+import { RoadSet } from '../view/ending.ts';
 import { Hud } from '../view/hud.ts';
+import type { Dish } from '../view/placeholders.ts';
+import { Stage } from '../view/stage.ts';
 import { WorldView } from '../view/world.ts';
+import { EndingCutscene, SlipperCutscene, type Cast, type Cutscene } from './cutscenes.ts';
 
 const NO_PRESSES = { left: false, right: false, jump: false, duck: false };
 /**
- * After a death or a clear, the grab plays out for this long, then the card shows and the next
- * press goes again (under a second from death to playing). Presses before that are ignored, so
- * mashing jump into the grab doesn't skip the card. The card and the press window open together:
- * a press the moment the card appears always counts.
+ * After a death, the catch plays out for this long, then the card shows and the next press goes
+ * again (under a second from death to playing). Presses before that are ignored, so mashing jump
+ * into the grab doesn't skip the card. The card and the press window open together: a press the
+ * moment the card appears always counts.
  */
 const CARD_DELAY = 0.4;
+/** Presses in the first moment of an attempt are ignored (the one that started it). */
+const START_DEAF = 0.12;
+/** The error code on the offline page once the truck has sent you back. */
+export const ERR_AFTER_TRUCK = 'ERR_CHICKEN_RESET';
+
+export type Flow = 'offline' | 'play' | 'dead' | 'cutscene';
+const DISHES: Record<string, Dish> = { auntie: 'luoc', husband: 'nuong', dog: 'vang' };
 
 export class ChaseScene extends Phaser.Scene {
   private run!: RunState;
+  flow: Flow = 'offline';
+  /** The round (0-based) attempts start from: the last street sign reached. */
+  checkpoint = 0;
+  cutscene: Cutscene | null = null;
+  hud!: Hud;
+  stage!: Stage;
   private readonly stepper = new FixedStep();
   private bot = new Autopilot();
   private world!: WorldView;
   private actors!: ActorsView;
-  private hud!: Hud;
-  private prev = { cx: 0, cy: 0, px: 0 };
+  private road!: RoadSet;
+  private overlay!: Phaser.GameObjects.Rectangle;
+  private prev = { cx: 0, cy: 0, px: 0, py: 0, dx: 0 };
   private camX = 0;
+  /** 0–1: how far the camera has eased into framing the heap (src/view/camera.ts). */
+  private heapK = 0;
   private clock = 0; // s since the scene started
-  private endedAt: number | null = null;
+  private endedAt = 0;
+  private deafUntil = 0;
   private debugOn = false;
 
   constructor() {
@@ -47,70 +75,145 @@ export class ChaseScene extends Phaser.Scene {
   }
 
   create() {
-    this.cameras.main.setBackgroundColor(COLORS.paper);
-    this.world = new WorldView(this);
-    this.actors = new ActorsView(this);
-    this.hud = new Hud(this);
-    this.debugOn = new URLSearchParams(location.search).has('debug');
-    this.newRun();
+    this.stage = new Stage(this);
+    this.world = new WorldView(this, this.stage);
+    this.actors = new ActorsView(this, this.stage);
+    this.hud = new Hud(this, this.stage);
+    this.road = new RoadSet(this, this.stage);
+    this.overlay = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0xffffff).setOrigin(0, 0).setScrollFactor(0).setDepth(60).setAlpha(0);
+    this.stage.front.add(this.overlay);
+    this.debugOn = params.has('debug');
+    // ?round=7 starts at round 7's sign (testing).
+    const r = Number(params.get('round'));
+    if (Number.isInteger(r) && r >= 1 && r <= getCourse().length) this.checkpoint = r - 1;
+    this.newAttempt();
 
-    const onStart = () => this.onRunStart();
-    const onRestart = () => this.newRun();
-    const onRoundChanged = () => this.newRun();
+    const onStart = () => this.onStart();
+    const onRestart = () => this.newAttempt();
+    const onSkipTo = (n: number) => this.skipTo(n);
+    const onSkipCutscene = () => this.cutscene?.skip();
     this.game.events.on(START_EVENT, onStart);
     this.game.events.on(RESTART_EVENT, onRestart);
-    window.addEventListener(ROUND_CHANGED, onRoundChanged);
+    this.game.events.on(SKIP_TO_EVENT, onSkipTo);
+    this.game.events.on(SKIP_CUTSCENE_EVENT, onSkipCutscene);
+    window.addEventListener(ROUND_CHANGED, onRestart);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.game.events.off(START_EVENT, onStart);
       this.game.events.off(RESTART_EVENT, onRestart);
-      window.removeEventListener(ROUND_CHANGED, onRoundChanged);
+      this.game.events.off(SKIP_TO_EVENT, onSkipTo);
+      this.game.events.off(SKIP_CUTSCENE_EVENT, onSkipCutscene);
+      window.removeEventListener(ROUND_CHANGED, onRestart);
     });
 
     session.ready = true;
     this.game.events.emit(READY_EVENT);
   }
 
-  /** A fresh attempt: the chicken at the start, her shadow about to appear. */
-  private newRun() {
-    this.run = createRun(getRound(), debug.god);
+  /** The offline page was dismissed. */
+  private onStart() {
+    if (this.flow !== 'offline') return;
+    this.flow = 'play';
+    this.announce();
+  }
+
+  /** A fresh attempt from the checkpoint: the chicken at the round's sign, the pursuer coming. */
+  private newAttempt(announce = true) {
+    const course = getCourse();
+    this.checkpoint = Math.min(this.checkpoint, course.length - 1);
+    this.run = createRun(course.slice(this.checkpoint), tuning, { first: this.checkpoint, god: debug.god });
     session.run = this.run;
     this.bot = new Autopilot();
     this.stepper.reset();
-    this.endedAt = null;
+    this.cutscene = null;
     this.hud.hideCard();
-    const c = this.run.chicken;
-    this.prev = { cx: c.x, cy: c.y, px: this.run.pursuer.x };
-    this.camX = chickenFraming(c.x, 0, tuning);
-    if (session.started) this.onRunStart();
+    this.hud.bossCard(0);
+    this.hud.skipHint(false, session.touch, false);
+    this.road.setVisible(false);
+    this.road.setTruck(null);
+    this.overlay.setAlpha(0);
+    this.world.swell = 0;
+    this.stage.night = isNight(this.run) ? 1 : 0;
+    this.resetPrev();
+    this.camX = chickenFraming(this.run.chicken.x, 0, tuning);
+    this.heapK = 0;
+    this.flow = session.offline ? 'offline' : 'play';
+    if (this.flow === 'play' && announce) this.announce();
   }
 
-  private onRunStart() {
-    this.voice('auntie-battle-cry');
+  /** The round's banner and the pursuer's entrance line, as an attempt starts. */
+  private announce() {
+    const r = currentRound(this.run);
+    this.hud.banner(roundNumber(this.run), r.address, this.clock);
+    this.voice(r.pursuer === 'auntie' ? 'auntie-battle-cry' : 'husband-burp');
+    this.deafUntil = this.clock + START_DEAF;
+  }
+
+  private resetPrev() {
+    const c = this.run.chicken;
+    const p = this.run.pursuer;
+    this.prev = { cx: c.x, cy: c.y, px: p.x, py: p.y, dx: this.run.dog?.x ?? 0 };
+  }
+
+  /** Debug and tests: start from round n (1–10), or play the ending (11). */
+  skipTo(n: number) {
+    if (n >= getCourse().length + 1) {
+      this.toEnding();
+      return;
+    }
+    this.checkpoint = Phaser.Math.Clamp(Math.round(n) - 1, 0, getCourse().length - 1);
+    this.newAttempt();
+  }
+
+  /** Debug and tests: straight to the finish line of round 10. */
+  private toEnding() {
+    if (session.offline) return;
+    this.checkpoint = getCourse().length - 1;
+    this.newAttempt(false);
+    const run = this.run;
+    run.chicken.x = roundEnd(run) + 1;
+    run.chicken.vx = tuning.sprintSpeed;
+    run.phase = 'finished';
+    this.resetPrev();
+    this.camX = chickenFraming(run.chicken.x, 0, tuning);
+    this.startCutscene(new EndingCutscene(this.cast(), run, tuning, this.camX));
   }
 
   override update(_time: number, deltaMs: number) {
     const dt = deltaMs / 1000;
     this.clock += dt;
     const frame = input.poll();
+    const live = this.clock >= this.deafUntil;
+    const pressed = live && Object.values(frame.pressed).some(Boolean);
     let alpha = 1;
 
-    if (session.started && this.endedAt === null) {
-      alpha = this.stepper.advance(dt * debug.timeScale, (first) => {
-        if (this.endedAt !== null) return;
-        const c = this.run.chicken;
-        this.prev = { cx: c.x, cy: c.y, px: this.run.pursuer.x };
-        const f: InputFrame = debug.autopilot ? this.bot.next(this.run, tuning) : first ? frame : { held: frame.held, pressed: NO_PRESSES };
-        this.run.god = debug.god;
-        this.onEvents(stepRun(this.run, f, tuning, SIM_DT));
-      });
-    } else if (this.endedAt !== null) {
-      const since = this.clock - this.endedAt;
-      if (since >= CARD_DELAY && !this.hud.cardShown) {
-        this.hud.showCard(this.run.phase === 'cleared' ? 'cleared' : 'caught', this.run, session.deaths, session.touch, tuning);
-      } else if (this.hud.cardShown) {
-        const pressed = Object.values(frame.pressed).some(Boolean);
-        if (pressed || (debug.autopilot && since > 1.5)) this.newRun();
+    switch (this.flow) {
+      case 'play':
+        alpha = this.stepper.advance(dt * debug.timeScale, (first) => {
+          if (this.flow !== 'play') return;
+          this.resetPrev();
+          const f: InputFrame = debug.autopilot ? this.bot.next(this.run, tuning) : first && live ? frame : { held: frame.held, pressed: NO_PRESSES };
+          this.run.god = debug.god;
+          this.onEvents(stepRun(this.run, f, tuning, SIM_DT));
+        });
+        break;
+      case 'dead': {
+        const since = this.clock - this.endedAt;
+        if (since >= CARD_DELAY && !this.hud.cardShown) this.showCard();
+        else if (this.hud.cardShown && (pressed || (debug.autopilot && since > 1.5))) this.newAttempt();
+        break;
       }
+      case 'cutscene': {
+        const cs = this.cutscene!;
+        if ((pressed || debug.autopilot) && session.seen.has(cs.name)) cs.skip();
+        // In the ending, the husband and the dog stay where they fell (the cutscene moves the chicken).
+        if (cs.name === 'ending') this.actors.update(this.run, this.positions(1), tuning, this.clock);
+        cs.update(dt * debug.timeScale);
+        this.camX = cs.camX;
+        if (cs.done) this.endCutscene(cs);
+        break;
+      }
+      case 'offline':
+        break;
     }
 
     this.render(alpha, dt);
@@ -120,50 +223,145 @@ export class ChaseScene extends Phaser.Scene {
     if (ev.jumped) this.sfx('jump', 0.5);
     if (ev.fluttered) this.sfx('flutter');
     if (ev.hit) this.sfx('hit');
-    if (ev.motoWarn) this.sfx('warn');
+    if (ev.timedWarn) this.sfx('warn');
     if (ev.auntieLanded) {
       this.sfx('land');
       this.voice('auntie-dung-lai-1');
-      this.cameras.main.shake(120, 0.006);
+      this.stage.shake(0.12, 3);
     }
-    if (ev.caught || ev.cleared) {
+    // The husband.
+    if (ev.crouched) this.voice('husband-grunt');
+    if (ev.leapt) this.sfx('whoosh', 0.5);
+    if (ev.slammed) {
+      this.sfx('slam');
+      this.stage.shake(0.12, 2);
+    }
+    if (ev.crashed) {
+      this.sfx('smash');
+      this.stage.shake(0.16, 3);
+    }
+    if (ev.downed) this.voice('husband-groan');
+    // Cậu Vàng.
+    if (ev.yelled) this.voice('husband-vang-oi');
+    if (ev.dogLeapt) this.voice('dog-bark');
+    if (ev.bowled) {
+      this.sfx('slam');
+      this.sfx('smash', 0.5);
+      this.stage.shake(0.2, 4);
+    }
+    if (ev.newRound !== null) {
+      this.checkpoint = this.run.first + ev.newRound;
+      this.hud.banner(roundNumber(this.run), currentRound(this.run).address, this.clock);
+      this.sfx('checkpoint');
+      rlog(`checkpoint: round ${roundNumber(this.run)} · ${this.run.stats.time.toFixed(1)} s · hits ${this.run.stats.hits}`);
+    }
+    if (ev.caught) {
+      this.flow = 'dead';
       this.endedAt = this.clock;
+      session.deaths++;
+      this.sfx('caught');
+      this.stage.shake(0.16, 5);
       const s = this.run.stats;
-      if (ev.caught) {
-        session.deaths++;
-        this.sfx('caught');
-        this.cameras.main.shake(160, 0.01);
-      } else {
-        session.clears++;
-        this.sfx('clear');
-      }
       const hits = (g: number | null) => (g === null ? '–' : gapInHits(g, tuning).toFixed(2));
       rlog(
-        `${ev.caught ? `CAUGHT (${s.caughtBy})` : 'CLEAR'} at ${Math.round((this.run.chicken.x / this.run.round.length) * 100)}% · ` +
-          `${s.time.toFixed(1)} s · hits ${s.hits} · start gap ${hits(s.startGap)} · min gap ${hits(s.minGap)} hits · ` +
-          `regrowth ${tuning.regrowth} · deaths ${session.deaths} clears ${session.clears}`,
+        `CAUGHT by ${s.catcher} (${s.caughtBy}) in round ${roundNumber(this.run)} at ${Math.round(roundProgress(this.run) * 100)}% · ` +
+          `${s.time.toFixed(1)} s · hits ${s.hits} · min gap ${hits(s.minGap)} hits · dodges ${s.dodges} · lures ${s.lures} · deaths ${session.deaths}`,
       );
     }
+    if (ev.slipper) this.startCutscene(new SlipperCutscene(this.cast(), this.run, tuning, this.camX));
+    if (ev.finished) {
+      this.sfx('finish');
+      rlog(`FINISH · ${this.run.stats.time.toFixed(1)} s from round ${this.run.first + 1} · deaths ${session.deaths}`);
+      this.startCutscene(new EndingCutscene(this.cast(), this.run, tuning, this.camX));
+    }
+  }
+
+  private showCard() {
+    const dish = DISHES[this.run.stats.catcher ?? 'auntie'] ?? 'luoc';
+    this.hud.showCard(dish, { round: roundNumber(this.run), deaths: session.deaths, touch: session.touch, night: isNight(this.run), time: this.clock });
+  }
+
+  private startCutscene(cs: Cutscene) {
+    this.cutscene = cs;
+    this.flow = 'cutscene';
+    this.hud.skipHint(session.seen.has(cs.name), session.touch, this.stage.night >= 0.5);
+  }
+
+  private endCutscene(cs: Cutscene) {
+    session.seen.add(cs.name);
+    this.cutscene = null;
+    this.hud.skipHint(false, session.touch, false);
+    if (cs.name === 'slipper') {
+      // Night: the husband's walk-in has begun on the spot. Round 6's sign is the checkpoint.
+      this.checkpoint = this.run.first + this.run.at;
+      this.flow = 'play';
+      this.stepper.reset();
+      this.resetPrev();
+      this.hud.banner(roundNumber(this.run), currentRound(this.run).address, this.clock);
+      this.deafUntil = this.clock + START_DEAF;
+    } else {
+      // The truck: back to the offline page, and round 1.
+      session.clears++;
+      session.offline = true;
+      session.errorCode = ERR_AFTER_TRUCK;
+      this.checkpoint = 0;
+      this.newAttempt();
+      this.game.events.emit(OFFLINE_EVENT, session.errorCode);
+    }
+  }
+
+  private cast(): Cast {
+    return {
+      stage: this.stage,
+      world: this.world,
+      actors: this.actors,
+      hud: this.hud,
+      road: this.road,
+      overlay: this.overlay,
+      sfx: (name, volume) => this.sfx(name, volume),
+      voice: (id) => this.voice(id),
+      silence: () => this.sound.stopAll(),
+    };
+  }
+
+  private positions(alpha: number): ActorPositions {
+    const run = this.run;
+    const L = Phaser.Math.Linear;
+    return {
+      chickenX: L(this.prev.cx, run.chicken.x, alpha),
+      chickenY: L(this.prev.cy, run.chicken.y, alpha),
+      pursuerX: L(this.prev.px, run.pursuer.x, alpha),
+      pursuerY: L(this.prev.py, run.pursuer.y, alpha),
+      dogX: run.dog ? L(this.prev.dx, run.dog.x, alpha) : 0,
+    };
   }
 
   private render(alpha: number, dt: number) {
     const run = this.run;
-    const c = run.chicken;
-    const pos = {
-      chickenX: Phaser.Math.Linear(this.prev.cx, c.x, alpha),
-      chickenY: Phaser.Math.Linear(this.prev.cy, c.y, alpha),
-      pursuerX: Phaser.Math.Linear(this.prev.px, run.pursuer.x, alpha),
-    };
+    const pos = this.positions(alpha);
 
-    // Camera: follows the chicken and keeps her in the picture (src/view/camera.ts). Frozen at
-    // the end.
-    if (this.endedAt === null) this.camX = stepCamera(this.camX, pos.chickenX, c.vx, pos.pursuerX, tuning, dt);
+    // Camera: follows the chicken and keeps the pursuer in the picture (src/view/camera.ts), even
+    // out cold under the dog (the heap is the joke, framed a little wider) until the chicken runs
+    // too far ahead. Frozen once you're caught; the cutscenes move it themselves.
+    if (this.flow === 'play' || this.flow === 'offline') {
+      this.heapK = Phaser.Math.Clamp(this.heapK + (run.pursuer.ko ? dt : -dt) / FRAMING_EASE, 0, 1);
+      const frame = blendFraming(CHASE_FRAMING, HEAP_FRAMING, this.heapK);
+      this.camX = stepCamera(this.camX, pos.chickenX, run.chicken.vx, pos.pursuerX, tuning, dt, frame);
+      this.stage.night = isNight(run) ? 1 : 0;
+    }
     const scrollX = Math.round(this.camX);
-    this.cameras.main.scrollX = scrollX;
+    this.stage.scrollX = scrollX;
+    this.stage.update(dt);
 
     this.world.update(run, scrollX, this.clock);
-    this.actors.update(run, pos, tuning, this.clock);
-    this.hud.update(run, scrollX, pos.pursuerX, tuning, { debug: this.debugOn && debug.gapMeter, hitboxes: debug.hitboxes, time: this.clock });
+    if (this.flow !== 'cutscene') this.actors.update(run, pos, tuning, this.clock);
+    this.hud.update(run, scrollX, pos.pursuerX, tuning, {
+      debug: this.debugOn && debug.gapMeter,
+      hitboxes: debug.hitboxes,
+      time: this.clock,
+      night: this.stage.night >= 0.5,
+      play: this.flow === 'play',
+    });
   }
 
   private sfx(name: SfxName, volume = 0.6) {

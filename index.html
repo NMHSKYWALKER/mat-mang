@@ -24,9 +24,18 @@
         </div>
       </div>
 
+      <!-- The fake "No internet" page (no browser's name, logo or icons). Space or a tap plays. -->
       <div id="start" role="button" tabindex="0">
-        <div class="start-card">
-          <h1>MẤT MẠNG</h1>
+        <div class="offline">
+          <canvas id="offline-chicken" width="36" height="31" aria-hidden="true"></canvas>
+          <h1>No internet</h1>
+          <p>Try:</p>
+          <ul>
+            <li>Checking the network cables, modem and router</li>
+            <li>Asking the neighbours for the Wi-Fi password</li>
+            <li>Not crossing the road</li>
+          </ul>
+          <p id="start-code" class="code">ERR_CHICKEN_DISCONNECTED</p>
           <p id="start-prompt">LOADING…</p>
           <p id="start-help" class="small"></p>
         </div>

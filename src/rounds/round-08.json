@@ -1,0 +1,24 @@
+{
+  "id": "r08",
+  "name": "Lure",
+  "address": "123/4/5/6/7/8/9/10",
+  "pursuer": "husband",
+  "length": 6400,
+  "lungeWarn": 0.55,
+  "lunges": [{ "at": 900 }, { "at": 2000 }, { "at": 3100 }, { "at": 4200 }, { "at": 5300 }],
+  "props": [{ "kind": "bush", "x": 2600 }],
+  "obstacles": [
+    { "kind": "pot", "x": 1200 },
+    { "kind": "wires", "x": 1600 },
+    { "kind": "stool", "x": 1750 },
+    { "kind": "stool", "x": 2300 },
+    { "kind": "parked", "x": 2700 },
+    { "kind": "clothesline", "x": 2900 },
+    { "kind": "pot", "x": 3400 },
+    { "kind": "pothole", "x": 3800, "w": 60 },
+    { "kind": "stool", "x": 4500 },
+    { "kind": "stool", "x": 4850 },
+    { "kind": "wires", "x": 5000 },
+    { "kind": "pot", "x": 5600 }
+  ]
+}

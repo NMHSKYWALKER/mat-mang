@@ -12,8 +12,8 @@ import { frame, tune } from './helpers.ts';
 const round = parseRound(testRoundRaw);
 
 function play(t: Tuning, controls: (s: RunState) => InputFrame): RunState {
-  const s = createRun(round);
-  for (let i = 0; i < 60 * 120 && (s.phase === 'drop' || s.phase === 'chase'); i++) stepRun(s, controls(s), t, SIM_DT);
+  const s = createRun([round], t);
+  for (let i = 0; i < 60 * 120 && s.phase === 'play'; i++) stepRun(s, controls(s), t, SIM_DT);
   return s;
 }
 
@@ -23,7 +23,7 @@ describe('the test round', () => {
       const t = tune({ regrowth });
       const bot = new Autopilot();
       const s = play(t, (s) => bot.next(s, t));
-      expect(s.phase).toBe('cleared');
+      expect(s.phase).toBe('finished');
       expect(s.stats.hits).toBe(0);
       expect(gapInHits(s.stats.minGap!, t)).toBeGreaterThan(0.5);
     });

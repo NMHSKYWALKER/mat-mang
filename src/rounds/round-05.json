@@ -1,0 +1,25 @@
+{
+  "id": "r05",
+  "name": "Balconies",
+  "address": "123/4/5/6/7",
+  "pursuer": "auntie",
+  "length": 6000,
+  "obstacles": [
+    { "kind": "fallpot", "x": 850 },
+    { "kind": "stool", "x": 1100 },
+    { "kind": "wires", "x": 1400 },
+    { "kind": "fallpot", "x": 1750 },
+    { "kind": "stool", "x": 1850 },
+    { "kind": "pot", "x": 2250 },
+    { "kind": "clothesline", "x": 2550 },
+    { "kind": "fallpot", "x": 2950 },
+    { "kind": "parked", "x": 3150 },
+    { "kind": "stool", "x": 3500 },
+    { "kind": "moto", "x": 3850 },
+    { "kind": "pothole", "x": 4250 },
+    { "kind": "fallpot", "x": 4650 },
+    { "kind": "stool", "x": 4780 },
+    { "kind": "wires", "x": 5100 },
+    { "kind": "pot", "x": 5450 }
+  ]
+}

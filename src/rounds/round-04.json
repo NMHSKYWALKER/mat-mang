@@ -1,0 +1,23 @@
+{
+  "id": "r04",
+  "name": "Rush hour",
+  "address": "123/4/5/6",
+  "pursuer": "auntie",
+  "length": 5800,
+  "obstacles": [
+    { "kind": "moto", "x": 900 },
+    { "kind": "stool", "x": 1250 },
+    { "kind": "cart", "x": 1550 },
+    { "kind": "pot", "x": 1900 },
+    { "kind": "stool", "x": 2150 },
+    { "kind": "wires", "x": 2400 },
+    { "kind": "moto", "x": 2750 },
+    { "kind": "stool", "x": 3100 },
+    { "kind": "parked", "x": 3400 },
+    { "kind": "pot", "x": 3700 },
+    { "kind": "cart", "x": 4050 },
+    { "kind": "stool", "x": 4400 },
+    { "kind": "clothesline", "x": 4650 },
+    { "kind": "pot", "x": 5000 }
+  ]
+}

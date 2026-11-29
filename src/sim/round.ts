@@ -1,27 +1,65 @@
-// A round is data: its length and a hand-placed obstacle layout. Round files live in
+// A round is data: its length, who chases you, and a hand-placed layout. Round files live in
 // src/rounds/*.json; this checks them so a typo fails loudly instead of playing oddly.
+//
+// Positions in a round file are measured from the round's own start line, so rounds can be
+// reordered or retuned without touching the others. The run lays them end to end
+// (src/sim/run.ts).
 
 import { KINDS, OBSTACLE_KINDS, type ObstacleDef, type ObstacleKind } from './obstacles.ts';
+
+export type PursuerKind = 'auntie' | 'husband';
+export const PURSUERS: PursuerKind[] = ['auntie', 'husband'];
+
+/** A lunge: the husband starts crouching when the chicken passes `at`. */
+export interface LungeDef {
+  at: number;
+  /** Seconds of crouch (the warning sign); defaults to the round's `lungeWarn`, then tuning. */
+  warn?: number;
+}
+
+/** Cậu Vàng: the husband yells at `yellAt`; the dog hides in a bush centred on `bush`. */
+export interface DogDef {
+  yellAt: number;
+  bush: number;
+}
+
+/** Scenery that doesn't get in the way (decoy bushes). */
+export interface PropDef {
+  kind: 'bush';
+  x: number;
+}
 
 export interface Round {
   id: string;
   name: string;
-  /** World x of the finish sign. */
+  /** Shown on the round's street sign and banner (the alley addresses get deeper each round). */
+  address: string;
+  pursuer: PursuerKind;
+  /** Length of the round, start line to the next round's start line (px). */
   length: number;
-  pursuer: 'auntie';
-  /** Chicken's start x (defaults to 60). */
+  /** Chicken's start x when the round is played from its checkpoint (defaults to 60). */
   start: number;
   obstacles: ObstacleDef[];
+  lunges: LungeDef[];
+  /** Default crouch for this round's lunges (s), or null for the tuning default. */
+  lungeWarn: number | null;
+  props: PropDef[];
+  dog: DogDef | null;
 }
 
 export const DEFAULT_START = 60;
-/** Nothing in the first stretch: the Drop needs room (3 s of sprinting is about 510 px). */
+/** Nothing in the first stretch: the Drop and the walk-in need room (3 s of sprinting is about 510 px). */
 export const DROP_CLEARANCE = 600;
+/** Nothing in the last stretch either, so a restart from the next sign never starts next to one. */
+export const END_CLEARANCE = 300;
 /** Closest two obstacles may be (gap between them, px): about 0.4 s at sprint speed. */
 export const MIN_SPACING = 60;
+/** Closest two lunges may be (px): time to dodge one, hop over him and get going again. */
+export const LUNGE_SPACING = 500;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isPos = (v: unknown): v is number => isNum(v) && v > 0;
 
 /** Parses and checks a round. Throws with every problem listed. */
 export function parseRound(raw: unknown): Round {
@@ -30,10 +68,12 @@ export function parseRound(raw: unknown): Round {
   const id = typeof raw.id === 'string' ? raw.id : '';
   if (!id) errors.push('id: missing');
   const length = raw.length;
-  if (!isNum(length) || length <= DROP_CLEARANCE) errors.push(`length: must be a number > ${DROP_CLEARANCE}`);
-  if (raw.pursuer !== 'auntie') errors.push('pursuer: only "auntie" exists in Phase 1');
+  if (!isNum(length) || length <= DROP_CLEARANCE + END_CLEARANCE) errors.push(`length: must be a number > ${DROP_CLEARANCE + END_CLEARANCE}`);
+  const pursuer = raw.pursuer as PursuerKind;
+  if (!PURSUERS.includes(pursuer)) errors.push(`pursuer: must be one of ${PURSUERS.join(', ')}`);
   const start = raw.start === undefined ? DEFAULT_START : raw.start;
   if (!isNum(start)) errors.push('start: must be a number');
+  const lastX = isNum(length) ? length - END_CLEARANCE : Infinity;
 
   const obstacles: ObstacleDef[] = [];
   if (!Array.isArray(raw.obstacles)) errors.push('obstacles: must be a list');
@@ -44,7 +84,7 @@ export function parseRound(raw: unknown): Round {
       if (!OBSTACLE_KINDS.includes(o.kind as ObstacleKind)) return void errors.push(`${at}: unknown kind ${JSON.stringify(o.kind)}`);
       if (!isNum(o.x)) return void errors.push(`${at}: x must be a number`);
       for (const k of ['w', 'trigger', 'warn', 'block'] as const) {
-        if (o[k] !== undefined && (!isNum(o[k]) || (o[k] as number) <= 0)) errors.push(`${at}: ${k} must be a positive number`);
+        if (o[k] !== undefined && !isPos(o[k])) errors.push(`${at}: ${k} must be a positive number`);
       }
       obstacles.push(o as unknown as ObstacleDef);
     });
@@ -54,21 +94,83 @@ export function parseRound(raw: unknown): Round {
     obstacles.forEach((o, i) => {
       const at = `obstacles[${i}] (${o.kind} at ${o.x})`;
       const w = o.w ?? KINDS[o.kind].w;
-      if (o.x < DROP_CLEARANCE) errors.push(`${at}: inside the Drop's clear stretch (x < ${DROP_CLEARANCE})`);
-      if (o.x + w > length) errors.push(`${at}: past the finish (${length})`);
+      if (o.x < DROP_CLEARANCE) errors.push(`${at}: inside the start's clear stretch (x < ${DROP_CLEARANCE})`);
+      if (o.x + w > lastX) errors.push(`${at}: inside the end's clear stretch (past ${lastX})`);
       if (o.x < prevEnd) errors.push(`${at}: out of order or overlapping the one before`);
       else if (o.x - prevEnd < MIN_SPACING) errors.push(`${at}: only ${Math.round(o.x - prevEnd)} px after the one before (min ${MIN_SPACING})`);
       prevEnd = Math.max(prevEnd, o.x + w);
     });
   }
 
+  const lunges: LungeDef[] = [];
+  if (raw.lunges !== undefined) {
+    if (!Array.isArray(raw.lunges)) errors.push('lunges: must be a list');
+    else {
+      if (pursuer !== 'husband' && raw.lunges.length) errors.push('lunges: only the husband lunges');
+      let prev = -Infinity;
+      raw.lunges.forEach((l: unknown, i) => {
+        const at = `lunges[${i}]`;
+        if (!isObj(l) || !isNum(l.at)) return void errors.push(`${at}: needs a number "at"`);
+        if (l.warn !== undefined && !isPos(l.warn)) errors.push(`${at}: warn must be a positive number`);
+        if (l.at < DROP_CLEARANCE || l.at > lastX) errors.push(`${at}: at must be between ${DROP_CLEARANCE} and ${lastX}`);
+        if (l.at - prev < LUNGE_SPACING) errors.push(`${at}: only ${Math.round(l.at - prev)} px after the one before (min ${LUNGE_SPACING}, in order)`);
+        prev = l.at;
+        lunges.push({ at: l.at, ...(l.warn !== undefined ? { warn: l.warn as number } : {}) });
+      });
+    }
+  }
+  const lungeWarn = raw.lungeWarn === undefined ? null : raw.lungeWarn;
+  if (lungeWarn !== null && !isPos(lungeWarn)) errors.push('lungeWarn: must be a positive number');
+
+  const props: PropDef[] = [];
+  if (raw.props !== undefined) {
+    if (!Array.isArray(raw.props)) errors.push('props: must be a list');
+    else
+      raw.props.forEach((p: unknown, i) => {
+        if (!isObj(p) || p.kind !== 'bush' || !isNum(p.x)) return void errors.push(`props[${i}]: must be { "kind": "bush", "x": <number> }`);
+        props.push({ kind: 'bush', x: p.x });
+      });
+  }
+
+  let dog: DogDef | null = null;
+  if (raw.dog !== undefined) {
+    const d = raw.dog;
+    if (!isObj(d) || !isNum(d.yellAt) || !isNum(d.bush)) errors.push('dog: must be { "yellAt": <number>, "bush": <number> }');
+    else {
+      if (pursuer !== 'husband') errors.push('dog: Cậu Vàng only comes out at night (husband rounds)');
+      if (d.yellAt < DROP_CLEARANCE || d.yellAt >= d.bush) errors.push('dog: the yell must come after the start and before the bush');
+      if (isNum(length) && d.bush > length - 120) errors.push('dog: the bush must be at least 120 px before the end');
+      dog = { yellAt: d.yellAt, bush: d.bush };
+    }
+  }
+
   if (errors.length) throw new Error(`round ${id || '?'}:\n  ${errors.join('\n  ')}`);
   return {
     id,
     name: typeof raw.name === 'string' ? raw.name : id,
+    address: typeof raw.address === 'string' ? raw.address : '',
+    pursuer,
     length: length as number,
-    pursuer: 'auntie',
     start: start as number,
     obstacles,
+    lunges,
+    lungeWarn: lungeWarn as number | null,
+    props,
+    dog,
   };
+}
+
+/** Checks the rounds as a set: day first, then night, and Cậu Vàng only at the very end. */
+export function checkCourse(rounds: readonly Round[]): string[] {
+  const errors: string[] = [];
+  const ids = new Set<string>();
+  let night = false;
+  rounds.forEach((r, i) => {
+    if (ids.has(r.id)) errors.push(`${r.id}: id used twice`);
+    ids.add(r.id);
+    if (r.pursuer === 'husband') night = true;
+    else if (night) errors.push(`${r.id}: an auntie round after the husband's`);
+    if (r.dog && i !== rounds.length - 1) errors.push(`${r.id}: only the last round has Cậu Vàng`);
+  });
+  return errors;
 }

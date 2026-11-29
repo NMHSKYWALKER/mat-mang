@@ -1,0 +1,28 @@
+{
+  "id": "r09",
+  "name": "Pressure",
+  "address": "123/4/5/6/7/8/9/10/11",
+  "pursuer": "husband",
+  "length": 6600,
+  "lungeWarn": 0.42,
+  "lunges": [{ "at": 900 }, { "at": 1800 }, { "at": 2800 }, { "at": 3800 }, { "at": 4800 }, { "at": 5700 }],
+  "props": [{ "kind": "bush", "x": 3300 }, { "kind": "bush", "x": 5300 }],
+  "obstacles": [
+    { "kind": "stool", "x": 1250 },
+    { "kind": "wires", "x": 1420 },
+    { "kind": "pot", "x": 1580 },
+    { "kind": "parked", "x": 2150 },
+    { "kind": "stool", "x": 2350 },
+    { "kind": "clothesline", "x": 2500 },
+    { "kind": "fallpot", "x": 3150 },
+    { "kind": "stool", "x": 3350 },
+    { "kind": "pothole", "x": 3500 },
+    { "kind": "moto", "x": 4200 },
+    { "kind": "stool", "x": 4450 },
+    { "kind": "wires", "x": 4600 },
+    { "kind": "pot", "x": 5150 },
+    { "kind": "cart", "x": 5400 },
+    { "kind": "stool", "x": 6050 },
+    { "kind": "pot", "x": 6200 }
+  ]
+}

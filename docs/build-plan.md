@@ -95,10 +95,10 @@ The doc's two embedded diagrams (game flow and build roadmap) didn't come throug
 | 0 | **Toolbox and skeleton** (this plan) | Installs, project setup, every pipeline proven with one test sprite, sound and voice line, the test harness, phone over USB, git | A test chicken on your phone, the controls move it, a sound plays |
 | 1 | Chase prototype (gray boxes) | Run, brake, hold-to-jump, duck and flutter; Gap, stumble and rubber band (both regrowth variants to compare); the auntie's Drop, chase and grab; camera; one test round; debug sliders | "Is steering fun? Is the Gap tense but fair?" on desktop and phone |
 | 2 | Full run in gray boxes | 10 rounds, timed obstacles, the husband and his lunge, luring, Cậu Vàng, checkpoints, the whole flow from offline page to truck and back, placeholder death screens, night inversion, red edge glow | Full run playable; the jokes land with rectangles |
-| 3 | Pixel art | All characters and animations, about 8 obstacle types, day/night alley, road scene, finish glow, fake offline page, round markers, death screens, Thực đơn page, boss card, font | Art review |
-| 4 | Sound | ZzFX effects, footsteps and yelling that get louder as she closes in, your voice lines, music slots, silence until the horn | Audio review with your recordings |
-| 5 | Meta and polish | Dish collection and death counts, Hell mode with speedrun timer, helmet reward, assist mode, juice (feathers, screen shake) | Feature review |
-| 6 | Test and ship | Offline/installable PWA, performance, device testing, GitHub Pages deploy via Actions, playtests and tuning | Public link, and no tester says "unfair" |
+| 3 | Pixel art | The husband and Cậu Vàng, the 9 obstacles, the alley by day and night, the road, truck and nest, the 3 dishes and the cards, our own pixel font, a pixel-dissolve night switch | Each asset reviewed in the art session, then the whole run in art |
+| 4 | Sound | The effects pass, a warning sound for every threat, footsteps and yelling that follow the Gap, your voice lines, the music player, sound and music switches, silence until the horn | Audio review with your recordings |
+| 5 | Meta and polish | Saving, dish collection and death counts, the Thực đơn page, pause, Hell mode with a speedrun timer, the helmet reward, assist mode, juice (feathers, dust, screen shake) | Feature review |
+| 6 | Test and ship | The name and credits, an offline and installable PWA, speed, every browser and device, GitHub Pages deploy via Actions, playtests with a death log, tuning | Public link, and no tester says "unfair" |
 
 ## Phase log
 
@@ -117,6 +117,436 @@ The doc's two embedded diagrams (game flow and build roadmap) didn't come throug
 - Still open:
   - Gap regrowth A or B. A (no regrowth) is the default, and both stay switchable in `?debug` → Test until you pick.
   - The phone touch layout is still at its defaults. Tune it on the phone in `?debug` → Touch (phone), then "send tuning to terminal" prints the values to bake in.
+
+**Phase 2: the full run in grey boxes. Built 2026-11-29 while you were away. Approved and committed 2026-11-29.**
+- Built: everything in the plan below.
+  - The 10 rounds, one street per half, with address signs and checkpoints.
+  - The husband: the walk-in, the Lunge (a crouch with a red "!", the charge, the dive, the belly slide, dazed), and luring.
+  - Cậu Vàng in round 10, with decoy bushes in rounds 6–9.
+  - The slipper cutscene: night falls, the husband walks in, and the "CHÚ BẢY · Vua Nhậu" boss card.
+  - The ending: the glow, the road at dawn in silence, the horn, the truck, then the offline page again with `ERR_CHICKEN_RESET`.
+  - The fake offline page, the three dish death cards, night inversion and the red edge glow.
+  - Every new character and prop is a placeholder drawn in code (`src/view/placeholders.ts`, `world.ts`, `ending.ts`). Phase 3 swaps in pixel art.
+- My calls beyond the plan (overrule any of them at the gate):
+  - **A "ROUND N" banner with the address** shows for 2 s as each round starts, as well as the street sign. It confirms the checkpoint.
+  - **Round 6's warning is 0.8 s, not 0.6.** From round 6 to 10 the crouch lasts 0.8, 0.6, 0.55, 0.42 and 0.38 s. Round 6 teaches the lunge, so it got extra time.
+  - **The husband tumbles through low obstacles in his slide.** A stool or pot in his path gets smashed and he ends up past it. He never lies just in front of one, where hopping over him would land you in it. This makes luring generous: one dive can smash a row of pots.
+  - **The motorbike blocks for 0.65 s instead of 0.7.** Its answer is now "ease off" rather than a hard brake, which matters now that the Gap carries from round to round.
+  - **"VÀNG ƠI!" comes at 6310 px in round 10.** The rustling bush scrolls on screen about 0.2 s after the yell, and he leaps about 1 s after it.
+  - **The camera keeps the heap** (the husband out cold under the dog) whole on screen about 0.7 s longer, by letting the chicken run further right. Nothing is left to dodge by then.
+  - Rounds are 5,200–7,200 px long, 31–42 s at a sprint. The whole game takes the autopilot 6.0–6.4 minutes with no deaths.
+- Checked:
+  - 115 unit tests. The autopilot clears every round with no hits in both dodge styles (jumping the lunge, or braking so he overshoots) and with both Gap regrowth variants. Holding → alone gets caught in every round. The whole game plays through in both styles.
+  - Browser tests on Chromium and WebKit at desktop, phone and tablet sizes: the offline page, night, the slipper cutscene, all three death cards, and round 10 to the truck and back to the offline page. Screenshots go to `test-results/screens/`.
+  - Without WebGL (the canvas renderer), night uses a difference blend instead of the inversion filter. Checked from the slipper through the ending.
+  - The production build plays.
+- Known, not done:
+  - Checkpoints and "already seen" cutscenes reset when the page reloads. Phase 5 saves them.
+  - Halfway through the night fade the street is briefly mid-grey, because the inversion crossfades. Have a look.
+  - VT323's hook above (Ả, Ủ) is small. It reads at card sizes, but check "CHÚ BẢY" and "CỦA" on the phone.
+- Still open from Phase 1: Gap regrowth A or B, and the touch layout.
+- Gate: the five checks under "Gate: what to check" below.
+
+## Phase 2 plan: the full run in grey boxes (drafted 2026-11-29)
+
+You asked me to plan Phase 2 and build it while you're away, without stopping to ask, and with placeholders instead of new pixel art. So every call below that would normally be yours is marked **(my call)**. Each one is a tuning knob or a small change, and the gate is where you overrule me. Nothing is committed until you approve it at the gate.
+
+**Goal:** the whole game plays from the fake offline page through 10 rounds to the truck and back, with rectangles for everything that has no art yet. The jokes have to land with timing alone.
+
+### The flow
+
+Offline page → Space or tap → **day: rounds 1–5** with the auntie (the Drop at the start) → slipper cutscene at the end of round 5 → night falls, the husband walks in, boss card → **night: rounds 6–10** with the husband → round 10's finale: "VÀNG ƠI!" and Cậu Vàng → the glowing finish line → the road crossing in silence → horn and truck → back to the offline page.
+
+- **One continuous street per half (my call).** Rounds follow each other without a break. The pursuer keeps chasing and your Gap carries over, so a mistake in round 2 can still catch up with you in round 3 (pure dino tension, like regrowth A). A street sign with the round's address marks each round's start: 123, 123/4, 123/4/5… (from the ideas parking lot).
+- **Checkpoints:** reaching a sign saves that round. Getting caught replays it from its sign, with a fresh Drop by day or a short walk-in by night, so a good start still matters. The truck always sends you back to the offline page (round 1). Checkpoints aren't saved across page reloads yet. That's Phase 5 with the rest of the save data.
+- **Cutscenes run in the game scene, not separate scenes (my call).** The street, the chicken and the pursuer stay where they are, so night falls on the same spot where the slipper hit. Each cutscene is a timed script, so it plays the same every time. The first time through, a cutscene can't be skipped. After that, any key skips it.
+
+### The husband (placeholder: a drawn box figure with a belly and a green bottle)
+
+- **Walk-in start** (round 6 after the cutscene, and on every night restart): he lumbers in from the left, slowly at first, then breaks into a run. The chicken stands still until your first input, just like the Drop. A perfect start gives about 2 hits of Gap, a second late about 1.
+- **The Lunge**, fired at fixed points written in each round's file:
+  1. **Warning:** he crouches and grunts ("Hự!"). 0.6 s in round 6, down to about 0.35 s by round 10.
+  2. **He commits:** he picks the spot where you'll be if you **keep your current speed**, then charges along the ground.
+  3. **Dive:** he leaps for the last 0.4 s and belly-flops onto that spot, then slides on.
+  - **Dodge A (reflex):** jump as he leaps. He lands under you and belly-slides past.
+  - **Dodge B (reading him):** brake or ease off just before he leaps. He flies over you and lands short of nothing.
+  - Brake too early and he runs into you on the ground. Keep sprinting without jumping and he lands on you. Either way that's **Gà nướng**. The rule players learn is "he aims at where you'd be, so don't be there".
+  - After either dodge he skids, faceplants ("Trời ơi…") and lies dazed ahead of you. Hop over him and the Gap is yours (up to the leash). Trip over him and you stumble. He only gets up once you're past him, so you can't die by being stuck behind him.
+- **Luring:** if his belly slide hits an obstacle, he smashes it (the obstacle is gone) and stays down longer. Round 8 is built around this. Jump a stool just as he lands, or brake in front of a pot.
+
+### Cậu Vàng (placeholder: a yellow box dog, a tail sticking out of the bush, two glinting eyes)
+
+- Round 10 has one suspicious bush near the finish. Rounds 6–9 have harmless decoy bushes, so the real one stays scary.
+- **Trigger:** the husband yells "VÀNG ƠI!" at a fixed spot, and the bush starts rustling. When you get within a fixed distance, Cậu Vàng leaps out of it at you. He's the first threat that comes from the front.
+- **The devious dodge (my call, from the design doc):** he leaps high, at head height. **Duck** and he flies over you. **Jump** and you land in his mouth. The trigger, timing and dodge are the same every time.
+- If you dodge him, he crashes into the husband behind you and they go down in a heap, so you reach the finish in peace.
+
+### The ending
+
+- The finish line glows (a soft light, the only blurry thing in the game). The glow shows on the horizon from the start of round 10 and gets brighter as you get closer.
+- **Road crossing (my call on staging):** the screen whites out and comes back on a road seen from the kerb at dawn (day colours: hope). The chicken walks across the lanes by itself, with no input. It stops and turns its head (the approved `walk` and `look` animations), with **total silence**. Just before it reaches the nest of eggs on the far kerb, the horn sounds and a truck (a grey box) comes from the left. Cut to black, a beat of silence, then the offline page.
+- Because the crossing is placeholder staging, Phase 3's art may change it. The timing is what needs your check.
+
+### Everything else in this phase
+
+- **The 10 rounds** (`src/rounds/round-01.json` … `round-10.json`) follow the design doc's table, adding one new idea per round:
+
+  | Round | New idea | What's in it |
+  | --- | --- | --- |
+  | 1 | Jumping | Stools and pots |
+  | 2 | Ducking | Electric wires and clotheslines |
+  | 3 | Long jumps | Parked motorbikes and potholes |
+  | 4 | Timing | The motorbike backing out of a gate, and a food cart that's in the way until its owner pushes it off |
+  | 5 | Falling objects | Flower pots from balconies (their shadow warns first), in combos. Ends with the slipper |
+  | 6 | The lunge | Easy obstacles, slow warning |
+  | 7 | Lunges plus obstacles | Rounds 1–4 obstacles mixed with lunges |
+  | 8 | Luring | Lunges next to stools and pots |
+  | 9 | Pressure | Denser obstacles, shorter warning |
+  | 10 | Finale | Everything, then Cậu Vàng and the finish |
+
+  Each round runs 30–45 s at a sprint. The first 600 px and the last 300 px are clear, so the Drop, the walk-in and checkpoint restarts start safely.
+- **New obstacles (grey boxes):** clothesline (duck), parked motorbike (long jump), food cart (wait for it to leave), falling flower pot (shadow first, then it drops), and bushes (harmless props). That makes 9 kinds, against the design doc's "about 8".
+- **Death screens (placeholders):** the dish you became replaces GAME OVER. **Gà luộc** (auntie), **Gà nướng** (husband), **Đồ chơi của Cậu Vàng** (the dog), each with a simple drawn plate, grill or dog. Under a second from death to playing again, as now.
+- **Night:** rounds 6–10 invert the grey world and its UI, and the characters keep their colours. It fades in during the slipper cutscene. It uses a colour-inversion filter on the world camera, with the characters drawn by a second camera.
+- **Red edge glow:** when one more hit means capture, the screen edges glow red. The real game still has no meter.
+- **Offline page:** the start screen becomes a fake "No internet" page with the approved chicken sprite, "Try: checking the network cables…" and `ERR_CHICKEN_DISCONNECTED`. It doesn't use Chrome or Google's name, logo or icons. After the truck, it comes back with a different error code.
+- **Sounds:** the placeholder voice lines and ZzFX effects already in the project, triggered at their moments: grunt, groan, burp, "Ông ơi!", "VÀNG ƠI!", bark, plus a new horn and smash. The proximity yelling stays in Phase 4, as planned.
+- **Debug (`?debug`):** skip to any round (also `?round=7` in the address), skip the cutscene, jump to the ending, and sliders for every new number (walk-in, lunge, dog).
+- **Tests:**
+  - Unit: every round file is valid. The autopilot clears every round from its checkpoint with no hits, and plays the whole game from round 1 through both halves, dodging lunges both ways and ducking the dog. Holding → alone gets caught in every round. The lunge, the lure, the dog and the new obstacles each have their own tests.
+  - Browser: the offline page, the night switch, death screens, and the autopilot running from round 10 to the truck and back to the offline page.
+
+### Not in Phase 2
+
+New pixel art (Phase 3; you said placeholders for now, and the characters are made in the art session), the yelling and footsteps that grow louder as she closes in (Phase 4), dish collection and death counts (Phase 5), Hell mode and the helmet (Phase 5).
+
+### Gate: what to check
+
+1. Play the whole run on the computer and on the phone: offline page to truck and back.
+2. Lunges: can you read both dodges? Is the warning long enough in round 6 and fair in round 10?
+3. Cậu Vàng: sudden on the first try, learnable by the third?
+4. Do the jokes land with rectangles: the slipper, the walk-in and boss card, the dog crashing into the husband, and the silence before the truck?
+5. Night: does the inverted alley read well, with the characters in colour?
+
+## Plans for Phases 3–6 (drafted 2026-11-29)
+
+You asked for a plan for every phase after Phase 2. They follow the Phase 2 plan's rules: **(my call)** marks a decision I've made that you can overrule at the gate, and **Your call** marks one I need from you before that part gets built. Each phase ends at its gate, and nothing is committed until you approve it.
+
+**Before Phase 3 starts**
+
+- Your Phase 2 gate, then I commit Phase 2. The art session should start from a committed base, so two sessions never edit uncommitted work at the same time.
+- Phase 1's two leftovers don't block anything until the Phase 6 playtests: Gap regrowth A or B, and the touch layout on your phone. Regrowth is better settled before Phase 5, because assist mode builds on it.
+- **Your call:** Phase 3 is mostly waiting for art reviews. Meanwhile I could build Phase 4's sound code, which lives mostly in `src/audio/`, away from the art session's files. Otherwise it's one phase at a time, as before.
+
+## Phase 3 plan: pixel art
+
+**Goal:** every placeholder becomes pixel art, and the run plays exactly as it does now. The art fits the hitboxes and timings the autopilot has already proven, not the other way round. If a drawing needs a different hitbox, the box changes in the simulation and the beatability tests run again.
+
+### Who does what
+
+- **The art session** draws everything, one asset at a time, your way: 3 drafts, you pick one, it gets refined, you approve it. Then it wires the approved sheet into the game, as it did for the auntie. Only the four characters are in colour. Everything else is Chrome grey and inverts at night.
+- **I** check each asset in the game and change the simulation where the art needs it (a hitbox, a timing). I also build what isn't drawing: the font builder, the night switch, the tests, and the removal of the code-drawn placeholders.
+- **Your call: review the grey assets in sets.** Three drafts of every obstacle would mean dozens of reviews. Instead, each set gets 3 style directions shown on a few samples. You pick one, and the rest of the set follows in that style for a single review. The husband and Cậu Vàng still get the full process.
+
+### The art queue, in order
+
+1. **The husband** (colour)
+   - Animations: idle, the walk-in lumber, run, burp, crouch (the warning), dash, dive, belly slide, down (dazed, with stars), get up, grab and hold, and yelling "VÀNG ƠI!" while he runs. A plain green bottle with no label.
+   - For the game: about the auntie's height (her frames are 46×64), and wider. Lying flat, his belly reads as its 34×12 hitbox. A fist point to hold the chicken from, like hers. The crouch must read on its first frame, because the shortest warning is 0.38 s. The dive lasts 0.42 s, the slide 0.32 s and getting up 0.45 s.
+2. **Cậu Vàng** (colour) **and the bush** (grey)
+   - Animations: his tail wagging out of the bush, the rustle with glinting eyes, the leap, run, the heap on top of the husband, sitting proudly (for his death card), and the catch.
+   - For the game: in the leap his underside is 18 px up and his body is 24×30. He has to look high, because ducking is the dodge: a ducking chicken (13 px) passes under him and a standing one (22) doesn't. The decoy bushes look exactly like the real one.
+3. **The obstacles** (a grey set)
+   - The 9 kinds, at their hitbox sizes:
+     - stool 14×11
+     - pot 14×24
+     - wires and clothesline: 34 and 52 wide, hanging down to 18 px
+     - pothole 44×3
+     - parked motorbike 40×18
+     - the motorbike backing out of its gate: 34×50
+     - the food cart, 30×46, and its owner
+     - the falling flower pot: it wobbles, falls, casts its shadow and breaks
+   - Plus a "been hit" look for each, and wreckage for when the husband slides through one.
+   - For the game: each sprite is 1–2 px bigger than its hitbox, never smaller (the design's fair-death rule). The timed ones show their warning on the first frame: the gate opening, the pot wobbling.
+4. **The alley** (a grey set)
+   - House fronts at half parallax (tube houses, balconies, shutters, air-con units, power poles with tangled wires, shop signs with no real brands), the ground, the street-sign plate for the addresses, the gate and the balcony the timed obstacles use, and the round-end line.
+   - (my call) The dino's moon and stars at night.
+   - (my call) The finish line becomes the mouth of the alley, glowing, where it opens onto the big road: the road the chicken crosses next.
+   - For the game: checked inverted as well. The review page already shows grey art inverted for night.
+5. **The ending**
+   - The road at dawn seen from the kerb, the truck, the nest with its eggs. The chicken's walk and head turns are already approved.
+   - (my call) The road and the truck are grey, as your colour rule says. The rising sun glows as softly as the finish line did: hope, just before the truck.
+   - **Your call:** under the rule the nest and eggs are grey too. I'd make them the one exception and draw them in colour, because they're the chicken's family.
+6. **The pixel font**
+   - Letters, digits and punctuation, plus the Vietnamese marks drawn once. A builder composes all 134 accented letters from them (the Phase 0 plan), stacked marks like Ấ and Ậ included.
+   - For the game: it replaces VT323 inside the game: the street signs, the round banner, the boss card and the death cards. In the Phase 2 screenshots VT323 has soft grey edges next to the crisp sprites, and its hook above (Ả, Ủ) is small. The offline page keeps the system font, like the real page.
+7. **The cards**
+   - The three dishes: gà luộc on an offering plate with a rose in its beak, gà nướng next to his beer, and a proud Cậu Vàng with a pile of feathers. The death-card frame, the "CHÚ BẢY · Vua Nhậu" boss card with his portrait, the round banner, and pixel ◀ ▶ buttons for phones.
+   - For the game: the dishes come back on the Thực đơn page in Phase 5, so they're drawn once, here.
+
+### Built alongside the art (me)
+
+- **(my call) The night switch becomes a pixel dissolve.** Now the inversion crossfades, which turns the street mid-grey halfway (the Phase 2 log). Instead, pixels flip from day to night in a fixed dither pattern over about a second. WebGL does it with a small shader, and the canvas fallback steps through the same pattern.
+- **The font builder** turns the drawn letters into a Phaser bitmap font.
+- **(my call) The husband's red "!" stays,** drawn in his sheet. A 0.38 s crouch at night on a phone is easy to miss without it. If the crouch reads on its own at the gate, it goes.
+- **The cutscenes keep their timing.** If a real animation runs longer than its slot (the burp, say), the script moves with it.
+- **The placeholders go** as their art lands. The grey boxes stay as the `?debug` hitbox view.
+
+### Tests
+
+- Unit:
+  - every obstacle and character pose covers its hitbox, so nothing kills you while looking clear
+  - the font has every letter of every text the game shows
+  - the beatability tests still pass unchanged (the art doesn't touch the simulation)
+- Browser: screenshots of every round by day and by night, both cutscenes and the three death cards, at every screen size. I review them before each gate.
+
+### Not in Phase 3
+
+Sound (Phase 4). The Thực đơn page itself and the helmet (Phase 5; the art session draws the helmet then). App icons and the link-preview picture (Phase 6, made from this art).
+
+### Gate: what to check
+
+Each asset gets its own review in the art session. The phase gate is the whole run in art:
+
+1. Play the whole run on the computer and the phone. Does every threat read at a glance, by day and by night?
+2. Night: does the dissolve look right, and do the characters stand out on the dark street?
+3. Do the jokes land better than they did with rectangles: the slipper, the boss card, the dog and the heap, the truck?
+4. Text: are the street signs, the boss card and the dish names easy to read on the phone, Vietnamese marks included?
+
+## Phase 4 plan: sound
+
+**Goal:** you can hear how close the pursuer is, every threat warns you by sound as well as by sight, your voices are in, and the music (if you've picked any) cuts at the right moments. Then the road goes silent until the horn.
+
+### The Gap, by ear
+
+These are the design's meter-less cues, next to the red edge glow from Phase 2.
+
+- **Footsteps that follow the pursuer:** her flip-flop slapping by day, his heavy thuds by night. They get louder and quicker as the Gap shrinks, and they come from the left, where the pursuer is.
+- **"Đứng lại!" in three levels**, as the recording sheet describes: calm while you have a comfortable lead, angry once one more hit would catch you, screaming when she's right behind you. A line plays when she moves up a level, never on repeat, with a few seconds between lines.
+- **Your call: the husband's lines.** The sheet has none for his chase. I suggest two or three in the same levels, such as "Ê, con gà!" (Hey, chicken!) and "Mồi nhậu của tao!" (That's my drinking snack!). Change the words to anything funnier. I'd add them to the sheet with placeholders.
+- The levels, the volumes and the time between lines are sliders in `?debug`.
+
+### A warning sound for every threat
+
+The design's fair-death rule says every threat shows **or sounds** a warning. Each of these starts on the first frame of its warning:
+
+- the motorbike's engine as it starts backing out
+- the flower pot creaking on its balcony
+- the cart's squeaky wheels as its owner starts pushing it away
+- the husband's grunt ("Hự!") as he crouches
+- the bush rustling, and a growl, after "VÀNG ƠI!"
+
+### The effects pass
+
+- I redo the 15 placeholder effects as one chiptune set, in the spirit of the dino's three bleeps, and add the new sounds above.
+- A limiter on the master volume keeps the whole mix from clipping.
+- The truck's horn is the biggest punchline. (my call) You get a ZzFX horn and a recorded real one (a free CC0 sample) to compare in `?debug`.
+
+### Your voice lines
+
+- Your recordings replace the placeholders as you convert them (`npm run audio`).
+- Two lines have a time limit, because they're warnings. The grunt has to fit inside round 10's 0.38 s crouch, and "VÀNG ƠI!" has to end before he leaps, about a second later. I'll add the limits to the recording sheet. The burp has no limit: the cutscene waits for it.
+- I set each line's volume in the mix, and check it plays at its moment.
+
+### Music
+
+- **A small music player** for the six slots in `docs/music-slots.md`. Empty slots stay silent, so this works with any number of tracks, including none.
+- **(my call) The cuts:**
+  - The music stops dead on the slipper's bonk.
+  - The boss card plays its sting.
+  - Round 10 switches to the finale.
+  - The glow brings the finish-line sting, then nothing.
+  - On a death, the music goes muffled under the card and comes back on the restart, without starting the track over.
+  - Voice lines lower the music a little while they play.
+- Loop points for tracks with an intro, and a credits list for CC BY tracks.
+- **Your call:** if you'd rather not hunt for tracks, I can write short chiptune loops with ZzFXM (a tiny tracker made for ZzFX), so the music matches the effects.
+
+### Switches and phones
+
+- **Sound** and **Music** switches on the offline page, and M to mute. They're saved in this browser: the start of Phase 5's save file.
+- Sound comes back after a call, a lock or an app switch. iPhones stop audio until the next tap, so the next tap restarts it. Checked on your Android, in Safari on the Mac, and in WebKit emulation.
+- The mix is checked on a phone speaker, which loses the bass: the burp, the slam and the horn need some middle to them.
+
+### Tests
+
+- Unit: which "Đứng lại!" level plays for each Gap, and the time between lines; which music slot plays in each part of the game; every effect and voice line the game names exists; the recording sheet matches the code (already tested).
+- Browser: the sound log in order through the slipper cutscene (bonk, "Ông ơi!", burp, sting), and **nothing at all** between the white-out and the horn.
+
+### Not in Phase 4
+
+The pause menu and the rest of the save file (Phase 5).
+
+### Gate: what to check
+
+1. Play with your eyes half closed. Can you tell from the sound alone how close she is? And him?
+2. Do you hear every warning in time?
+3. Your recordings: right mood, right moment, right loudness? Any retakes?
+4. The cuts: the bonk, the boss card, the finish, the silence, the horn.
+5. All of it again on the phone's speaker and on headphones.
+
+## Phase 5 plan: meta and polish
+
+**Goal:** dying becomes a collection, the game remembers you between visits, finishing it unlocks something, and anyone who's stuck has a way through.
+
+### Saving
+
+- Everything is saved in this browser only. Nothing leaves the device.
+- What's saved: your checkpoint, the cutscenes you've seen (so they stay skippable after a reload), the dishes and death counts, clears, Hell mode times, the switches and the unlocks.
+- The save file is versioned. Old or broken data starts fresh instead of crashing.
+- After a reload mid-run, the offline page offers to carry on from your sign ("Last seen at 123/4/5/6"), or to start over. The truck still sends you back to round 1.
+- "Delete save" on the Thực đơn page asks "are you sure?" in the game's own style, not with a browser pop-up.
+
+### The offline page grows as you play
+
+A first-time visitor still sees the plain page. New lines appear only once you've earned them, in the page's own style:
+
+- The death counts in small grey text under the error code ("Gà luộc ×47 · Gà nướng ×12"): the design's badge of honour.
+- (my call) A "Details" button that opens the Thực đơn page.
+- After the first clear: the helmet on the chicken, and "Hell mode" as a new line under "Try:".
+
+### The Thực đơn page
+
+A restaurant menu in the offline page's style:
+
+- The three dishes, with their Phase 3 art, names and counts. A dish you haven't been turned into yet shows as "???", with a hint about who serves it.
+- Clears, your Hell mode best, the assist switch, and the credits (filled in Phase 6).
+- It works with the keyboard and with touch.
+
+### Pause
+
+- Esc or P on a keyboard. On phones, a small ❚❚ in a corner, out of the thumb zones.
+- The game also pauses itself when the tab or app is hidden, or when Android's back gesture leaves fullscreen.
+- A press continues after a short count-in, so you're not dropped straight into a lunge. Or quit to the offline page.
+
+### Hell mode
+
+- Unlocks after the first clear. No checkpoints: a catch sends you back to round 1's Drop, still in under a second.
+- **A speedrun timer** where the dino keeps its score: top right, in the same kind of digits, with your best after "HI".
+- (my call) The timer runs only while you play. Cutscenes are skipped automatically and don't count. It stops at the finish line.
+- Your best is saved with a split for each round, and each street sign flashes your split against your best.
+
+### The helmet (your call: does it beat the truck?)
+
+After the first clear, the chicken wears a motorbike helmet, on the offline page and in the game. The art session draws it as an overlay, with a head point for every chicken frame.
+
+The design doc leaves the truck to you. **My suggestion:** in normal mode the truck still wins, because that's the punchline. A Hell mode clear earns a secret true ending: the truck bonks off the helmet, the chicken gets up dazed, reaches its nest, and the eggs hatch (from the ideas parking lot).
+
+### Assist mode (my call: one switch)
+
+- "Assist" on the Thực đơn page turns on three things at once:
+  - the whole game runs at 85% speed
+  - the husband's crouch lasts 1.5 times as long
+  - lost Gap grows back (regrowth B)
+- Dishes still count. Hell mode turns assist off.
+- The death card offers assist once, after 10 deaths in a row on the same round. The design's biggest risk is players who never see the husband, the dog and the truck.
+- The autopilot proves every round with assist on too.
+
+### Juice, kept deadpan
+
+- Feathers in the chicken's colours when it stumbles. Dust when it lands or brakes hard. A 60 ms freeze on a catch. The dish card dropping in with a clatter. Dust and pieces when the husband belly-flops through a pot.
+- Small, quick and pixel-sized, the way the dino would do it.
+- Screen shake follows the system's "reduce motion" setting, and has its own switch.
+- None of it changes what happens in the simulation, so the autopilot tests still hold.
+
+### Your call: a shareable death card
+
+From the ideas parking lot: a "share" button on the Thực đơn page makes a picture of your dish ("Đã thành gà luộc 47 lần") for the phone's share sheet, or downloads it on a computer. Your goal is fun, not viral, so I'll leave it out unless you want it.
+
+### Tests
+
+- Unit: saving, loading, upgrading an old save and surviving a broken one; nothing moves while paused; the Hell mode timer and splits, with cutscenes left out; the unlocks; every round beatable with assist on.
+- Browser: a reload mid-run carries on from the sign; the counts and the Thực đơn page after a death to each catcher; Hell mode from the unlock to the finish time; the pause on a hidden tab.
+
+### Not in Phase 5
+
+Playing as a chick, random obstacle sections, and leaderboards (a leaderboard needs a server, and this is a static site). They stay in the parking lot.
+
+### Gate: what to check
+
+1. Die a lot. Do the counts and the Thực đơn page feel like a reward?
+2. Reload mid-game. Does carrying on do what you expect?
+3. Hell mode: is the timer fair, and are the splits fun?
+4. The helmet, and its ending if you chose one.
+5. Assist: can a weak player reach the husband and the truck without it getting boring?
+6. Does the juice make it feel better without spoiling the deadpan look?
+
+## Phase 6 plan: test and ship
+
+**Goal:** a public link that plays on any computer or phone, keeps working with no internet once it has loaded, and has been through playtests until nobody calls it unfair.
+
+### Before anything goes public (your calls)
+
+- **The name.** "Mất Mạng" is still the working title. The design doc's other ideas are *Gà Luộc*, *Why Did the Chicken Cross the Road?* and *Offline & Fowl*. The name goes on the page title, the home-screen icon, the repo and the link preview.
+- **What goes public.** The whole git history becomes public with the repo: the design doc (with its byline), this build plan and the art drafts. Your raw recordings and the reference photos already stay on this Mac. Tell me if anything else should stay private. Before the first push is the easy time to take it out of the history.
+- **The repo.** I create it and push only when you say so. GitHub Pages needs a public repo on a free account.
+- **The credits.** Do the voices get your name, your friends' names, or no names? The music credits follow each track's licence.
+
+### Works offline, installs like an app
+
+- A service worker saves the whole game on the first visit, so after that it plays in airplane mode. As the design doc says, a game about having no internet shouldn't need any.
+- A web app manifest lets you add it to the home screen. It opens fullscreen and landscape, with icons made from the chicken's art.
+- (my call) `vite-plugin-pwa` does this if it supports Vite 8 by then (Phase 0 found an open issue about it). If not, I write the small service worker myself.
+- A new version is picked up on the next launch, so nobody gets stuck on an old copy.
+- (my call) A small joke: when the device really is offline, the offline page notices.
+
+### Speed
+
+- Targets:
+  - 60 fps on your Android through the busiest night round.
+  - The first load in a few seconds on 4G. Phaser is most of the download, about 360 KB compressed.
+  - No stutters.
+- Tools: a frame-time readout in `?debug`, and Chrome's CPU slowdown (4× and 6×) standing in for a cheap phone.
+- (my call) The frame rate is capped at 60 on 120 Hz phones, to save battery. Pixel art gains nothing above 60.
+
+### Every browser and device
+
+- Firefox joins the browser tests (Chromium and WebKit are already in).
+- Real devices: your Android in Chrome (plus Samsung Internet or Firefox if you have them), real Safari on the Mac, and one borrowed iPhone for a final check (the Phase 0 plan).
+- Interruptions to try:
+  - a notification, a call, switching apps, locking the screen
+  - turning the phone upright mid-run
+  - Android's back gesture leaving fullscreen
+  - iPhone's Low Power Mode, which halves the frame rate
+  - Bluetooth headphones, which delay sound, so every warning has to work by sight alone
+- On 720p phones the 480×270 picture scales 2.67×, so some pixels come out wider than others. I'll check it at the small Android size. If it looks bad, the fix is a whole-number scale with a border, decided at the gate.
+
+### Comfort and access
+
+- Nothing flashes more than three times a second: the night dissolve, the white-out, the edge glow.
+- Every warning works without colour: the "!" and the glow's pulse, not just red.
+- Every page works with the keyboard alone.
+
+### Deploy
+
+- A GitHub Actions workflow runs on every push to main: type-check, unit tests, the Chromium browser tests, the build, then the deploy to GitHub Pages. A failing test stops the deploy.
+- The link looks like `https://<your-name>.github.io/<repo>/`. The build already runs from a subfolder.
+- A favicon, and a link-preview picture (the offline page, the chicken and her shadow), so the link looks good when you send it.
+- A small version and date on the offline page, for bug reports.
+- (my call) `?debug` stays in the public build. It only loads when someone types it, and it helps me read testers' problems.
+- **Your call:** itch.io as a second home (the design doc mentions it). The same build works there.
+
+### Playtests and tuning
+
+- **The design's method:** hand the game over, say nothing, take notes. Five testers per round of changes.
+- **Targets** (from the design doc):
+  - new players survive the Drop by their second or third try
+  - half the testers see the husband within about 15 minutes
+  - Cậu Vàng takes 3–8 attempts
+  - nobody says "that was unfair" ("that was mean" is fine)
+- **A `?playtest` mode** logs every death (round, place, who, how, Gap, time) and where the player stopped. The log stays in the tester's browser until they press "copy log" and send it to you. There's no server and no tracking.
+- I turn the logs into a death map for each round, showing where deaths cluster, then adjust the rounds and the tuning. The autopilot tests keep every round beatable after each change.
+- **Two rounds of playtests:** friends in person, on computers and phones, then the public link to a few more people.
+- The testers' data settles whatever is still open: Gap regrowth, the touch layout defaults, the lunge warnings, the dog's timing, the round lengths.
+
+### Not in Phase 6
+
+Analytics and leaderboards (both need a server, and the playtest log covers what we need), a custom domain (easy to add later), and anything new from the parking lot.
+
+### Gate: what to check
+
+1. The public link plays on your phone, installs to the home screen and works in airplane mode.
+2. The playtest targets above, and nobody says "unfair".
+3. You're happy for all of it to be public: the name, the credits, everything in the repo.
 
 ## Phase 0 steps, after approval
 
@@ -153,7 +583,10 @@ The doc's two embedded diagrams (game flow and build roadmap) didn't come throug
 
 - **Phase 0:** a USB cable and two minutes to turn on USB debugging on the Android phone. Optionally `! gh auth login`.
 - **Any time after Phase 0:** the voice recordings, using the sheet.
-- **Phase 4 onward:** your music picks.
+- **Phase 3:** the art reviews in the art session, and two calls: reviewing the grey assets in sets, and the nest and eggs in colour.
+- **Phase 4:** your music picks (or ZzFXM loops from me), retakes for any warning line that runs too long, and the husband's chase lines if you want them.
+- **Phase 5:** the helmet's ending, and whether you want the share card.
+- **Phase 6:** the name, the credits, what stays private, the go-ahead to create the repo and push, and testers: about five per round of changes, two rounds.
 
 ## Sources
 

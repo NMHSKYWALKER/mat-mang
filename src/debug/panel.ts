@@ -8,13 +8,13 @@
 
 import GUI, { type Controller } from 'lil-gui';
 import type Phaser from 'phaser';
-import { RESTART_EVENT, debug, input, session } from '../app.ts';
+import { RESTART_EVENT, SKIP_CUTSCENE_EVENT, SKIP_TO_EVENT, debug, input, session } from '../app.ts';
 import { SFX, sfxKey, type SfxName } from '../audio/sfx.ts';
 import { playSound, voiceKey } from '../audio/sound.ts';
 import { VOICE_LINES } from '../audio/voice-lines.ts';
 import { TOUCH_LAYOUT_DEFAULTS, applyTouchLayout, touchLayout, type TouchLayout } from '../input/touch-layout.ts';
 import { gapInHits, hitCost } from '../sim/gap.ts';
-import { runGap } from '../sim/run.ts';
+import { roundNumber, roundProgress, runGap } from '../sim/run.ts';
 import { REGROWTH_VARIANTS, TOUCH_TUNING_DEFAULTS, TUNING_DEFAULTS, touchTuning, tuning, type Tuning } from '../sim/tuning.ts';
 import { rlog } from './remote-log.ts';
 
@@ -93,6 +93,43 @@ const GROUPS: Array<[string, Slider[]]> = [
     ],
   ],
   [
+    'Husband: walk-in',
+    [
+      ['walkInDistance', 40, 400, 5, 'starts behind (px)'],
+      ['walkInSpeed', 0, 200, 1, 'walk speed (px/s)'],
+      ['walkInTime', 0, 4, 0.05, 'walks for (s)'],
+    ],
+  ],
+  [
+    'Husband: lunge',
+    [
+      ['lungeWarn', 0.1, 1.5, 0.01, 'crouch (default, s)'],
+      ['lungeSpeedRatio', 1, 5, 0.05, 'charge speed × sprint'],
+      ['diveTime', 0.1, 1, 0.01, 'in the air (s)'],
+      ['diveHeight', 0, 80, 1, 'leap height (px)'],
+      ['slideTime', 0, 1, 0.01, 'belly slide (s)'],
+      ['bellyW', 10, 60, 1],
+      ['bellyH', 4, 30, 1],
+      ['dazedTime', 0, 5, 0.05, 'down after a miss (s)'],
+      ['crashDazedTime', 0, 8, 0.05, 'down after a lure (s)'],
+      ['getUpClearance', 0, 120, 1, 'gets up once you are this far past (px)'],
+      ['getUpTime', 0, 2, 0.05],
+      ['lungeLate', 0, 600, 5, 'drop a lunge this late (px)'],
+    ],
+  ],
+  [
+    'Cậu Vàng',
+    [
+      ['dogTrigger', 20, 300, 1, 'leaps when you are this close (px)'],
+      ['dogSpeed', 60, 600, 5],
+      ['dogLeapTime', 0.2, 2, 0.01],
+      ['dogBottom', 0, 40, 1, 'underside in the leap (px)'],
+      ['dogBodyH', 4, 60, 1],
+      ['dogBodyW', 4, 60, 1],
+      ['dogCrashDazed', 0, 10, 0.1, 'husband down after the crash (s)'],
+    ],
+  ],
+  [
     'Camera',
     [
       ['cameraAnchor', 0.1, 0.7, 0.01],
@@ -148,6 +185,10 @@ export function createDebugPanel(game: Phaser.Game): GUI {
   // Testing switches.
   const test = gui.addFolder('Test');
   test.add({ restart: () => game.events.emit(RESTART_EVENT) }, 'restart').name('↺ restart round');
+  const jump = { round: 1, go: () => game.events.emit(SKIP_TO_EVENT, jump.round) };
+  test.add(jump, 'round', { ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`round ${i + 1}`, i + 1])), 'the ending': 11 }).name('skip to');
+  test.add(jump, 'go').name('⏭ go there (also ?round=7)');
+  test.add({ skip: () => game.events.emit(SKIP_CUTSCENE_EVENT) }, 'skip').name('⏭ skip cutscene');
   test.add(tuning, 'regrowth', REGROWTH_VARIANTS).name('Gap regrowth').onChange(save).listen();
   test.add(debug, 'god').name("god mode (can't be caught)").listen();
   test.add(debug, 'hitboxes').name('show hitboxes').listen();
@@ -240,13 +281,13 @@ export function createDebugPanel(game: Phaser.Game): GUI {
     const r = session.run;
     const gap = r ? runGap(r, tuning) : null;
     state.gap = gap === null ? '–' : `${gap.toFixed(2)} s · ${gapInHits(gap, tuning).toFixed(2)} hits (1 hit = ${hitCost(tuning).toFixed(2)} s)`;
-    state.pursuer = r ? `${r.pursuer.state} · ${r.pursuer.vx.toFixed(0)} px/s` : '–';
+    state.pursuer = r ? `${r.pursuer.kind} ${r.pursuer.state} · ${r.pursuer.vx.toFixed(0)} px/s${r.dog ? ` · dog ${r.dog.state}` : ''}` : '–';
     const c = r?.chicken;
     state.chicken = c
       ? `${c.vx.toFixed(0)} px/s · ${c.stumbleT > 0 ? 'stumbling' : c.grounded ? (c.ducking ? 'duck' : 'ground') : c.flutterT > 0 ? 'flutter' : 'air'}`
       : '–';
     state.run = r
-      ? `${r.phase} · ${Math.round((r.chicken.x / r.round.length) * 100)}% · hits ${r.stats.hits} · deaths ${session.deaths} · clears ${session.clears}`
+      ? `round ${roundNumber(r)} ${Math.round(roundProgress(r) * 100)}% · ${r.phase} · hits ${r.stats.hits} · dodges ${r.stats.dodges} · lures ${r.stats.lures} · deaths ${session.deaths}`
       : '–';
     const h = input.peek();
     state.input = (Object.keys(h) as (keyof typeof h)[]).filter((k) => h[k]).join(' ') || '–';

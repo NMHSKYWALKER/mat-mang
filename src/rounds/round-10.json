@@ -1,0 +1,25 @@
+{
+  "id": "r10",
+  "name": "Finale",
+  "address": "123/4/5/6/7/8/9/10/11/12",
+  "pursuer": "husband",
+  "length": 7200,
+  "lungeWarn": 0.38,
+  "lunges": [{ "at": 900 }, { "at": 1900 }, { "at": 2900 }, { "at": 3900 }, { "at": 4900 }],
+  "props": [{ "kind": "bush", "x": 1600 }, { "kind": "bush", "x": 4400 }],
+  "dog": { "yellAt": 6310, "bush": 6600 },
+  "obstacles": [
+    { "kind": "stool", "x": 1250 },
+    { "kind": "clothesline", "x": 1450 },
+    { "kind": "pot", "x": 2300 },
+    { "kind": "fallpot", "x": 2550 },
+    { "kind": "stool", "x": 2700 },
+    { "kind": "parked", "x": 3300 },
+    { "kind": "wires", "x": 3500 },
+    { "kind": "moto", "x": 4300 },
+    { "kind": "pothole", "x": 4550, "w": 60 },
+    { "kind": "cart", "x": 5350 },
+    { "kind": "stool", "x": 5600 },
+    { "kind": "pot", "x": 5800 }
+  ]
+}

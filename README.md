@@ -28,7 +28,7 @@ Dev pages: `/` is the game, `/art.html` plays every animation for art review.
 | Path | What |
 | --- | --- |
 | `src/` | The game. `sim/` is plain-TypeScript game logic (fixed 60 Hz, unit-tested), `scenes/` and `view/` are Phaser rendering, `input/` merges keyboard and touch |
-| `src/rounds/` | Round layouts as JSON. Save one while `npm run dev` runs and the game restarts the round with it |
+| `src/rounds/` | The 10 rounds as JSON (`round-01.json` … `round-10.json`; `test-round.json` is for the tests). Save one while `npm run dev` runs and the game restarts the current round with it |
 | `src/sim/tuning.ts` | Every tuning number, with its default |
 | `art/` | Pixel art as text grids, one character per pixel (`palette.art` holds the colours) |
 | `audio-src/voice/` | Your voice recordings go here. See [`docs/voice-lines.md`](docs/voice-lines.md) |
@@ -37,27 +37,37 @@ Dev pages: `/` is the game, `/art.html` plays every animation for art review.
 | `scripts/` | The art and audio pipelines |
 | `tests/` | `unit/` (Vitest) and `e2e/` (Playwright) |
 
-## Playing and tuning the chase (Phase 1)
+## Playing and tuning (Phase 2: the full run, with placeholders)
+
+The game starts on a fake "No internet" page. Space or a tap starts round 1. Rounds 1–5 are by day with the auntie. At the end of round 5 her slipper knocks the chicken out, night falls, and her husband chases you through rounds 6–10. Round 10 ends at a glowing finish line, then the road and the truck, then the offline page again. Get caught and you see the dish you became; any key replays that round from its street sign.
 
 | Keyboard | Phone | Does |
 | --- | --- | --- |
 | → | hold ▶ | Sprint |
-| (nothing) | (nothing) | Jog: slower than the auntie, so easing off costs you |
+| (nothing) | (nothing) | Jog: slower than the pursuer, so easing off costs you |
 | ← | hold ◀ | Brake hard, then step back |
 | Space or ↑ (hold for higher) | tap the right side | Jump. Press again at the top of a jump to **flutter** |
 | ↓ | swipe down on the right side | Duck (in the air: drop fast) |
 
-At the start of the round her shadow appears on you: run. A hit costs you a stumble, and she does the rest. Motorbikes back out of gates: ease off or brake to let them pass.
+What each threat wants:
+
+- **The auntie's Drop** (start of the day, and every day restart): her shadow appears on you. Run.
+- **A motorbike backing out of a gate, a food cart in the lane:** ease off or brake and let it clear.
+- **Falling flower pots** (round 5 on): the shadow on the road grows first. Don't be under it.
+- **The husband's Lunge** (night): he crouches with a red "!" and grunts, then charges at where you'll be if you keep your speed. Jump as he leaps and he slides under you, or brake just before and he flies past. Then hop over him while he's dazed. If he slides into a stool or pot, he stays down longer.
+- **Cậu Vàng** (round 10): after "VÀNG ƠI!" a bush rustles. Duck: he leaps high.
+
+The husband, Cậu Vàng, the bushes, the new obstacles, the dishes and the ending are drawn in code as placeholders (`src/view/placeholders.ts`, `world.ts`, `ending.ts`) until their pixel art (Phase 3).
 
 With `?debug` in the address, the panel has:
 
-- **Test:** restart, the Gap regrowth variant (**A**: lost Gap never comes back; **B**: it slowly grows back while you run clean), god mode, hitboxes, the autopilot, slow motion, and the red Gap bar (one notch per hit you can still afford; switch it off to feel the chase the way a player will: the real game has no meter).
-- A slider for every number, grouped (chicken, stumble, Gap and pursuer, the Drop, camera). Your changes are saved in that browser and survive reloads. **reset all to defaults** clears them.
+- **Test:** restart, **skip to** any round or the ending (or put `?round=7` in the address), skip a cutscene, the Gap regrowth variant (**A**: lost Gap never comes back; **B**: it slowly grows back while you run clean), god mode, hitboxes, the autopilot, slow motion, and the red Gap bar (one notch per hit you can still afford; switch it off to feel the chase the way a player will: the real game has no meter).
+- A slider for every number, grouped (chicken, stumble, Gap and pursuer, the Drop, the husband's walk-in, the lunge, Cậu Vàng, camera). Your changes are saved in that browser and survive reloads. **reset all to defaults** clears them.
 - **Touch (phone):** the tap wait and swipe for jump and duck, and the layout: how wide the steering side is, the size and place of ◀ ▶, and where ◀ ends and ▶ begins. Tune it with your thumbs on the phone; it's saved there too.
 - **send tuning to terminal** prints everything you changed (tuning and touch) in the `npm run dev` terminal, so the numbers can go into the code.
 - The Gap in seconds and in "hits" (1 hit = the Gap one stumble costs), shown top left in the game too.
 
-Every death and clear prints a line in the dev terminal: where, hits, start and minimum Gap, and the variant.
+Every death, checkpoint and finish prints a line in the dev terminal. A death line says who caught you, how (Drop, grab, lunge or dog), where in the round, the hits, the smallest Gap, and your dodges and lures.
 
 ## Testing on a phone over Wi-Fi
 

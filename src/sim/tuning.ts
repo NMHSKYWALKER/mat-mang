@@ -62,6 +62,37 @@ export const tuning = {
   shadowEndRadius: 20, // she lands on anything inside this
   landRecover: 0.1, // s she takes to get up after landing
 
+  // The husband's walk-in (the start of every night round, like the auntie's Drop by day)
+  // He lumbers in behind the chicken, then breaks into a run. Each second you're late to start
+  // costs about a hit and a half of Gap; a perfect start reaches the leash.
+  walkInDistance: 140, // px he starts behind the chicken (centre to centre)
+  walkInSpeed: 50, // px/s while lumbering in
+  walkInTime: 1.4, // s before he breaks into a run
+
+  // The Lunge: crouch (the warning) → charge → leap → belly-flop and slide → dazed.
+  // When the crouch ends he aims at where the chicken will be if it keeps its current speed.
+  lungeWarn: 0.6, // s of crouch, unless the round sets its own (shorter in later rounds)
+  lungeSpeedRatio: 2.4, // his charge, × sprint speed
+  diveTime: 0.42, // s in the air at the end of the charge (he can't hurt you up there)
+  diveHeight: 30, // px: the top of his leap
+  slideTime: 0.32, // s he belly-slides on after landing (at the charge's speed), then faceplants
+  bellyH: 12, // px: how tall he is lying down (a chicken above this is safe)
+  bellyW: 34,
+  dazedTime: 1.4, // s he lies dazed after you dodge (he gets up only once you're past him)
+  crashDazedTime: 2.8, // s when he slid into an obstacle (lured)
+  getUpClearance: 30, // px you need to be past him before he gets up
+  getUpTime: 0.45, // s getting up (harmless)
+  lungeLate: 250, // px: a lunge he couldn't start on time (busy) is dropped after this
+
+  // Cậu Vàng (round 10): leaps out of the bush when you're close, high, from the front.
+  dogTrigger: 120, // px between the chicken and the bush when he leaps
+  dogSpeed: 240, // px/s, towards the chicken
+  dogLeapTime: 0.75, // s in the air
+  dogBottom: 18, // px: his underside in the air. A ducking chicken (13) fits under; standing (22) doesn't
+  dogBodyH: 30, // px: his body and jaws, so jumping takes you into his mouth
+  dogBodyW: 24,
+  dogCrashDazed: 5, // s the husband lies in a heap when the dog runs into him
+
   // Camera
   cameraAnchor: 0.36, // chicken's place on screen, from the left (0–1), unless the auntie needs the room
   cameraLookahead: 0.12, // s of the chicken's speed added as look-ahead

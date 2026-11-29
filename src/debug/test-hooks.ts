@@ -1,9 +1,9 @@
 // window.__mm: hooks for the Playwright tests (dev server, or ?test in a build).
 import Phaser from 'phaser';
-import { debug, input, session } from '../app.ts';
+import { SKIP_CUTSCENE_EVENT, SKIP_TO_EVENT, debug, input, session } from '../app.ts';
 import { playLog } from '../audio/sound.ts';
 import { gapInHits } from '../sim/gap.ts';
-import { runGap } from '../sim/run.ts';
+import { currentRound, isNight, roundNumber, roundProgress, runGap } from '../sim/run.ts';
 import { tuning } from '../sim/tuning.ts';
 
 export interface TestHooks {
@@ -13,19 +13,36 @@ export interface TestHooks {
   touch: () => boolean;
   chicken: () => { x: number; y: number; vx: number; grounded: boolean; ducking: boolean; stumbling: boolean } | null;
   run: () => {
+    /** The scene's flow: offline (the page is up), play, dead, cutscene. */
+    flow: string;
+    cutscene: string | null;
     phase: string;
+    round: number;
+    night: boolean;
+    pursuerKind: string;
     pursuer: string;
+    dog: string | null;
     gap: number | null;
     gapHits: number | null;
+    /** How far through the current round (0–1). */
     progress: number;
     hits: number;
+    dodges: number;
+    lures: number;
     deaths: number;
     clears: number;
+    checkpoint: number;
     cameraX: number;
     card: string | null;
+    edge: boolean;
   } | null;
+  /** The offline page: showing, and its error code. */
+  offline: () => { shown: boolean; code: string };
   /** Test-only switches: god mode, autopilot, time scale. */
   setDebug: (flags: Partial<typeof debug>) => void;
+  /** Start from round n (1–10), or 11 for the ending. */
+  skipTo: (n: number) => void;
+  skipCutscene: () => void;
   input: () => ReturnType<typeof input.peek>;
   sounds: () => string[];
   audioState: () => string;
@@ -38,7 +55,16 @@ declare global {
   }
 }
 
+/** What the hooks read from the chase scene (kept structural, so the tests' type check doesn't pull in the whole game). */
+interface ChaseLike extends Phaser.Scene {
+  flow: string;
+  checkpoint: number;
+  cutscene: { name: string } | null;
+  hud?: { cardShown: string | null; edgeOn: boolean };
+}
+
 export function installTestHooks(game: Phaser.Game): void {
+  const scene = () => game.scene.getScene('Chase') as ChaseLike | null;
   window.__mm = {
     game,
     ready: () => session.ready,
@@ -50,23 +76,36 @@ export function installTestHooks(game: Phaser.Game): void {
     },
     run: () => {
       const r = session.run;
-      if (!r) return null;
+      const s = scene();
+      if (!r || !s) return null;
       const gap = runGap(r, tuning);
-      const scene = game.scene.getScene('Chase') as (Phaser.Scene & { hud?: { cardShown: string | null } }) | null;
       return {
+        flow: s.flow,
+        cutscene: s.cutscene?.name ?? null,
         phase: r.phase,
+        round: roundNumber(r),
+        night: isNight(r),
+        pursuerKind: currentRound(r).pursuer,
         pursuer: r.pursuer.state,
+        dog: r.dog?.state ?? null,
         gap,
         gapHits: gap === null ? null : gapInHits(gap, tuning),
-        progress: r.chicken.x / r.round.length,
+        progress: roundProgress(r),
         hits: r.stats.hits,
+        dodges: r.stats.dodges,
+        lures: r.stats.lures,
         deaths: session.deaths,
         clears: session.clears,
-        cameraX: scene?.cameras.main.scrollX ?? 0,
-        card: scene?.hud?.cardShown ?? null,
+        checkpoint: s.checkpoint + 1,
+        cameraX: s.cameras.main.scrollX,
+        card: s.hud?.cardShown ?? null,
+        edge: s.hud?.edgeOn ?? false,
       };
     },
+    offline: () => ({ shown: !document.getElementById('start')!.hidden, code: document.getElementById('start-code')!.textContent ?? '' }),
     setDebug: (flags) => Object.assign(debug, flags),
+    skipTo: (n) => game.events.emit(SKIP_TO_EVENT, n),
+    skipCutscene: () => game.events.emit(SKIP_CUTSCENE_EVENT),
     input: () => input.peek(),
     sounds: () => [...playLog],
     audioState: () => (game.sound instanceof Phaser.Sound.WebAudioSoundManager ? game.sound.context.state : 'html5'),

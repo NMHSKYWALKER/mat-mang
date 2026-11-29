@@ -1,0 +1,23 @@
+{
+  "id": "r01",
+  "name": "Plastic stools",
+  "address": "123",
+  "pursuer": "auntie",
+  "length": 5200,
+  "obstacles": [
+    { "kind": "stool", "x": 900 },
+    { "kind": "stool", "x": 1250 },
+    { "kind": "stool", "x": 1600 },
+    { "kind": "pot", "x": 1950 },
+    { "kind": "stool", "x": 2300 },
+    { "kind": "pot", "x": 2650 },
+    { "kind": "stool", "x": 2950 },
+    { "kind": "stool", "x": 3100 },
+    { "kind": "pot", "x": 3450 },
+    { "kind": "stool", "x": 3750 },
+    { "kind": "pot", "x": 4000 },
+    { "kind": "stool", "x": 4250 },
+    { "kind": "stool", "x": 4400 },
+    { "kind": "pot", "x": 4700 }
+  ]
+}

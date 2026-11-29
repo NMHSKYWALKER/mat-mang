@@ -1,0 +1,25 @@
+{
+  "id": "r02",
+  "name": "Low wires",
+  "address": "123/4",
+  "pursuer": "auntie",
+  "length": 5400,
+  "obstacles": [
+    { "kind": "wires", "x": 800 },
+    { "kind": "stool", "x": 1100 },
+    { "kind": "wires", "x": 1400 },
+    { "kind": "clothesline", "x": 1700 },
+    { "kind": "pot", "x": 2050 },
+    { "kind": "wires", "x": 2350 },
+    { "kind": "stool", "x": 2600 },
+    { "kind": "clothesline", "x": 2850 },
+    { "kind": "wires", "x": 3200, "w": 60 },
+    { "kind": "stool", "x": 3450 },
+    { "kind": "clothesline", "x": 3700 },
+    { "kind": "pot", "x": 4000 },
+    { "kind": "wires", "x": 4250 },
+    { "kind": "clothesline", "x": 4500, "w": 70 },
+    { "kind": "stool", "x": 4800 },
+    { "kind": "wires", "x": 4950 }
+  ]
+}

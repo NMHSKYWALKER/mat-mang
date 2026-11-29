@@ -1,5 +1,6 @@
 // Runs on every project in playwright.config.ts (desktop, phones, tablet; landscape and portrait).
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { PNG } from 'pngjs';
 import type {} from '../../src/debug/test-hooks.ts'; // window.__mm types
 
 const SCREENS = 'test-results/screens';
@@ -189,7 +190,8 @@ test('standing still gets you caught, and any input goes again', async ({ page }
   // Do nothing: her shadow grows, she lands on the chicken. (The Drop is 2.4 s of game time, but
   // headless WebKit on a busy machine can run the game well below real time, hence the long wait.)
   await expect.poll(async () => (await run(page)).phase, { timeout: 15_000 }).toBe('caught');
-  await expect.poll(async () => (await run(page)).card).toBe('caught');
+  // The dish you became: boiled chicken, for the auntie.
+  await expect.poll(async () => (await run(page)).card).toBe('luoc');
   expect(await page.evaluate(() => window.__mm!.sounds())).toContain('sfx/caught');
   await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-4-caught.png` });
 
@@ -204,8 +206,8 @@ test('standing still gets you caught, and any input goes again', async ({ page }
     await page.keyboard.press('ArrowRight');
   }
   await expect.poll(async () => (await run(page)).card).toBe(null);
-  expect(await run(page)).toMatchObject({ deaths: 1, hits: 0 });
-  expect(['drop', 'chase']).toContain((await run(page)).phase);
+  expect(await run(page)).toMatchObject({ deaths: 1, hits: 0, round: 1, flow: 'play', phase: 'play' });
+  expect(['drop', 'landed', 'chase']).toContain((await run(page)).pursuer);
   expect(errors).toEqual([]);
 });
 
@@ -240,20 +242,126 @@ test('?debug: the panel stays on screen after the start tap, and the touch layou
   expect(errors).toEqual([]);
 });
 
-test('the autopilot clears the test round', async ({ page }, testInfo) => {
-  test.skip(!['desktop-1366', 'safari-1366', 'pixel7-landscape'].includes(testInfo.project.name), 'one run per engine is enough');
-  test.setTimeout(60_000);
-  const errors = watchErrors(page);
-  const { touch } = setup(testInfo);
-  await load(page);
-  await page.evaluate(() => window.__mm!.setDebug({ autopilot: true, timeScale: 2 }));
+/** Desktop Chrome, desktop Safari and one phone: enough for the long runs. */
+const ONE_PER_ENGINE = ['desktop-1366', 'safari-1366', 'pixel7-landscape'];
+
+async function startAt(page: Page, round: number, touch: boolean) {
+  await page.goto(`/?round=${round}`);
+  await page.waitForFunction(() => window.__mm?.ready() === true);
   if (touch) await page.tap('#start');
   else await page.keyboard.press('Space');
+  await expect.poll(async () => (await run(page)).flow).toBe('play');
+}
 
-  await expect.poll(async () => (await run(page)).progress, { timeout: 30_000 }).toBeGreaterThan(0.45);
-  await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-5-chase.png` });
-  await expect.poll(async () => (await run(page)).card, { timeout: 30_000 }).toBe('cleared');
-  expect(await run(page)).toMatchObject({ phase: 'cleared', hits: 0, deaths: 0, clears: 1 });
-  await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-6-clear.png` });
+/** Average brightness (0–255) of a patch of the canvas, as shown on screen. */
+async function brightness(page: Page, fx: number, fy: number) {
+  const box = (await page.locator('#game canvas').boundingBox())!;
+  const shot = await page.screenshot({ clip: { x: box.x + box.width * fx, y: box.y + box.height * fy, width: 8, height: 8 } });
+  const png = PNG.sync.read(shot);
+  let sum = 0;
+  for (let i = 0; i < png.data.length; i += 4) sum += (png.data[i]! + png.data[i + 1]! + png.data[i + 2]!) / 3;
+  return sum / (png.data.length / 4);
+}
+
+test('the offline page: no internet, the chicken, an error code', async ({ page }, testInfo) => {
+  const { portrait } = setup(testInfo);
+  test.skip(portrait, 'portrait shows the rotate card instead');
+  await load(page);
+  await expect(page.locator('#start h1')).toHaveText('No internet');
+  await expect(page.locator('#start-code')).toHaveText('ERR_CHICKEN_DISCONNECTED');
+  // The chicken is drawn from the game's own sprite sheet.
+  const drawn = await page.evaluate(() => {
+    const c = document.getElementById('offline-chicken') as HTMLCanvasElement;
+    const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i]! > 0) n++;
+    return n;
+  });
+  expect(drawn).toBeGreaterThan(100);
+  // No browser's name on it.
+  expect(await page.locator('#start').innerText()).not.toMatch(/chrome|google/i);
+  await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-0-offline.png` });
+});
+
+test('night: the street inverts, the characters keep their colours', async ({ page }, testInfo) => {
+  test.skip(!ONE_PER_ENGINE.includes(testInfo.project.name), 'one run per engine is enough');
+  const errors = watchErrors(page);
+  const { touch } = setup(testInfo);
+  await startAt(page, 7, touch);
+  await page.evaluate(() => window.__mm!.setDebug({ god: true }));
+  expect(await run(page)).toMatchObject({ round: 7, night: true, pursuerKind: 'husband' });
+  await expect.poll(() => page.evaluate(() => window.__mm!.sounds())).toContain('voice/husband-burp');
+  // The sky is dark at night (light by day). (Left of the round's banner.)
+  expect(await brightness(page, 0.25, 0.15)).toBeLessThan(40);
+  await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-7-night.png` });
+  await page.evaluate(() => window.__mm!.skipTo(2));
+  await expect.poll(() => brightness(page, 0.25, 0.15)).toBeGreaterThan(200);
+  expect(errors).toEqual([]);
+});
+
+test('the slipper: end of round 5, night falls, the husband walks in', async ({ page }, testInfo) => {
+  test.skip(!ONE_PER_ENGINE.includes(testInfo.project.name), 'one run per engine is enough');
+  test.setTimeout(90_000);
+  const errors = watchErrors(page);
+  const { touch } = setup(testInfo);
+  await startAt(page, 5, touch);
+  await page.evaluate(() => window.__mm!.setDebug({ autopilot: true, timeScale: 4 }));
+  await expect.poll(async () => (await run(page)).cutscene, { timeout: 40_000 }).toBe('slipper');
+  // Not skippable the first time: it plays to the end, then the night chase starts on the spot.
+  await expect.poll(async () => (await run(page)).flow, { timeout: 30_000 }).toBe('play');
+  expect(await run(page)).toMatchObject({ round: 6, night: true, pursuerKind: 'husband', checkpoint: 6, deaths: 0 });
+  const sounds = await page.evaluate(() => window.__mm!.sounds());
+  for (const s of ['sfx/bonk', 'voice/auntie-ong-oi', 'voice/husband-burp']) expect(sounds).toContain(s);
+  await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-8-night-falls.png` });
+  expect(errors).toEqual([]);
+});
+
+test('each catcher has its own dish: gà nướng, đồ chơi của Cậu Vàng', async ({ page }, testInfo) => {
+  test.skip(!ONE_PER_ENGINE.includes(testInfo.project.name), 'one run per engine is enough');
+  test.setTimeout(90_000);
+  const errors = watchErrors(page);
+  const { touch } = setup(testInfo);
+  // The husband: stand still through his walk-in.
+  await startAt(page, 6, touch);
+  await expect.poll(async () => (await run(page)).card, { timeout: 20_000 }).toBe('nuong');
+  await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-9-ga-nuong.png` });
+  // Cậu Vàng: the bot plays up to his bush, then nobody ducks.
+  await page.evaluate(() => {
+    window.__mm!.skipTo(10);
+    window.__mm!.setDebug({ autopilot: true, timeScale: 4 });
+  });
+  await expect.poll(async () => (await run(page)).dog, { timeout: 40_000, intervals: [20] }).toBe('rustle');
+  await page.evaluate(() => window.__mm!.setDebug({ autopilot: false, timeScale: 1, god: false }));
+  if (!touch) await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await run(page)).card, { timeout: 20_000 }).toBe('vang');
+  if (!touch) await page.keyboard.up('ArrowRight');
+  expect(await page.evaluate(() => window.__mm!.sounds())).toEqual(expect.arrayContaining(['voice/husband-vang-oi', 'voice/dog-bark']));
+  await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-10-do-choi.png` });
+  expect(errors).toEqual([]);
+});
+
+test('round 10 to the truck, and back to the offline page', async ({ page }, testInfo) => {
+  test.skip(!ONE_PER_ENGINE.includes(testInfo.project.name), 'one run per engine is enough');
+  test.setTimeout(120_000);
+  const errors = watchErrors(page);
+  const { touch } = setup(testInfo);
+  await startAt(page, 10, touch);
+  await page.evaluate(() => window.__mm!.setDebug({ autopilot: true, timeScale: 3 }));
+  await expect.poll(async () => (await run(page)).progress, { timeout: 40_000 }).toBeGreaterThan(0.45);
+  await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-11-round10.png` });
+  // Cậu Vàng ducked, then the finish line and the ending.
+  await expect.poll(async () => (await run(page)).cutscene, { timeout: 40_000 }).toBe('ending');
+  expect(await run(page)).toMatchObject({ hits: 0, deaths: 0, dog: 'gone' });
+  await expect.poll(() => page.evaluate(() => window.__mm!.sounds()), { timeout: 30_000 }).toContain('sfx/horn');
+  await expect.poll(() => page.evaluate(() => window.__mm!.offline()), { timeout: 30_000 }).toEqual({ shown: true, code: 'ERR_CHICKEN_RESET' });
+  expect(await run(page)).toMatchObject({ flow: 'offline', round: 1, clears: 1 });
+  await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-12-offline-again.png` });
+
+  // And again: the page starts round 1.
+  await page.evaluate(() => window.__mm!.setDebug({ autopilot: false, timeScale: 1 }));
+  if (touch) await page.tap('#start');
+  else await page.keyboard.press('Space');
+  await expect.poll(async () => (await run(page)).flow).toBe('play');
+  expect(await run(page)).toMatchObject({ round: 1, night: false, pursuerKind: 'auntie' });
   expect(errors).toEqual([]);
 });

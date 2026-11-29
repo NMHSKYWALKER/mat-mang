@@ -1,7 +1,7 @@
 {
   "id": "test",
   "name": "Test alley",
-  "length": 6900,
+  "length": 7000,
   "pursuer": "auntie",
   "start": 60,
   "obstacles": [

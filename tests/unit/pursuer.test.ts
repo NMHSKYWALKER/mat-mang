@@ -10,7 +10,7 @@ const t = tune();
 /** Plays the Drop with the chicken sprinting after `delay` s. Returns the outcome. */
 function drop(delay: number) {
   const c = createChicken(60);
-  const p = createPursuer(60);
+  const p = createPursuer('auntie', 60, t);
   for (let i = 0; i < 600; i++) {
     const time = i * SIM_DT;
     stepChicken(c, frame({ right: time >= delay }), t, SIM_DT);
@@ -23,7 +23,7 @@ function drop(delay: number) {
 
 describe('the Drop', () => {
   it('the shadow grows while she falls', () => {
-    const p = createPursuer(0);
+    const p = createPursuer('auntie', 0, t);
     const c = createChicken(0);
     const r0 = shadowRadius(p, t);
     for (let i = 0; i < 90; i++) stepPursuer(p, c, t, SIM_DT, 0);
@@ -52,7 +52,7 @@ describe('the Drop', () => {
   it('just jogging (never pressing →) gets you caught within a few seconds', () => {
     const c = createChicken(60);
     c.awake = true;
-    const p = createPursuer(60);
+    const p = createPursuer('auntie', 60, t);
     let caught = null;
     let i = 0;
     for (; i < 60 * 10 && !caught; i++) {
@@ -67,7 +67,7 @@ describe('the Drop', () => {
 describe('the chase', () => {
   it('she grabs a chicken that stops', () => {
     const c = createChicken(500);
-    const p = createPursuer(500);
+    const p = createPursuer('auntie', 500, t);
     p.state = 'chase';
     p.x = 400;
     let caught = null;
@@ -80,7 +80,7 @@ describe('the chase', () => {
 
   it('she never falls further behind than the leash, even after a chicken faster than her', () => {
     const c = createChicken(60);
-    const p = createPursuer(60);
+    const p = createPursuer('auntie', 60, t);
     const states = new Set<string>();
     let most = 0;
     for (let i = 0; i < 60 * 8; i++) {
@@ -97,12 +97,12 @@ describe('the chase', () => {
 
   it('god mode never catches', () => {
     const c = createChicken(500);
-    const p = createPursuer(500);
+    const p = createPursuer('auntie', 500, t);
     p.state = 'chase';
     p.x = 400;
     for (let i = 0; i < 300; i++) {
       stepChicken(c, frame(), tune({ cruiseSpeed: 0 }), SIM_DT);
-      expect(stepPursuer(p, c, t, SIM_DT, 0, true).caught).toBeNull();
+      expect(stepPursuer(p, c, t, SIM_DT, 0, [], true).caught).toBeNull();
     }
     expect(p.x).toBeLessThan(c.x);
   });

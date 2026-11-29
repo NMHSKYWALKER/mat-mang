@@ -1,0 +1,25 @@
+{
+  "id": "r03",
+  "name": "Ổ gà",
+  "address": "123/4/5",
+  "pursuer": "auntie",
+  "length": 5600,
+  "obstacles": [
+    { "kind": "parked", "x": 850 },
+    { "kind": "stool", "x": 1150 },
+    { "kind": "pothole", "x": 1400 },
+    { "kind": "parked", "x": 1700 },
+    { "kind": "wires", "x": 2000 },
+    { "kind": "pothole", "x": 2250, "w": 60 },
+    { "kind": "parked", "x": 2550 },
+    { "kind": "pot", "x": 2850 },
+    { "kind": "pothole", "x": 3100, "w": 70 },
+    { "kind": "clothesline", "x": 3400 },
+    { "kind": "parked", "x": 3700 },
+    { "kind": "pothole", "x": 3950, "w": 84 },
+    { "kind": "stool", "x": 4250 },
+    { "kind": "parked", "x": 4450 },
+    { "kind": "pothole", "x": 4750, "w": 50 },
+    { "kind": "parked", "x": 5000 }
+  ]
+}

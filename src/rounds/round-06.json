@@ -1,0 +1,20 @@
+{
+  "id": "r06",
+  "name": "Chú Bảy",
+  "address": "123/4/5/6/7/8",
+  "pursuer": "husband",
+  "length": 6000,
+  "lungeWarn": 0.8,
+  "lunges": [{ "at": 1000 }, { "at": 2200 }, { "at": 3400 }, { "at": 4600 }],
+  "props": [{ "kind": "bush", "x": 1500 }, { "kind": "bush", "x": 3800 }],
+  "obstacles": [
+    { "kind": "stool", "x": 1700 },
+    { "kind": "stool", "x": 1900 },
+    { "kind": "pot", "x": 2900 },
+    { "kind": "stool", "x": 3100 },
+    { "kind": "stool", "x": 4100 },
+    { "kind": "pot", "x": 4300 },
+    { "kind": "stool", "x": 5300 },
+    { "kind": "stool", "x": 5500 }
+  ]
+}

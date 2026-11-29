@@ -1,0 +1,22 @@
+{
+  "id": "r07",
+  "name": "Mồi nhậu",
+  "address": "123/4/5/6/7/8/9",
+  "pursuer": "husband",
+  "length": 6400,
+  "lungeWarn": 0.6,
+  "lunges": [{ "at": 900 }, { "at": 1900 }, { "at": 3000 }, { "at": 4100 }, { "at": 5200 }],
+  "props": [{ "kind": "bush", "x": 2200 }, { "kind": "bush", "x": 4700 }],
+  "obstacles": [
+    { "kind": "stool", "x": 1450 },
+    { "kind": "wires", "x": 1650 },
+    { "kind": "pot", "x": 2450 },
+    { "kind": "pothole", "x": 2650 },
+    { "kind": "parked", "x": 3550 },
+    { "kind": "clothesline", "x": 3800 },
+    { "kind": "cart", "x": 4650 },
+    { "kind": "stool", "x": 4900 },
+    { "kind": "pot", "x": 5750 },
+    { "kind": "stool", "x": 5950 }
+  ]
+}
