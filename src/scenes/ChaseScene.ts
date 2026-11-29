@@ -31,6 +31,7 @@ import type { Dish } from '../view/placeholders.ts';
 import type { LineId } from '../view/speech-lines.ts';
 import { Stage } from '../view/stage.ts';
 import { WorldView } from '../view/world.ts';
+import { save, writeSave } from '../save.ts';
 import { EndingCutscene, SlipperCutscene, type Cast, type Cutscene } from './cutscenes.ts';
 
 const NO_PRESSES = { left: false, right: false, jump: false, duck: false };
@@ -90,8 +91,10 @@ export class ChaseScene extends Phaser.Scene {
     this.stage.front.add(this.overlay);
     this.debugOn = params.has('debug');
     // ?round=7 starts at round 7's sign (testing).
+    // Otherwise the saved sign.
     const r = Number(params.get('round'));
     if (Number.isInteger(r) && r >= 1 && r <= getCourse().length) this.checkpoint = r - 1;
+    else this.checkpoint = save.checkpoint;
     this.newAttempt();
 
     const onStart = () => this.onStart();
@@ -129,6 +132,7 @@ export class ChaseScene extends Phaser.Scene {
   private newAttempt(announce = true) {
     const course = getCourse();
     this.checkpoint = Math.min(this.checkpoint, course.length - 1);
+    this.saveCheckpoint();
     this.run = createRun(course.slice(this.checkpoint), tuning, { first: this.checkpoint, god: debug.god });
     session.run = this.run;
     this.bot = new Autopilot();
@@ -148,6 +152,18 @@ export class ChaseScene extends Phaser.Scene {
     this.bubbles.clear();
     this.flow = session.offline ? 'offline' : 'play';
     if (this.flow === 'play' && announce) this.announce();
+  }
+
+  private saveCheckpoint() {
+    if (save.checkpoint === this.checkpoint) return;
+    save.checkpoint = this.checkpoint;
+    writeSave();
+  }
+
+  /** The offline page's "start over": back to round 1's sign. */
+  startOver() {
+    this.checkpoint = 0;
+    this.newAttempt();
   }
 
   /** The round's banner and the pursuer's entrance line, as an attempt starts. */
@@ -269,6 +285,7 @@ export class ChaseScene extends Phaser.Scene {
     }
     if (ev.newRound !== null) {
       this.checkpoint = this.run.first + ev.newRound;
+      this.saveCheckpoint();
       this.hud.banner(roundNumber(this.run), currentRound(this.run).address, this.clock);
       this.sfx('checkpoint');
       rlog(`checkpoint: round ${roundNumber(this.run)} · ${this.run.stats.time.toFixed(1)} s · hits ${this.run.stats.hits}`);
@@ -277,6 +294,8 @@ export class ChaseScene extends Phaser.Scene {
       this.flow = 'dead';
       this.endedAt = this.clock;
       session.deaths++;
+      save.dishes[DISHES[this.run.stats.catcher ?? 'auntie'] ?? 'luoc']++;
+      writeSave();
       this.sfx('caught');
       this.stage.shake(0.16, 5);
       const s = this.run.stats;
@@ -307,11 +326,14 @@ export class ChaseScene extends Phaser.Scene {
 
   private endCutscene(cs: Cutscene) {
     session.seen.add(cs.name);
+    save.seen = [...session.seen];
+    writeSave();
     this.cutscene = null;
     this.hud.skipHint(false, session.touch, false);
     if (cs.name === 'slipper') {
       // Night: the husband's walk-in has begun on the spot. Round 6's sign is the checkpoint.
       this.checkpoint = this.run.first + this.run.at;
+      this.saveCheckpoint();
       this.flow = 'play';
       this.stepper.reset();
       this.resetPrev();
@@ -320,6 +342,7 @@ export class ChaseScene extends Phaser.Scene {
     } else {
       // The truck: back to the offline page, and round 1.
       session.clears++;
+      save.clears = session.clears;
       session.offline = true;
       session.errorCode = ERR_AFTER_TRUCK;
       this.checkpoint = 0;

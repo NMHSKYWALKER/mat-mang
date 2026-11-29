@@ -36,8 +36,19 @@
             <li>Not crossing the road</li>
           </ul>
           <p id="start-code" class="code">ERR_CHICKEN_DISCONNECTED</p>
+          <p id="start-deaths" class="code" hidden></p>
+          <p id="start-resume" class="small" hidden>Last seen at <span id="start-address"></span> · <button id="start-over" type="button">Start over</button></p>
           <p id="start-prompt">LOADING…</p>
           <p id="start-help" class="small"></p>
+          <p id="start-version" class="version"></p>
+        </div>
+      </div>
+
+      <button id="pause-btn" type="button" aria-label="Pause" hidden>❚❚</button>
+      <div id="pause" hidden>
+        <div class="pause-card">
+          <p id="pause-title">PAUSED</p>
+          <p id="pause-hint" class="small"></p>
         </div>
       </div>
 

@@ -251,3 +251,69 @@ body.ios .android-only {
 }
 
 /* The lil-gui debug panel (?debug) places itself (fixed, top right, z-index 1001) inside #app. */
+
+/* ---------- the offline page grows as you play (Phase 5) ---------- */
+
+#start-over {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+#start-resume {
+  margin-top: 0.4em;
+}
+.offline .version {
+  margin-top: 1.2em;
+  font-size: 0.75em;
+  opacity: 0.45;
+}
+
+/* ---------- pause ---------- */
+
+#pause-btn {
+  position: absolute;
+  top: 8px;
+  right: 50%;
+  transform: translateX(50%);
+  z-index: 15;
+  width: 40px;
+  height: 32px;
+  font: 16px var(--font);
+  color: var(--ink);
+  background: transparent;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  opacity: 0.6;
+  touch-action: manipulation;
+}
+#pause-btn[hidden] {
+  display: none;
+}
+#pause {
+  position: absolute;
+  inset: 0;
+  z-index: 18;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+  font-family: var(--font);
+  color: var(--ink);
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#pause[hidden] {
+  display: none;
+}
+#pause-title {
+  margin: 0;
+  font-size: clamp(28px, 8vh, 48px);
+}
+#pause-hint {
+  margin: 0.4em 0 0;
+  font-size: clamp(14px, 3vh, 20px);
+}

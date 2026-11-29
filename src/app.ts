@@ -2,6 +2,7 @@
 // panel and the test hooks.
 import { Input } from './input/input.ts';
 import type { RunState } from './sim/run.ts';
+import { save } from './save.ts';
 
 export const input = new Input();
 
@@ -17,11 +18,14 @@ export const session = {
   errorCode: 'ERR_CHICKEN_DISCONNECTED',
   /** The current attempt (from the checkpoint on). */
   run: null as RunState | null,
+  /** Deaths this visit (the save file keeps the totals per dish). */
   deaths: 0,
   /** Times the truck was reached. */
-  clears: 0,
-  /** Cutscenes seen this visit (skippable from then on; saving them is Phase 5). */
-  seen: new Set<string>(),
+  clears: save.clears,
+  /** Cutscenes seen (skippable from then on; saved). */
+  seen: new Set<string>(save.seen),
+  /** The game is paused (src/ui/shell.ts). */
+  paused: false,
 };
 
 /** Debug switches (the ?debug panel and the Playwright tests set these). */
