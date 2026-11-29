@@ -95,12 +95,12 @@ test('controls move the chicken and sounds play', async ({ page }, testInfo) => 
   await load(page);
   await page.evaluate(() => window.__mm!.setDebug({ god: true })); // nobody gets caught mid-test
 
-  // Start: tap on touch screens, Space on desktop. The Drop starts with her battle cry.
+  // Start: tap on touch screens, Space on desktop. The Drop starts with her battle cry (a speech bubble).
   if (touch) await page.tap('#start');
   else await page.keyboard.press('Space');
   await expect.poll(() => page.evaluate(() => window.__mm!.started())).toBe(true);
   await expect(page.locator('#start')).toBeHidden();
-  await expect.poll(() => page.evaluate(() => window.__mm!.sounds())).toContain('voice/auntie-battle-cry');
+  await expect.poll(() => page.evaluate(() => window.__mm!.said())).toContain('auntie-battle-cry');
 
   const x0 = (await chicken(page)).x;
   const cam0 = (await run(page)).cameraX;
@@ -290,12 +290,15 @@ test('night: the street inverts, the characters keep their colours', async ({ pa
   await startAt(page, 7, touch);
   await page.evaluate(() => window.__mm!.setDebug({ god: true }));
   expect(await run(page)).toMatchObject({ round: 7, night: true, pursuerKind: 'husband' });
-  await expect.poll(() => page.evaluate(() => window.__mm!.sounds())).toContain('voice/husband-burp');
+  await expect.poll(() => page.evaluate(() => window.__mm!.said())).toContain('husband-burp');
+  // The page around the canvas (and the touch buttons) go dark too.
+  expect(await page.evaluate(() => document.body.classList.contains('night'))).toBe(true);
   // The sky is dark at night (light by day). (Left of the round's banner.)
   expect(await brightness(page, 0.25, 0.15)).toBeLessThan(40);
   await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-7-night.png` });
   await page.evaluate(() => window.__mm!.skipTo(2));
   await expect.poll(() => brightness(page, 0.25, 0.15)).toBeGreaterThan(200);
+  expect(await page.evaluate(() => document.body.classList.contains('night'))).toBe(false);
   expect(errors).toEqual([]);
 });
 
@@ -310,8 +313,9 @@ test('the slipper: end of round 5, night falls, the husband walks in', async ({ 
   // Not skippable the first time: it plays to the end, then the night chase starts on the spot.
   await expect.poll(async () => (await run(page)).flow, { timeout: 30_000 }).toBe('play');
   expect(await run(page)).toMatchObject({ round: 6, night: true, pursuerKind: 'husband', checkpoint: 6, deaths: 0 });
-  const sounds = await page.evaluate(() => window.__mm!.sounds());
-  for (const s of ['sfx/bonk', 'voice/auntie-ong-oi', 'voice/husband-burp']) expect(sounds).toContain(s);
+  expect(await page.evaluate(() => window.__mm!.sounds())).toContain('sfx/bonk');
+  const said = await page.evaluate(() => window.__mm!.said());
+  for (const line of ['auntie-ong-oi', 'husband-burp']) expect(said).toContain(line);
   await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-8-night-falls.png` });
   expect(errors).toEqual([]);
 });
@@ -335,7 +339,7 @@ test('each catcher has its own dish: gà nướng, đồ chơi của Cậu Vàng
   if (!touch) await page.keyboard.down('ArrowRight');
   await expect.poll(async () => (await run(page)).card, { timeout: 20_000 }).toBe('vang');
   if (!touch) await page.keyboard.up('ArrowRight');
-  expect(await page.evaluate(() => window.__mm!.sounds())).toEqual(expect.arrayContaining(['voice/husband-vang-oi', 'voice/dog-bark']));
+  expect(await page.evaluate(() => window.__mm!.said())).toEqual(expect.arrayContaining(['husband-vang-oi', 'dog-bark']));
   await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-10-do-choi.png` });
   expect(errors).toEqual([]);
 });
@@ -353,6 +357,8 @@ test('round 10 to the truck, and back to the offline page', async ({ page }, tes
   await expect.poll(async () => (await run(page)).cutscene, { timeout: 40_000 }).toBe('ending');
   expect(await run(page)).toMatchObject({ hits: 0, deaths: 0, dog: 'gone' });
   await expect.poll(() => page.evaluate(() => window.__mm!.sounds()), { timeout: 30_000 }).toContain('sfx/horn');
+  // Nobody has a voice: their lines are speech bubbles.
+  expect((await page.evaluate(() => window.__mm!.sounds())).filter((k) => k.startsWith('voice/'))).toEqual([]);
   await expect.poll(() => page.evaluate(() => window.__mm!.offline()), { timeout: 30_000 }).toEqual({ shown: true, code: 'ERR_CHICKEN_RESET' });
   expect(await run(page)).toMatchObject({ flow: 'offline', round: 1, clears: 1 });
   await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-12-offline-again.png` });

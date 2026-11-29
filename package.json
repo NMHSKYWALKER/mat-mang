@@ -22,8 +22,7 @@
     "art:world": "node scripts/art/world/set.ts && node scripts/art/world/review-set.ts",
     "art:world:styles": "node scripts/art/world/gen.ts && node scripts/art/world/review.ts",
     "art:cards": "node scripts/art/cards.ts",
-    "audio": "node scripts/build-audio.ts",
-    "audio:placeholders": "node scripts/make-placeholder-voices.ts"
+    "audio": "node scripts/build-audio.ts"
   },
   "dependencies": {
     "@fontsource/vt323": "^5.3.0",

@@ -1,11 +1,10 @@
 import Phaser from 'phaser';
 import { ASSET_BASE, COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config.ts';
 import { registerSfx } from '../audio/sfx.ts';
-import { musicKey, voiceKey } from '../audio/sound.ts';
+import { musicKey } from '../audio/sound.ts';
 import { loadFont } from '../view/text.ts';
 
 interface AudioManifest {
-  voice: Record<string, { file: string }>;
   music: Record<string, { file: string }>;
 }
 
@@ -25,9 +24,6 @@ export class PreloadScene extends Phaser.Scene {
     loadFont(this.load);
 
     const manifest = this.cache.json.get('audio-manifest') as AudioManifest | undefined;
-    for (const [id, entry] of Object.entries(manifest?.voice ?? {})) {
-      this.load.audio(voiceKey(id), `audio/${entry.file}`);
-    }
     for (const [id, entry] of Object.entries(manifest?.music ?? {})) {
       this.load.audio(musicKey(id), `audio/${entry.file}`);
     }

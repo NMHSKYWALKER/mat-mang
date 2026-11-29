@@ -21,6 +21,7 @@ import { stepCamera } from '../view/camera.ts';
 import { ROAD, type RoadSet } from '../view/ending.ts';
 import type { Hud } from '../view/hud.ts';
 import type { Stage } from '../view/stage.ts';
+import type { LineId } from '../view/speech-lines.ts';
 import type { WorldView } from '../view/world.ts';
 
 /** What a cutscene can move and play. */
@@ -33,7 +34,8 @@ export interface Cast {
   /** A full-screen rectangle above everything, for the white-out and the black. */
   overlay: Phaser.GameObjects.Rectangle;
   sfx(name: SfxName, volume?: number): void;
-  voice(id: string): void;
+  /** A line in a speech bubble over its speaker. */
+  say(id: LineId): void;
   /** Stops every sound that's playing. */
   silence(): void;
 }
@@ -211,7 +213,7 @@ export class SlipperCutscene extends Cutscene {
       actors.showSlipper(sl.x, sl.y);
     }
 
-    this.cue(SL.call + 0.15, 'ong-oi', () => this.cast.voice('auntie-ong-oi'));
+    this.cue(SL.call + 0.15, 'ong-oi', () => this.cast.say('auntie-ong-oi'));
     stage.night = clamp01((time - SL.night) / SL.nightFade);
 
     // The husband: lumbers in from off the left edge to his mark, stops, burps.
@@ -222,7 +224,7 @@ export class SlipperCutscene extends Cutscene {
       const burping = time >= SL.arrive + 0.1 && time < SL.arrive + 1.3;
       actors.showHusband(hx, k < 1 ? 'walk' : burping ? 'burp' : 'idle');
     }
-    this.cue(SL.arrive + 0.1, 'burp', () => this.cast.voice('husband-burp'));
+    this.cue(SL.arrive + 0.1, 'burp', () => this.cast.say('husband-burp'));
 
     // The boss card (it times itself: his name typed out, then his title).
     hud.bossCard(time - SL.boss);

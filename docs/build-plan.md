@@ -2,9 +2,9 @@
 
 ## Context
 
-You want the game in `Mất Mạng (working title) — Game Design & Build Plan.md` built in phases. I write the code and make the pixel art. You record the voice lines and pick the music later. This first step picks the tools, installs them, and proves that every asset pipeline works before any gameplay code is written.
+You want the game in `Mất Mạng (working title) — Game Design & Build Plan.md` built in phases. I write the code and make the pixel art. You pick the music later. (The characters have no voices: since 2026-11-29 their lines are speech bubbles.) This first step picks the tools, installs them, and proves that every asset pipeline works before any gameplay code is written.
 
-**Already decided.** From the design doc: hand-built rounds, English UI with Vietnamese voice lines, a fun project, TypeScript + Phaser + Vite, a checkpoint every round. From this session: phones play **landscape only** (portrait shows a "rotate your phone" card), hosting on **GitHub Pages**, and your test device is an **Android phone**. With no iPhone, Safari and iOS are covered by Safari-engine (WebKit) emulation, so borrow an iPhone for the final playtests.
+**Already decided.** From the design doc: hand-built rounds, English UI with Vietnamese lines (speech bubbles since 2026-11-29, not voices), a fun project, TypeScript + Phaser + Vite, a checkpoint every round. From this session: phones play **landscape only** (portrait shows a "rotate your phone" card), hosting on **GitHub Pages**, and your test device is an **Android phone**. With no iPhone, Safari and iOS are covered by Safari-engine (WebKit) emulation, so borrow an iPhone for the final playtests.
 
 The doc's two embedded diagrams (game flow and build roadmap) didn't come through in the .md export. The phases below are rebuilt from the doc's text: the full run works in gray boxes before any art. If you can send those diagrams, I'll line the phases up with them.
 
@@ -23,9 +23,9 @@ The doc's two embedded diagrams (game flow and build roadmap) didn't come throug
 | --- | --- | --- |
 | Node 22.22 + npm, git 2.50, Homebrew | Runtime, packages, version control | ✅ installed |
 | Chrome, Safari, VS Code | Desktop testing, editing | ✅ installed |
-| GarageBand / QuickTime | **You** record voice lines | ✅ installed |
-| macOS `say -v Linh` | Placeholder Vietnamese voice lines | ✅ built in |
-| **ffmpeg 9.1** (brew) | Trims, cleans, evens the loudness of and converts voice and music to MP3 | ⬇ install |
+| ~~GarageBand / QuickTime~~ | ~~**You** record voice lines~~ (dropped 2026-11-29: speech bubbles instead) | ✅ installed |
+| ~~macOS `say -v Linh`~~ | ~~Placeholder Vietnamese voice lines~~ (dropped) | ✅ built in |
+| **ffmpeg 9.1** (brew) | Evens the loudness of music and converts it to MP3 | ⬇ install |
 | **gh** (brew) | GitHub repo + Pages deploy | ⬇ install |
 | **Playwright browsers** (Chromium + WebKit, about 1 GB) | Automated tests at many screen sizes | ⬇ install |
 | `phaser` 4.2.1 | Engine: sprites, animation, tweens, cutscenes, audio, input | npm |
@@ -53,19 +53,7 @@ The doc's two embedded diagrams (game flow and build roadmap) didn't come throug
 
 **Sound effects (me):** about 15 ZzFX sounds, each a line of numbers in code. They're generated into Phaser's sound system when the game starts, and I can tweak them from the debug panel.
 
-**Voice lines (you)**
-- The recording sheet will be `docs/voice-lines.md`: filename, line, meaning, when it plays and the mood. Draft list (* = my suggestion):
-  - Auntie "Đứng lại!", in 3 levels (calm → angry → screaming) as she closes in
-  - *Auntie battle cry during the Drop
-  - Auntie "Ông ơi!"
-  - Husband burp
-  - *Husband grunt on the lunge crouch (an audible warning sign)
-  - *Husband groan after a faceplant
-  - Husband "VÀNG ƠI!"
-  - Cậu Vàng bark
-- How to record: GarageBand, QuickTime or your phone's recorder. A quiet room, ½ second of silence before and after, 2–3 takes of each line, peaks around −6 dB. Any format is fine.
-- Put the files in `audio-src/voice/` and run `npm run audio` (ffmpeg). It trims the silence, removes rumble, evens the loudness and writes MP3s.
-- Until then, placeholders made with `say -v Linh` use the same filenames, so your recordings just replace them.
+**Speech bubbles (no voices, your call on 2026-11-29):** every character line is text in a speech bubble over the speaker's head: the auntie's battle cry and "Đứng lại!", "Ông ơi!", the husband's burp, "Hự!" (the lunge warning, up exactly as long as his crouch), "Trời ơi…" and "VÀNG ƠI!", and Cậu Vàng's "GÂU! GÂU!". The wording lives in `src/view/speech-lines.ts`; `src/view/bubbles.ts` draws them. The recording sheet, the voice placeholders and the voice half of `npm run audio` are gone.
 
 **Music (you, later):** `src/audio/music.ts` has named slots: day chase, boss card, night chase, finale, finish line and menu. The road crossing stays silent by design. Empty slots play nothing. When you pick tracks, the same ffmpeg script converts them, and the loop points go in the slot list. Only use music you're allowed to put on a public website.
 
@@ -96,7 +84,7 @@ The doc's two embedded diagrams (game flow and build roadmap) didn't come throug
 | 1 | Chase prototype (gray boxes) | Run, brake, hold-to-jump, duck and flutter; Gap, stumble and rubber band (both regrowth variants to compare); the auntie's Drop, chase and grab; camera; one test round; debug sliders | "Is steering fun? Is the Gap tense but fair?" on desktop and phone |
 | 2 | Full run in gray boxes | 10 rounds, timed obstacles, the husband and his lunge, luring, Cậu Vàng, checkpoints, the whole flow from offline page to truck and back, placeholder death screens, night inversion, red edge glow | Full run playable; the jokes land with rectangles |
 | 3 | Pixel art | The husband and Cậu Vàng, the 9 obstacles, the alley by day and night, the road, truck and nest, the 3 dishes and the cards, our own pixel font, a pixel-dissolve night switch | Each asset reviewed in the art session, then the whole run in art |
-| 4 | Sound | The effects pass, a warning sound for every threat, footsteps and yelling that follow the Gap, your voice lines, the music player, sound and music switches, silence until the horn | Audio review with your recordings |
+| 4 | Sound | The effects pass, a warning sound for every threat, footsteps that follow the Gap (and "Đứng lại!" bubbles that grow as she closes in), the music player, sound and music switches, silence until the horn | Audio review |
 | 5 | Meta and polish | Saving, dish collection and death counts, the Thực đơn page, pause, Hell mode with a speedrun timer, the helmet reward, assist mode, juice (feathers, dust, screen shake) | Feature review |
 | 6 | Test and ship | The name and credits, an offline and installable PWA, speed, every browser and device, GitHub Pages deploy via Actions, playtests with a death log, tuning | Public link, and no tester says "unfair" |
 
@@ -146,6 +134,16 @@ The doc's two embedded diagrams (game flow and build roadmap) didn't come throug
   - VT323's hook above (Ả, Ủ) is small. It reads at card sizes, but check "CHÚ BẢY" and "CỦA" on the phone.
 - Still open from Phase 1: Gap regrowth A or B, and the touch layout.
 - Gate: the five checks under "Gate: what to check" below.
+
+**After Phase 2: your calls on 2026-11-29. Not committed yet.**
+- **Gap regrowth B** is now the default: after 2 s without a hit, the Gap grows back at 0.05 s per second, up to 1.5 hits. A stays switchable in `?debug` → Test.
+- **The touch layout** (you asked me to pick, as no one has tuned it with thumbs yet; numbers in `src/input/touch-layout.ts`):
+  - ◀ ▶ are bigger, 18% of the screen height (about 74 px on a Pixel 7, was 62).
+  - The gap between them is 20 px (was 14), so a thumb resting on ▶ doesn't brake.
+  - They sit a little further from the bottom and left edges (7% and 4%), away from Android's edge gestures.
+  - The tap-or-swipe wait stays at 80 ms. Shorter would make jumps quicker, but swipes might turn into hops, and that wants real thumbs.
+  - At night, the page around the canvas (the strips beside it on wide phones) and the buttons invert with the street. Before, the buttons were dark outlines on a black street.
+- **No voices: speech bubbles instead.** Every character line shows as text in a bubble over the speaker's head (`src/view/bubbles.ts`; the wording is in `src/view/speech-lines.ts`). The crouch's red "!" is gone: "Hự!" is the warning now, up exactly as long as the crouch. The round banner moved down a little to leave the top edge to the auntie's bubble as she drops. The voice MP3s and their placeholders, the recording sheet and `npm run audio:placeholders` are gone. `npm run audio` now does music only.
 
 ## Phase 2 plan: the full run in grey boxes (drafted 2026-11-29)
 
@@ -234,8 +232,8 @@ You asked for a plan for every phase after Phase 2. They follow the Phase 2 plan
 
 **Before Phase 3 starts**
 
-- Your Phase 2 gate, then I commit Phase 2. The art session should start from a committed base, so two sessions never edit uncommitted work at the same time.
-- Phase 1's two leftovers don't block anything until the Phase 6 playtests: Gap regrowth A or B, and the touch layout on your phone. Regrowth is better settled before Phase 5, because assist mode builds on it.
+- Your Phase 2 gate, then I commit Phase 2. The art session should start from a committed base, so two sessions never edit uncommitted work at the same time. (Done: 9541ea7.)
+- Phase 1's two leftovers are settled (2026-11-29): Gap regrowth B, and a touch layout I picked. The Phase 6 playtests can still move the layout.
 - **Your call:** Phase 3 is mostly waiting for art reviews. Meanwhile I could build Phase 4's sound code, which lives mostly in `src/audio/`, away from the art session's files. Otherwise it's one phase at a time, as before.
 
 ## Phase 3 plan: pixel art
@@ -289,6 +287,7 @@ You asked for a plan for every phase after Phase 2. They follow the Phase 2 plan
 ### Built alongside the art (me)
 
 - **(my call) The night switch becomes a pixel dissolve.** Now the inversion crossfades, which turns the street mid-grey halfway (the Phase 2 log). Instead, pixels flip from day to night in a fixed dither pattern over about a second. WebGL does it with a small shader, and the canvas fallback steps through the same pattern.
+  - **Known bug, to fix here (reported 2026-11-29, not yet looked into):** without WebGL (the canvas renderer), night now draws the world plain white. The difference-blend rectangle in `src/view/stage.ts` doesn't seem to blend. The Phase 2 log checked this path, so something since then has broken it. A browser test on the canvas renderer at night will keep it from coming back.
 - **The font builder** turns the drawn letters into a Phaser bitmap font.
 - **(my call) The husband's red "!" stays,** drawn in his sheet. A 0.38 s crouch at night on a phone is easy to miss without it. If the crouch reads on its own at the gate, it goes.
 - **The cutscenes keep their timing.** If a real animation runs longer than its slot (the burp, say), the script moves with it.
@@ -317,15 +316,15 @@ Each asset gets its own review in the art session. The phase gate is the whole r
 
 ## Phase 4 plan: sound
 
-**Goal:** you can hear how close the pursuer is, every threat warns you by sound as well as by sight, your voices are in, and the music (if you've picked any) cuts at the right moments. Then the road goes silent until the horn.
+**Goal:** you can hear how close the pursuer is, every threat warns you by sound as well as by sight, and the music (if you've picked any) cuts at the right moments. The characters stay silent: their lines are speech bubbles (your call, 2026-11-29). Then the road goes silent until the horn.
 
 ### The Gap, by ear
 
 These are the design's meter-less cues, next to the red edge glow from Phase 2.
 
-- **Footsteps that follow the pursuer:** her flip-flop slapping by day, his heavy thuds by night. They get louder and quicker as the Gap shrinks, and they come from the left, where the pursuer is.
-- **"Đứng lại!" in three levels**, as the recording sheet describes: calm while you have a comfortable lead, angry once one more hit would catch you, screaming when she's right behind you. A line plays when she moves up a level, never on repeat, with a few seconds between lines.
-- **Your call: the husband's lines.** The sheet has none for his chase. I suggest two or three in the same levels, such as "Ê, con gà!" (Hey, chicken!) and "Mồi nhậu của tao!" (That's my drinking snack!). Change the words to anything funnier. I'd add them to the sheet with placeholders.
+- **Footsteps that follow the pursuer:** her flip-flop slapping by day, his heavy thuds by night. They get louder and quicker as the Gap shrinks, and they come from the left, where the pursuer is. **Your call:** footsteps are a character's sound but not a voice, so I've kept them. Say if they should go too.
+- **"Đứng lại!" bubbles in three levels** (the lines are already in `src/view/speech-lines.ts`): calm while you have a comfortable lead, bigger and angry once one more hit would catch you, "ĐỨNG LẠI!!!" when she's right behind you. A bubble shows when she moves up a level, never on repeat, with a few seconds between lines.
+- **Your call: the husband's lines.** There are none for his chase. I suggest two or three in the same levels, such as "Ê, con gà!" (Hey, chicken!) and "Mồi nhậu của tao!" (That's my drinking snack!). Change the words to anything funnier.
 - The levels, the volumes and the time between lines are sliders in `?debug`.
 
 ### A warning sound for every threat
@@ -335,8 +334,8 @@ The design's fair-death rule says every threat shows **or sounds** a warning. Ea
 - the motorbike's engine as it starts backing out
 - the flower pot creaking on its balcony
 - the cart's squeaky wheels as its owner starts pushing it away
-- the husband's grunt ("Hự!") as he crouches
-- the bush rustling, and a growl, after "VÀNG ƠI!"
+- a creak as the husband crouches (his "Hự!" is a bubble, not a voice)
+- the bush rustling after "VÀNG ƠI!"
 
 ### The effects pass
 
@@ -344,11 +343,9 @@ The design's fair-death rule says every threat shows **or sounds** a warning. Ea
 - A limiter on the master volume keeps the whole mix from clipping.
 - The truck's horn is the biggest punchline. (my call) You get a ZzFX horn and a recorded real one (a free CC0 sample) to compare in `?debug`.
 
-### Your voice lines
+### Speech bubbles
 
-- Your recordings replace the placeholders as you convert them (`npm run audio`).
-- Two lines have a time limit, because they're warnings. The grunt has to fit inside round 10's 0.38 s crouch, and "VÀNG ƠI!" has to end before he leaps, about a second later. I'll add the limits to the recording sheet. The burp has no limit: the cutscene waits for it.
-- I set each line's volume in the mix, and check it plays at its moment.
+- The bubbles already show at their moments (since 2026-11-29). Phase 4 adds the "Đứng lại!" levels above, and checks each bubble is readable at a glance on the phone and never covers a threat.
 
 ### Music
 
@@ -359,7 +356,6 @@ The design's fair-death rule says every threat shows **or sounds** a warning. Ea
   - Round 10 switches to the finale.
   - The glow brings the finish-line sting, then nothing.
   - On a death, the music goes muffled under the card and comes back on the restart, without starting the track over.
-  - Voice lines lower the music a little while they play.
 - Loop points for tracks with an intro, and a credits list for CC BY tracks.
 - **Your call:** if you'd rather not hunt for tracks, I can write short chiptune loops with ZzFXM (a tiny tracker made for ZzFX), so the music matches the effects.
 
@@ -367,12 +363,12 @@ The design's fair-death rule says every threat shows **or sounds** a warning. Ea
 
 - **Sound** and **Music** switches on the offline page, and M to mute. They're saved in this browser: the start of Phase 5's save file.
 - Sound comes back after a call, a lock or an app switch. iPhones stop audio until the next tap, so the next tap restarts it. Checked on your Android, in Safari on the Mac, and in WebKit emulation.
-- The mix is checked on a phone speaker, which loses the bass: the burp, the slam and the horn need some middle to them.
+- The mix is checked on a phone speaker, which loses the bass: the slam and the horn need some middle to them.
 
 ### Tests
 
-- Unit: which "Đứng lại!" level plays for each Gap, and the time between lines; which music slot plays in each part of the game; every effect and voice line the game names exists; the recording sheet matches the code (already tested).
-- Browser: the sound log in order through the slipper cutscene (bonk, "Ông ơi!", burp, sting), and **nothing at all** between the white-out and the horn.
+- Unit: which "Đứng lại!" bubble shows for each Gap, and the time between lines; which music slot plays in each part of the game; every effect the game names exists.
+- Browser: the sound log in order through the slipper cutscene (the bonk, then the sting), no voice ever, and **nothing at all** between the white-out and the horn.
 
 ### Not in Phase 4
 
@@ -382,7 +378,7 @@ The pause menu and the rest of the save file (Phase 5).
 
 1. Play with your eyes half closed. Can you tell from the sound alone how close she is? And him?
 2. Do you hear every warning in time?
-3. Your recordings: right mood, right moment, right loudness? Any retakes?
+3. The bubbles: readable at a glance, up long enough, never in the way of a threat?
 4. The cuts: the bonk, the boss card, the finish, the silence, the horn.
 5. All of it again on the phone's speaker and on headphones.
 
@@ -479,9 +475,9 @@ Playing as a chick, random obstacle sections, and leaderboards (a leaderboard ne
 ### Before anything goes public (your calls)
 
 - **The name.** "Mất Mạng" is still the working title. The design doc's other ideas are *Gà Luộc*, *Why Did the Chicken Cross the Road?* and *Offline & Fowl*. The name goes on the page title, the home-screen icon, the repo and the link preview.
-- **What goes public.** The whole git history becomes public with the repo: the design doc (with its byline), this build plan and the art drafts. Your raw recordings and the reference photos already stay on this Mac. Tell me if anything else should stay private. Before the first push is the easy time to take it out of the history.
+- **What goes public.** The whole git history becomes public with the repo: the design doc (with its byline), this build plan, the art drafts, and the placeholder voice files Phases 0–2 committed (macOS speech, removed since). The reference photos already stay on this Mac. Tell me if anything else should stay private. Before the first push is the easy time to take it out of the history.
 - **The repo.** I create it and push only when you say so. GitHub Pages needs a public repo on a free account.
-- **The credits.** Do the voices get your name, your friends' names, or no names? The music credits follow each track's licence.
+- **The credits.** Whose names go in them? The music credits follow each track's licence.
 
 ### Works offline, installs like an app
 
@@ -584,9 +580,8 @@ Analytics and leaderboards (both need a server, and the playtest log covers what
 ## What I need from you
 
 - **Phase 0:** a USB cable and two minutes to turn on USB debugging on the Android phone. Optionally `! gh auth login`.
-- **Any time after Phase 0:** the voice recordings, using the sheet.
 - **Phase 3:** the art reviews in the art session, and two calls: reviewing the grey assets in sets, and the nest and eggs in colour.
-- **Phase 4:** your music picks (or ZzFXM loops from me), retakes for any warning line that runs too long, and the husband's chase lines if you want them.
+- **Phase 4:** your music picks (or ZzFXM loops from me), the husband's chase lines if you want them, and whether footsteps stay.
 - **Phase 5:** the helmet's ending, and whether you want the share card.
 - **Phase 6:** the name, the credits, what stays private, the go-ahead to create the repo and push, and testers: about five per round of changes, two rounds.
 

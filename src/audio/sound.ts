@@ -13,5 +13,4 @@ export function playSound(scene: Phaser.Scene, key: string, config?: Phaser.Type
   return ok;
 }
 
-export const voiceKey = (id: string) => `voice/${id}`;
 export const musicKey = (id: string) => `music/${id}`;

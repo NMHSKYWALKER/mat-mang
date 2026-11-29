@@ -43,7 +43,7 @@ export const tuning = {
   // Gap and pursuer
   pursuerSpeedRatio: 1.0, // pursuer's base speed, × sprint speed
   pursuerAccel: 900, // px/s²
-  regrowth: 'A: none' as Regrowth,
+  regrowth: 'B: slow' as Regrowth, // the user's pick (2026-11-29): B
   regrowRate: 0.05, // B: Gap seconds won back per second of clean running
   regrowDelay: 2, // B: s since the last hit before it starts
   regrowCapHits: 1.5, // B: stops growing back at this many hits

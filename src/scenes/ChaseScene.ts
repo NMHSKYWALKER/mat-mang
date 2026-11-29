@@ -10,9 +10,9 @@
 
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config.ts';
-import { OFFLINE_EVENT, READY_EVENT, RESTART_EVENT, SKIP_CUTSCENE_EVENT, SKIP_TO_EVENT, START_EVENT, debug, input, session } from '../app.ts';
+import { OFFLINE_EVENT, READY_EVENT, RESTART_EVENT, SAY_EVENT, SKIP_CUTSCENE_EVENT, SKIP_TO_EVENT, START_EVENT, debug, input, session } from '../app.ts';
 import { sfxKey, type SfxName } from '../audio/sfx.ts';
-import { playSound, voiceKey } from '../audio/sound.ts';
+import { playSound } from '../audio/sound.ts';
 import { rlog } from '../debug/remote-log.ts';
 import type { InputFrame } from '../input/input.ts';
 import { params } from '../platform.ts';
@@ -23,10 +23,12 @@ import { gapInHits } from '../sim/gap.ts';
 import { createRun, currentRound, isNight, roundEnd, roundNumber, roundProgress, stepRun, type RunEvents, type RunState } from '../sim/run.ts';
 import { tuning } from '../sim/tuning.ts';
 import { ActorsView, type ActorPositions } from '../view/actors.ts';
+import { Bubbles } from '../view/bubbles.ts';
 import { CHASE_FRAMING, FRAMING_EASE, HEAP_FRAMING, blendFraming, chickenFraming, stepCamera } from '../view/camera.ts';
 import { RoadSet } from '../view/ending.ts';
 import { Hud } from '../view/hud.ts';
 import type { Dish } from '../view/placeholders.ts';
+import type { LineId } from '../view/speech-lines.ts';
 import { Stage } from '../view/stage.ts';
 import { WorldView } from '../view/world.ts';
 import { EndingCutscene, SlipperCutscene, type Cast, type Cutscene } from './cutscenes.ts';
@@ -59,12 +61,15 @@ export class ChaseScene extends Phaser.Scene {
   private bot = new Autopilot();
   private world!: WorldView;
   private actors!: ActorsView;
+  private bubbles!: Bubbles;
   private road!: RoadSet;
   private overlay!: Phaser.GameObjects.Rectangle;
   private prev = { cx: 0, cy: 0, px: 0, py: 0, dx: 0 };
   private camX = 0;
   /** 0–1: how far the camera has eased into framing the heap (src/view/camera.ts). */
   private heapK = 0;
+  /** Whether the page around the canvas is in its night colours (src/style.css). */
+  private pageNight = false;
   private clock = 0; // s since the scene started
   private endedAt = 0;
   private deafUntil = 0;
@@ -78,6 +83,7 @@ export class ChaseScene extends Phaser.Scene {
     this.stage = new Stage(this);
     this.world = new WorldView(this, this.stage);
     this.actors = new ActorsView(this, this.stage);
+    this.bubbles = new Bubbles(this, this.stage);
     this.hud = new Hud(this, this.stage);
     this.road = new RoadSet(this, this.stage);
     this.overlay = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0xffffff).setOrigin(0, 0).setScrollFactor(0).setDepth(60).setAlpha(0);
@@ -91,17 +97,20 @@ export class ChaseScene extends Phaser.Scene {
     const onStart = () => this.onStart();
     const onRestart = () => this.newAttempt();
     const onSkipTo = (n: number) => this.skipTo(n);
-    const onSkipCutscene = () => this.cutscene?.skip();
+    const onSkipCutscene = () => this.skipCutscene();
+    const onSay = (id: LineId) => this.say(id);
     this.game.events.on(START_EVENT, onStart);
     this.game.events.on(RESTART_EVENT, onRestart);
     this.game.events.on(SKIP_TO_EVENT, onSkipTo);
     this.game.events.on(SKIP_CUTSCENE_EVENT, onSkipCutscene);
+    this.game.events.on(SAY_EVENT, onSay);
     window.addEventListener(ROUND_CHANGED, onRestart);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.game.events.off(START_EVENT, onStart);
       this.game.events.off(RESTART_EVENT, onRestart);
       this.game.events.off(SKIP_TO_EVENT, onSkipTo);
       this.game.events.off(SKIP_CUTSCENE_EVENT, onSkipCutscene);
+      this.game.events.off(SAY_EVENT, onSay);
       window.removeEventListener(ROUND_CHANGED, onRestart);
     });
 
@@ -136,6 +145,7 @@ export class ChaseScene extends Phaser.Scene {
     this.resetPrev();
     this.camX = chickenFraming(this.run.chicken.x, 0, tuning);
     this.heapK = 0;
+    this.bubbles.clear();
     this.flow = session.offline ? 'offline' : 'play';
     if (this.flow === 'play' && announce) this.announce();
   }
@@ -144,7 +154,7 @@ export class ChaseScene extends Phaser.Scene {
   private announce() {
     const r = currentRound(this.run);
     this.hud.banner(roundNumber(this.run), r.address, this.clock);
-    this.voice(r.pursuer === 'auntie' ? 'auntie-battle-cry' : 'husband-burp');
+    this.say(r.pursuer === 'auntie' ? 'auntie-battle-cry' : 'husband-burp');
     this.deafUntil = this.clock + START_DEAF;
   }
 
@@ -165,6 +175,13 @@ export class ChaseScene extends Phaser.Scene {
   }
 
   /** Debug and tests: straight to the finish line of round 10. */
+  /** Skips the cutscene that's playing (seen before, or the debug button), and its bubbles. */
+  private skipCutscene() {
+    if (!this.cutscene) return;
+    this.cutscene.skip();
+    this.bubbles.clear();
+  }
+
   private toEnding() {
     if (session.offline) return;
     this.checkpoint = getCourse().length - 1;
@@ -204,7 +221,7 @@ export class ChaseScene extends Phaser.Scene {
       }
       case 'cutscene': {
         const cs = this.cutscene!;
-        if ((pressed || debug.autopilot) && session.seen.has(cs.name)) cs.skip();
+        if ((pressed || debug.autopilot) && session.seen.has(cs.name)) this.skipCutscene();
         // In the ending, the husband and the dog stay where they fell (the cutscene moves the chicken).
         if (cs.name === 'ending') this.actors.update(this.run, this.positions(1), tuning, this.clock);
         cs.update(dt * debug.timeScale);
@@ -226,11 +243,12 @@ export class ChaseScene extends Phaser.Scene {
     if (ev.timedWarn) this.sfx('warn');
     if (ev.auntieLanded) {
       this.sfx('land');
-      this.voice('auntie-dung-lai-1');
+      this.say('auntie-dung-lai-1');
       this.stage.shake(0.12, 3);
     }
     // The husband.
-    if (ev.crouched) this.voice('husband-grunt');
+    // "Hự!" is the lunge's warning: it stays up exactly as long as the crouch.
+    if (ev.crouched) this.say('husband-grunt', this.run.pursuer.lunge?.warn);
     if (ev.leapt) this.sfx('whoosh', 0.5);
     if (ev.slammed) {
       this.sfx('slam');
@@ -240,10 +258,10 @@ export class ChaseScene extends Phaser.Scene {
       this.sfx('smash');
       this.stage.shake(0.16, 3);
     }
-    if (ev.downed) this.voice('husband-groan');
+    if (ev.downed) this.say('husband-groan');
     // Cậu Vàng.
-    if (ev.yelled) this.voice('husband-vang-oi');
-    if (ev.dogLeapt) this.voice('dog-bark');
+    if (ev.yelled) this.say('husband-vang-oi');
+    if (ev.dogLeapt) this.say('dog-bark', tuning.dogLeapTime);
     if (ev.bowled) {
       this.sfx('slam');
       this.sfx('smash', 0.5);
@@ -319,7 +337,7 @@ export class ChaseScene extends Phaser.Scene {
       road: this.road,
       overlay: this.overlay,
       sfx: (name, volume) => this.sfx(name, volume),
-      voice: (id) => this.voice(id),
+      say: (id) => this.say(id),
       silence: () => this.sound.stopAll(),
     };
   }
@@ -352,6 +370,12 @@ export class ChaseScene extends Phaser.Scene {
     const scrollX = Math.round(this.camX);
     this.stage.scrollX = scrollX;
     this.stage.update(dt);
+    // The page around the canvas and the touch buttons follow the night.
+    const pageNight = this.stage.night >= 0.5;
+    if (pageNight !== this.pageNight) {
+      this.pageNight = pageNight;
+      document.body.classList.toggle('night', pageNight);
+    }
 
     this.world.update(run, scrollX, this.clock);
     if (this.flow !== 'cutscene') this.actors.update(run, pos, tuning, this.clock);
@@ -362,15 +386,15 @@ export class ChaseScene extends Phaser.Scene {
       night: this.stage.night >= 0.5,
       play: this.flow === 'play',
     });
+    this.bubbles.update(this.actors.heads, scrollX, dt * debug.timeScale);
   }
 
   private sfx(name: SfxName, volume = 0.6) {
     playSound(this, sfxKey(name), { volume });
   }
 
-  private voice(id: string) {
-    const play = () => playSound(this, voiceKey(id));
-    if (this.sound.locked) this.sound.once(Phaser.Sound.Events.UNLOCKED, play);
-    else play();
+  /** A line in a speech bubble over its speaker (src/view/speech-lines.ts). */
+  private say(id: LineId, seconds?: number) {
+    this.bubbles.say(id, seconds);
   }
 }

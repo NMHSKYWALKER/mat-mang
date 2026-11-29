@@ -31,6 +31,18 @@ body {
   background: var(--paper);
 }
 
+/* Night (rounds 6–10): the page around the canvas (the bars beside it on wide phones) and the
+   touch controls invert with the street. ChaseScene sets the class. */
+body.night {
+  --paper: #080808;
+  --ink: #acacac;
+  --mid: #5f5f5f;
+}
+body,
+#app {
+  transition: background-color 0.6s;
+}
+
 #game {
   position: absolute;
   inset: 0;
@@ -46,10 +58,10 @@ body {
   /* Layout knobs. src/input/touch-layout.ts has the same defaults, and ?debug → Touch tunes them
      live. Units: zone % of width, size and bottom % of height, left % of width, gap px. */
   --pad-zone: 45;
-  --pad-size: 15;
-  --pad-bottom: 5;
-  --pad-left: 3;
-  --pad-gap: 14;
+  --pad-size: 18;
+  --pad-bottom: 7;
+  --pad-left: 4;
+  --pad-gap: 20;
   --pad-opacity: 0.28;
   /* ◀ ▶ grow with the screen height, kept within bounds that grow with the knob. */
   --btn: clamp(calc(var(--pad-size) * 3.5px), calc(var(--pad-size) * 1vh), calc(var(--pad-size) * 5px));
@@ -96,7 +108,7 @@ body.touch #touch {
 }
 .pad-btn.on {
   opacity: min(1, calc(var(--pad-opacity) + 0.32));
-  background: rgba(83, 83, 83, 0.12);
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
 }
 .act-hint {
   position: absolute;

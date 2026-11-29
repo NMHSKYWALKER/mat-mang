@@ -1,12 +1,9 @@
 // npm run audio [-- --force]
-// Converts voice lines to MP3 and cuts the game's music out of one track (MUSIC_SOURCE in
-// src/audio/music.ts). MP3 plays in every browser, Safari included.
+// Cuts the game's music out of one track (MUSIC_SOURCE in src/audio/music.ts) and converts it to
+// MP3 (plays in every browser, Safari included). The characters have no voices: their lines are
+// speech bubbles (src/view/speech-lines.ts).
 //
-// Voice: audio-src/voice/<id>.<wav|m4a|aiff|mp3|...>  (your recordings, these win)
-//        audio-src/voice-placeholder/<id>.aiff          (macOS "Linh" placeholders)
-//   → trim silence, cut rumble below 80 Hz, even out loudness, 5 ms fades → public/assets/audio/voice/<id>.mp3
-// Music: MUSIC_SOURCE → public/assets/audio/music/<slot id>.mp3
-// Writes public/assets/audio/manifest.json, which the game reads to know what exists.
+//   MUSIC_SOURCE → public/assets/audio/music/<slot id>.mp3 + public/assets/audio/manifest.json
 //
 // Loudness: one gain for every clip, taken from the whole track, so the clips keep the levels the
 // track has between its sections.
@@ -19,10 +16,9 @@
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { MUSIC_SLOTS, MUSIC_SOURCE, type MusicSlot } from '../src/audio/music.ts';
-import { VOICE_LINES } from '../src/audio/voice-lines.ts';
 
 const OUT = path.join('public', 'assets', 'audio');
 const MANIFEST = path.join(OUT, 'manifest.json');
@@ -41,13 +37,7 @@ interface ManifestEntry {
   loopStart?: number;
   loopEnd?: number;
 }
-interface VoiceEntry {
-  file: string;
-  source: string;
-  placeholder?: boolean;
-}
 interface Manifest {
-  voice: Record<string, VoiceEntry>;
   music: Record<string, ManifestEntry>;
 }
 
@@ -141,68 +131,18 @@ function encode(audio: Float32Array, gain: number, out: string) {
 
 const round = (s: number) => Math.round(s * 1e6) / 1e6;
 
-let prev: Manifest = { voice: {}, music: {} };
+if (!existsSync(MUSIC_SOURCE)) {
+  console.log(`audio: no source track at "${MUSIC_SOURCE}"; the music already built is kept.`);
+  process.exit(0);
+}
+
+let prev: Manifest = { music: {} };
 try {
   prev = JSON.parse(readFileSync(MANIFEST, 'utf8')) as Manifest;
 } catch {
   // first run
 }
-const next: Manifest = { voice: {}, music: {} };
-
-// ---- Voice ----
-const SRC = 'audio-src';
-const INPUT_EXT = ['.wav', '.m4a', '.aiff', '.aif', '.mp3', '.caf', '.flac', '.ogg', '.opus', '.webm', '.aac', '.mp4'];
-const TRIM = 'silenceremove=start_periods=1:start_duration=0:start_threshold=-50dB:start_silence=0.03';
-const VOICE_FILTER = [
-  'highpass=f=80',
-  TRIM, // leading silence
-  'areverse',
-  TRIM.replace('0.03', '0.08'), // trailing silence (keeps a little tail)
-  'areverse',
-  'loudnorm=I=-16:TP=-1.5:LRA=11',
-  'afade=t=in:d=0.005',
-  'areverse,afade=t=in:d=0.005,areverse', // fade out
-].join(',');
-
-function findSource(dir: string, id: string): string | null {
-  if (!existsSync(dir)) return null;
-  const hit = readdirSync(dir)
-    .filter((f) => path.parse(f).name === id && INPUT_EXT.includes(path.extname(f).toLowerCase()))
-    .sort()[0];
-  return hit ? path.join(dir, hit) : null;
-}
-
-mkdirSync(path.join(OUT, 'voice'), { recursive: true });
-let voiceBuilt = 0;
-const missing: string[] = [];
-for (const v of VOICE_LINES) {
-  const recording = findSource(path.join(SRC, 'voice'), v.id);
-  const src = recording ?? findSource(path.join(SRC, 'voice-placeholder'), v.id);
-  const out = path.join(OUT, 'voice', `${v.id}.mp3`);
-  if (!src) {
-    const kept = prev.voice?.[v.id];
-    if (existsSync(out) && kept) next.voice[v.id] = kept; // a committed MP3 whose source isn't on this machine
-    else missing.push(v.id);
-    continue;
-  }
-  const old = prev.voice?.[v.id];
-  if (force || !existsSync(out) || !old || old.source !== src || statSync(src).mtimeMs > statSync(out).mtimeMs) {
-    ffmpeg(['-i', src, '-af', VOICE_FILTER, '-ac', '1', '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '96k', out]);
-    voiceBuilt++;
-    console.log(`voice: ${v.id} ← ${src}${recording ? '' : ' (placeholder)'}`);
-  }
-  next.voice[v.id] = { file: `voice/${v.id}.mp3`, source: src, ...(recording ? {} : { placeholder: true }) };
-}
-console.log(`audio: voice ${voiceBuilt} converted, ${Object.keys(next.voice).length}/${VOICE_LINES.length} lines.`);
-if (missing.length) console.log(`no source yet for: ${missing.join(', ')} (run \`npm run audio:placeholders\`)`);
-
-// ---- Music ----
-if (!existsSync(MUSIC_SOURCE)) {
-  console.log(`audio: no source track at "${MUSIC_SOURCE}"; the music already built is kept.`);
-  next.music = prev.music ?? {};
-  writeFileSync(MANIFEST, JSON.stringify(next, null, 2) + '\n');
-  process.exit(0);
-}
+const next: Manifest = { music: {} };
 mkdirSync(path.join(OUT, 'music'), { recursive: true });
 
 const srcStamp = `${statSync(MUSIC_SOURCE).size}:${statSync(MUSIC_SOURCE).mtimeMs}`;
@@ -214,7 +154,7 @@ const cutHash = (m: MusicSlot) =>
 
 const todo = MUSIC_SLOTS.filter((m) => {
   const out = path.join(OUT, 'music', `${m.id}.mp3`);
-  return force || !existsSync(out) || prev.music?.[m.id]?.cut !== cutHash(m);
+  return force || !existsSync(out) || prev.music[m.id]?.cut !== cutHash(m);
 });
 
 let pcm: Float32Array | null = null;
@@ -249,4 +189,4 @@ for (const m of MUSIC_SLOTS) {
 }
 
 writeFileSync(MANIFEST, JSON.stringify(next, null, 2) + '\n');
-console.log(`audio: music ${todo.length} built, ${MUSIC_SLOTS.length - todo.length} unchanged.`);
+console.log(`audio: ${todo.length} built, ${MUSIC_SLOTS.length - todo.length} unchanged.`);

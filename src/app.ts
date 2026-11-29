@@ -44,3 +44,5 @@ export const OFFLINE_EVENT = 'mm-offline';
 export const SKIP_TO_EVENT = 'mm-skip-to';
 /** Debug: skip the cutscene that's playing. */
 export const SKIP_CUTSCENE_EVENT = 'mm-skip-cutscene';
+/** Debug: show a speech bubble line over its speaker (src/view/speech-lines.ts). */
+export const SAY_EVENT = 'mm-say';

@@ -10,12 +10,16 @@ import { pursuerBaseSpeed } from '../sim/gap.ts';
 import { shadowRadius } from '../sim/pursuer.ts';
 import type { RunState } from '../sim/run.ts';
 import type { Tuning } from '../sim/tuning.ts';
-import { HUSBAND_ANIMS, HUSBAND_HANG, holdsChicken, type HusbandShow } from './husband.ts';
-import type { DogPose } from './placeholders.ts';
+import type { Point } from './bubbles.ts';
+import { HUSBAND_ANIMS, HUSBAND_HANG, holdsChicken, husbandHeadAt, type HusbandShow } from './husband.ts';
+import { dogHead, type DogPose } from './placeholders.ts';
+import type { Speaker } from './speech-lines.ts';
 import type { Stage } from './stage.ts';
 
 /** Her sprite's height: the Drop shows her once she's this close to the top of the screen. */
 const AUNTIE_H = 64;
+/** From the top of her frames to the top of her head (px). */
+const AUNTIE_HEAD = 4;
 /** How fast she falls in the last moments of the Drop (px/s), so she's only on screen briefly. */
 const FALL_SPEED = 520;
 /**
@@ -77,8 +81,14 @@ export class ActorsView {
     stage.front.add([this.shadow, this.husband, this.chicken, this.auntie, this.dog, this.slipper]);
   }
 
+  /** Where each speaker's head was drawn this frame (world px), for the speech bubbles. */
+  readonly heads: Partial<Record<Speaker, Point>> = {};
+
   /** Clears what's redrawn every frame. Call before the show*() methods. */
   beginFrame() {
+    delete this.heads.auntie;
+    delete this.heads.husband;
+    delete this.heads.dog;
     this.shadow.clear();
     this.husband.setVisible(false);
     this.dog.setVisible(false);
@@ -101,6 +111,8 @@ export class ActorsView {
     }
     this.auntie.anims.timeScale = opts.timeScale ?? 1;
     this.auntie.setPosition(Math.round(x), Math.round(y)).setFlipX(!!opts.flip).setVisible(opts.visible ?? true);
+    // Her head, for speech bubbles (also while she's still up in the sky, out of sight).
+    this.heads.auntie = { x: Math.round(x), y: Math.round(this.auntie.getBounds().top) + AUNTIE_HEAD };
   }
 
   hideAuntie() {
@@ -126,6 +138,7 @@ export class ActorsView {
     // The dive is drawn on the ground line; the simulation says how high he is.
     const lift = pose === 'dive' ? Math.round(opts.h ?? 0) : 0;
     this.husband.setPosition(Math.round(x), (opts.y ?? GROUND_Y) - lift).setFlipX(!!opts.flip).setVisible(true);
+    this.heads.husband = husbandHeadAt(this.husband.frame.name, this.husband.x, this.husband.y, !!opts.flip);
   }
 
   /** Cậu Vàng in a pose; `h` is his underside's height in the leap. */
@@ -133,6 +146,7 @@ export class ActorsView {
     const y = pose === 'leap' ? GROUND_Y - Math.round(h - DOG_LEAP_DRAWN) : GROUND_Y;
     this.dog.play(DOG_ANIMS[pose], true);
     this.dog.setPosition(Math.round(x), y).setVisible(true);
+    this.heads.dog = dogHead(Math.round(x), GROUND_Y, pose === 'catch' ? 'run' : pose, h);
   }
 
   showSlipper(x: number, y: number, visible = true) {

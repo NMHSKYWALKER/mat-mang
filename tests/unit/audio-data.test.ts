@@ -1,18 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MUSIC_BEAT, MUSIC_SLOTS } from '../../src/audio/music.ts';
-import { VOICE_LINES } from '../../src/audio/voice-lines.ts';
+import { SPEECH_LINES } from '../../src/view/speech-lines.ts';
 
-describe('voice lines', () => {
-  it('ids are unique and safe as file names', () => {
-    const ids = VOICE_LINES.map((v) => v.id);
+describe('speech bubble lines', () => {
+  it('ids are unique, and every line has text', () => {
+    const ids = SPEECH_LINES.map((l) => l.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const id of ids) expect(id).toMatch(/^[a-z0-9-]+$/);
+    for (const l of SPEECH_LINES) expect(l.text.trim(), l.id).not.toBe('');
   });
 
-  it('the recording sheet lists every file name', () => {
-    const sheet = readFileSync('docs/voice-lines.md', 'utf8');
-    for (const v of VOICE_LINES) expect(sheet, `docs/voice-lines.md is missing ${v.id}`).toContain(`\`${v.id}\``);
+  it('each id starts with its speaker', () => {
+    for (const l of SPEECH_LINES) expect(l.id.startsWith(l.who), l.id).toBe(true);
   });
 });
 
@@ -49,7 +48,6 @@ describe('music data', () => {
   it('the built manifest has every slot, with loop points for the loops', () => {
     const manifest = JSON.parse(readFileSync('public/assets/audio/manifest.json', 'utf8')) as {
       music: Record<string, { file: string; duration: number; loopStart?: number; loopEnd?: number }>;
-      voice: Record<string, unknown>;
     };
     expect(Object.keys(manifest.music).sort()).toEqual(MUSIC_SLOTS.map((m) => m.id).sort());
     for (const m of MUSIC_SLOTS) {

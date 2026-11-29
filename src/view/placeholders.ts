@@ -159,12 +159,34 @@ export function drawHusband(g: G, x: number, y: number, pose: HusbandPose, time:
     rect(-3 + lean + swing, top - 28, 1, 4);
   }
 
-  if (pose === 'crouch') {
-    // The warning: a "!" over his head (it pops up a little as he crouches).
-    const pop = Math.floor(time * 10) % 2;
-    g.fillStyle(PC.red);
-    rect(hx + 4, hy - 14 - pop, 4, 8);
-    rect(hx + 4, hy - 4 - pop, 4, 3);
+}
+
+/** The top of the husband's head as drawn (where a speech bubble points), from drawHusband's numbers. */
+export function husbandHead(x: number, y: number, pose: HusbandPose, opts: { flip?: boolean; h?: number } = {}): { x: number; y: number } {
+  const f = opts.flip ? -1 : 1;
+  if (pose === 'dive' || pose === 'slide' || pose === 'down') {
+    const lift = pose === 'dive' ? Math.round(opts.h ?? 0) : 0;
+    return { x: x + f * 17, y: y - 14 - lift };
+  }
+  const sink = pose === 'getup' ? 6 : pose === 'crouch' ? 7 : 0;
+  const lean = pose === 'crouch' ? 7 : pose === 'dash' ? 9 : 0;
+  return { x: x + f * (1 + lean), y: y + sink - 55 };
+}
+
+/** The top of Cậu Vàng's head (or of his bush) as drawn, from drawDog's numbers. */
+export function dogHead(x: number, y: number, pose: DogPose, h = 0): { x: number; y: number } {
+  switch (pose) {
+    case 'tail':
+    case 'eyes':
+      return { x, y: y - 28 }; // the top of the bush
+    case 'leap':
+      return { x: x - 13, y: y - h - 30 };
+    case 'run':
+      return { x: x - 14, y: y - 26 };
+    case 'heap':
+      return { x: x - 15, y: y - 12 };
+    case 'sit':
+      return { x: x - 6, y: y - 29 };
   }
 }
 

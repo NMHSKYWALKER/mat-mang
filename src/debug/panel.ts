@@ -8,10 +8,10 @@
 
 import GUI, { type Controller } from 'lil-gui';
 import type Phaser from 'phaser';
-import { RESTART_EVENT, SKIP_CUTSCENE_EVENT, SKIP_TO_EVENT, debug, input, session } from '../app.ts';
+import { RESTART_EVENT, SAY_EVENT, SKIP_CUTSCENE_EVENT, SKIP_TO_EVENT, debug, input, session } from '../app.ts';
 import { SFX, sfxKey, type SfxName } from '../audio/sfx.ts';
-import { playSound, voiceKey } from '../audio/sound.ts';
-import { VOICE_LINES } from '../audio/voice-lines.ts';
+import { playSound } from '../audio/sound.ts';
+import { SPEECH_LINES, type LineId } from '../view/speech-lines.ts';
 import { TOUCH_LAYOUT_DEFAULTS, applyTouchLayout, touchLayout, type TouchLayout } from '../input/touch-layout.ts';
 import { gapInHits, hitCost } from '../sim/gap.ts';
 import { roundNumber, roundProgress, runGap } from '../sim/run.ts';
@@ -266,9 +266,9 @@ export function createDebugPanel(game: Phaser.Game): GUI {
   const sound = gui.addFolder('Sound').close();
   const sfxActions = Object.fromEntries((Object.keys(SFX) as SfxName[]).map((n) => [n, () => playSound(scene(), sfxKey(n))]));
   for (const n of Object.keys(sfxActions)) sound.add(sfxActions, n).name(`▶ sfx: ${n}`);
-  const voice = { line: VOICE_LINES[0]?.id ?? '', play: () => playSound(scene(), voiceKey(voice.line)) };
-  sound.add(voice, 'line', VOICE_LINES.map((v) => v.id)).name('voice line');
-  sound.add(voice, 'play').name('▶ play voice line');
+  const speech = { line: SPEECH_LINES[0].id as LineId, show: () => game.events.emit(SAY_EVENT, speech.line) };
+  sound.add(speech, 'line', SPEECH_LINES.map((l) => l.id)).name('speech bubble');
+  sound.add(speech, 'show').name('▶ show it (over its speaker)');
 
   const view = gui.addFolder('View').close();
   const opts = { touchUI: session.touch };

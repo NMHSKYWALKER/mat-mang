@@ -5,6 +5,7 @@ import { playLog } from '../audio/sound.ts';
 import { gapInHits } from '../sim/gap.ts';
 import { currentRound, isNight, roundNumber, roundProgress, runGap } from '../sim/run.ts';
 import { tuning } from '../sim/tuning.ts';
+import { saidLog } from '../view/bubbles.ts';
 
 export interface TestHooks {
   game: Phaser.Game;
@@ -45,6 +46,8 @@ export interface TestHooks {
   skipCutscene: () => void;
   input: () => ReturnType<typeof input.peek>;
   sounds: () => string[];
+  /** Speech bubble lines shown, newest last. */
+  said: () => string[];
   audioState: () => string;
   renderer: () => 'webgl' | 'canvas';
 }
@@ -108,6 +111,7 @@ export function installTestHooks(game: Phaser.Game): void {
     skipCutscene: () => game.events.emit(SKIP_CUTSCENE_EVENT),
     input: () => input.peek(),
     sounds: () => [...playLog],
+    said: () => [...saidLog],
     audioState: () => (game.sound instanceof Phaser.Sound.WebAudioSoundManager ? game.sound.context.state : 'html5'),
     renderer: () => (game.renderer.type === Phaser.WEBGL ? 'webgl' : 'canvas'),
   };

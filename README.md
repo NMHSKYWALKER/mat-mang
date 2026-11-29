@@ -18,8 +18,7 @@ Built with Phaser 4, Vite and TypeScript. Needs Node 22.12 or newer.
 | `npm run preview` | Serve the production build locally |
 | `npm run art` | Rebuild the sprite atlas from `art/*.art` (the dev server does this on save) |
 | `npm run art:preview` | Also write enlarged contact sheets to `art-preview/` |
-| `npm run audio` | Convert voice lines to MP3, and cut the game's music out of the source track (needs ffmpeg). Listen at `/music.html` |
-| `npm run audio:placeholders` | Make placeholder voice lines with macOS's Vietnamese voice |
+| `npm run audio` | Cut the game's music out of the source track and convert it to MP3 (needs ffmpeg). Listen at `/music.html` |
 
 Dev pages: `/` is the game, `/art.html` plays every animation for art review.
 
@@ -31,7 +30,6 @@ Dev pages: `/` is the game, `/art.html` plays every animation for art review.
 | `src/rounds/` | The 10 rounds as JSON (`round-01.json` … `round-10.json`; `test-round.json` is for the tests). Save one while `npm run dev` runs and the game restarts the current round with it |
 | `src/sim/tuning.ts` | Every tuning number, with its default |
 | `art/` | Pixel art as text grids, one character per pixel (`palette.art` holds the colours) |
-| `audio-src/voice/` | Your voice recordings go here. See [`docs/voice-lines.md`](docs/voice-lines.md) |
 | `Music audio/` | The track all the music is cut from (stays on this Mac). See [`docs/music-slots.md`](docs/music-slots.md) |
 | `public/assets/` | What the game loads (generated sprites, converted MP3s) |
 | `scripts/` | The art and audio pipelines |
@@ -54,16 +52,19 @@ What each threat wants:
 - **The auntie's Drop** (start of the day, and every day restart): her shadow appears on you. Run.
 - **A motorbike backing out of a gate, a food cart in the lane:** ease off or brake and let it clear.
 - **Falling flower pots** (round 5 on): the shadow on the road grows first. Don't be under it.
-- **The husband's Lunge** (night): he crouches with a red "!" and grunts, then charges at where you'll be if you keep your speed. Jump as he leaps and he slides under you, or brake just before and he flies past. Then hop over him while he's dazed. If he slides into a stool or pot, he stays down longer.
+- **The husband's Lunge** (night): he crouches and says "Hự!", then charges at where you'll be if you keep your speed. Jump as he leaps and he slides under you, or brake just before and he flies past. Then hop over him while he's dazed. If he slides into a stool or pot, he stays down longer.
 - **Cậu Vàng** (round 10): after "VÀNG ƠI!" a bush rustles. Duck: he leaps high.
+
+Nobody speaks out loud: the characters' lines show in speech bubbles over their heads. The wording is in `src/view/speech-lines.ts`.
 
 The husband, Cậu Vàng, the bushes, the new obstacles, the dishes and the ending are drawn in code as placeholders (`src/view/placeholders.ts`, `world.ts`, `ending.ts`) until their pixel art (Phase 3).
 
 With `?debug` in the address, the panel has:
 
-- **Test:** restart, **skip to** any round or the ending (or put `?round=7` in the address), skip a cutscene, the Gap regrowth variant (**A**: lost Gap never comes back; **B**: it slowly grows back while you run clean), god mode, hitboxes, the autopilot, slow motion, and the red Gap bar (one notch per hit you can still afford; switch it off to feel the chase the way a player will: the real game has no meter).
+- **Test:** restart, **skip to** any round or the ending (or put `?round=7` in the address), skip a cutscene, the Gap regrowth variant (**B**, the game's: lost Gap slowly grows back while you run clean; **A**: it never comes back), god mode, hitboxes, the autopilot, slow motion, and the red Gap bar (one notch per hit you can still afford; switch it off to feel the chase the way a player will: the real game has no meter).
 - A slider for every number, grouped (chicken, stumble, Gap and pursuer, the Drop, the husband's walk-in, the lunge, Cậu Vàng, camera). Your changes are saved in that browser and survive reloads. **reset all to defaults** clears them.
 - **Touch (phone):** the tap wait and swipe for jump and duck, and the layout: how wide the steering side is, the size and place of ◀ ▶, and where ◀ ends and ▶ begins. Tune it with your thumbs on the phone; it's saved there too.
+- **Sound:** play any effect, and show any speech bubble over its speaker.
 - **send tuning to terminal** prints everything you changed (tuning and touch) in the `npm run dev` terminal, so the numbers can go into the code.
 - The Gap in seconds and in "hits" (1 hit = the Gap one stumble costs), shown top left in the game too.
 
