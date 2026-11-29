@@ -2,11 +2,13 @@
 // title card, the red edge glow (one more hit and you're caught), the off-screen marker and
 // (debug only) the red Gap bar and hitboxes. The real game has no Gap meter, by design.
 //
+// The cards are the "Game over" style (approved 2026-11-29, review page: npm run art:cards): bare
+// pixel-font text over the frozen scene, no box, like the offline dino's GAME OVER. Grey UI.
 // It's on the front layer, which isn't inverted at night, so it picks its own night colours
 // (the inverted greys) to match the world under it.
 
 import Phaser from 'phaser';
-import { COLORS, FONT, GAME_HEIGHT, GAME_WIDTH, GROUND_Y, TEXT_TEST_STRING } from '../config.ts';
+import { COLORS, GAME_HEIGHT, GAME_WIDTH, GROUND_Y } from '../config.ts';
 import { chickenBox } from '../sim/chicken.ts';
 import { gapInHits, gapSeconds } from '../sim/gap.ts';
 import { isSolid } from '../sim/obstacles.ts';
@@ -15,12 +17,39 @@ import { dogBox } from '../sim/dog.ts';
 import { runGap, type RunState } from '../sim/run.ts';
 import type { Tuning } from '../sim/tuning.ts';
 import { AUNTIE_REACH } from './camera.ts';
-import { PC, drawDish, type Dish } from './placeholders.ts';
+import { PC, type Dish } from './placeholders.ts';
 import type { Stage } from './stage.ts';
+import { capHeight, glyphOf, lineWidth, pixelText, place, setColour } from './text.ts';
+import { DISH_TITLES, UI_TEXT } from './ui-text.ts';
 
-/** The death card's centre: high enough to leave the catch (and the round's sign) in view. */
-const CARD_Y = 80;
-const CARD = { w: 300, h: 124 };
+/**
+ * The death card, top to bottom (screen px): the numbers in the top right corner, the dish's name
+ * at 2× (two lines if it's long), the dish, the restart arrow, the hint. It all sits in the top
+ * half, leaving the catch in view.
+ */
+const CARD = {
+  statsTop: 8,
+  titleTop: 34,
+  titleMax: 320,
+  /** From a title line's baseline to the next one's capitals: 3 px and the marks' 6 px of room, at 2×. */
+  lineGap: 18,
+  dishGap: 9,
+  dish: { h: 40 },
+  iconGap: 5,
+  hintGap: 6,
+};
+/** The round banner, right-aligned in the top right: "ROUND n" at 2×, the address under it. */
+const BANNER = { right: GAME_WIDTH - 8, top: 24, subGap: 6 };
+/** It blinks three times (like the dino's score at every 100), holds, then fades in steps: [s, alpha]. */
+const BANNER_STEPS: ReadonlyArray<readonly [number, number]> = [
+  [0.12, 1], [0.12, 0], [0.12, 1], [0.12, 0], [0.12, 1], [0.12, 0], [1.6, 1], [0.06, 0.66], [0.06, 0.33],
+];
+/**
+ * The boss card: no box, no portrait (he's right there, walking in). His name is typed out a letter
+ * at a time at 3×, then his title appears under it. Deadpan. Times in s from the card's start.
+ */
+const BOSS = { name: UI_TEXT.bossName, title: UI_TEXT.bossTitle, top: 68, titleGap: 12, delay: 0.15, letter: 0.09, seconds: 2.45 };
+const BOSS_LETTERS = [...BOSS.name].filter((c) => c !== ' ').length;
 
 /**
  * The debug Gap bar (top left), red. It's as long as the leash (the most Gap there can be) and
@@ -40,18 +69,33 @@ const DAY: Palette = COLORS;
 /** The night colours: the day greys, inverted (as the world camera inverts the street). */
 const NIGHT: Palette = { paper: 0xffffff - COLORS.paper, ink: 0xffffff - COLORS.ink, mid: 0xffffff - COLORS.mid, light: 0xffffff - COLORS.light };
 export const palette = (night: boolean): Palette => (night ? NIGHT : DAY);
-const css = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 
-export const DISH_TITLES: Record<Dish, string> = {
-  luoc: 'GÀ LUỘC',
-  nuong: 'GÀ NƯỚNG',
-  vang: 'ĐỒ CHƠI CỦA CẬU VÀNG',
-};
 
-const text = (scene: Phaser.Scene, size: number) =>
-  scene.add
-    .text(0, 0, '', { fontFamily: FONT, fontSize: `${size}px`, color: css(COLORS.ink), align: 'center', lineSpacing: 1, testString: TEXT_TEST_STRING })
-    .setScrollFactor(0);
+/** The banner's alpha `since` s after it was shown. */
+function bannerAlpha(since: number): number {
+  if (since < 0) return 0;
+  let t = since;
+  for (const [seconds, alpha] of BANNER_STEPS) {
+    if (t < seconds) return alpha;
+    t -= seconds;
+  }
+  return 0;
+}
+
+/** A title on one line if it fits `max` px, else on two, split at the space that balances them best. */
+function fitLines(t: Phaser.GameObjects.BitmapText, s: string, max: number): string[] {
+  const w = (line: string) => lineWidth(t.setText(line));
+  if (w(s) <= max) return [s];
+  const words = s.split(' ');
+  let best = [s];
+  let bestW = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const lines = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+    const lw = Math.max(...lines.map(w));
+    if (lw < bestW) [best, bestW] = [lines, lw];
+  }
+  return best;
+}
 
 function bakeEdgeGlow(scene: Phaser.Scene) {
   if (scene.textures.exists(EDGE_TEXTURE)) return;
@@ -78,16 +122,22 @@ export class Hud {
   private readonly marker: Phaser.GameObjects.Image;
   private readonly markerG: Phaser.GameObjects.Graphics;
   private readonly card: Phaser.GameObjects.Container;
-  private readonly cardBg: Phaser.GameObjects.Rectangle;
-  private readonly cardDish: Phaser.GameObjects.Graphics;
-  private readonly cardTitle: Phaser.GameObjects.Text;
-  private readonly cardBody: Phaser.GameObjects.Text;
-  private readonly bannerTitle: Phaser.GameObjects.Text;
-  private readonly bannerSub: Phaser.GameObjects.Text;
+  /** "ROUND", n, " DEATHS", 00012: grey labels, ink numbers (the dino's "HI 00123 00045"). */
+  private readonly cardStats: Phaser.GameObjects.BitmapText[];
+  private readonly cardTitle: Phaser.GameObjects.BitmapText[];
+  private readonly cardDish: Phaser.GameObjects.Sprite;
+  /** Cậu Vàng, sitting proud beside what's left of you (his card only). */
+  private readonly cardDog: Phaser.GameObjects.Sprite;
+  private readonly cardIcon: Phaser.GameObjects.Image;
+  private readonly cardHint: Phaser.GameObjects.BitmapText;
+  private readonly bannerTitle: Phaser.GameObjects.BitmapText;
+  private readonly bannerSub: Phaser.GameObjects.BitmapText;
   private readonly boss: Phaser.GameObjects.Container;
-  private readonly hint: Phaser.GameObjects.Text;
+  private readonly bossName: Phaser.GameObjects.BitmapText;
+  private readonly bossTitle: Phaser.GameObjects.BitmapText;
+  private readonly hint: Phaser.GameObjects.BitmapText;
   private readonly edge: Phaser.GameObjects.Image;
-  private readonly debugText: Phaser.GameObjects.Text;
+  private readonly debugText: Phaser.GameObjects.BitmapText;
   private readonly debugHud: Phaser.GameObjects.Graphics;
   private readonly debugWorld: Phaser.GameObjects.Graphics;
   private bannerAt = -Infinity;
@@ -104,31 +154,34 @@ export class Hud {
 
     this.edge = scene.add.image(0, 0, EDGE_TEXTURE).setOrigin(0, 0).setScrollFactor(0).setDepth(15).setVisible(false);
 
-    this.cardBg = scene.add.rectangle(0, 0, CARD.w, CARD.h, COLORS.paper).setStrokeStyle(2, COLORS.ink);
-    this.cardDish = scene.add.graphics();
-    this.cardTitle = text(scene, 32).setOrigin(0.5, 0.5).setPosition(0, 0);
-    this.cardBody = text(scene, 16).setOrigin(0.5, 0).setPosition(0, 18);
+    const ink = COLORS.ink;
+    this.cardStats = [0, 1, 2, 3].map(() => pixelText(scene, '', ink));
+    this.cardTitle = [0, 1].map(() => pixelText(scene, '', ink, 2, 1));
+    // Sprites are placed by their pivot (Phaser resets the origin to it on every frame change):
+    // the dish and the dog at their bottom centre, the restart arrow at its top centre.
+    this.cardDish = scene.add.sprite(0, 0, 'sprites', 'card-dish/luoc1');
+    this.cardDog = scene.add.sprite(0, 0, 'sprites', 'cauvang/sit1');
+    this.cardIcon = scene.add.image(0, 0, 'sprites', 'card-icons/restart');
+    this.cardHint = pixelText(scene, '', ink);
     this.card = scene.add
-      .container(GAME_WIDTH / 2, CARD_Y, [this.cardBg, this.cardDish, this.cardTitle, this.cardBody])
+      .container(0, 0, [...this.cardStats, ...this.cardTitle, this.cardDish, this.cardDog, this.cardIcon, this.cardHint])
       .setScrollFactor(0, 0, true)
       .setDepth(20)
       .setVisible(false);
 
-    this.bannerTitle = text(scene, 32).setOrigin(0.5, 0.5).setPosition(GAME_WIDTH / 2, 26).setDepth(12).setAlpha(0);
-    this.bannerSub = text(scene, 16).setOrigin(0.5, 0.5).setPosition(GAME_WIDTH / 2, 48).setDepth(12).setAlpha(0);
+    // Top right, leaving the top left to the auntie's speech bubble as she drops from the sky.
+    this.bannerTitle = pixelText(scene, '', ink, 2).setScrollFactor(0).setDepth(12).setAlpha(0);
+    this.bannerSub = pixelText(scene, '', ink).setScrollFactor(0).setDepth(12).setAlpha(0);
 
-    // The boss title card: a dark band across the screen.
-    const band = scene.add.rectangle(0, 0, GAME_WIDTH + 40, 64, 0x111111);
-    const stripe = scene.add.rectangle(0, 26, GAME_WIDTH + 40, 2, RED);
-    const name = text(scene, 48).setOrigin(0.5, 0.5).setPosition(0, -8).setColor('#f7f7f7').setText('CHÚ BẢY');
-    const title = text(scene, 16).setOrigin(0.5, 0.5).setPosition(0, 18).setColor('#f2c246').setText('· VUA NHẬU ·');
-    this.boss = scene.add.container(GAME_WIDTH / 2, 92, [band, stripe, name, title]).setScrollFactor(0, 0, true).setDepth(25).setVisible(false);
+    this.bossName = pixelText(scene, '', ink, 3, 1);
+    this.bossTitle = pixelText(scene, BOSS.title, ink, 1, 2);
+    this.boss = scene.add.container(0, 0, [this.bossName, this.bossTitle]).setScrollFactor(0, 0, true).setDepth(25).setVisible(false);
 
-    this.hint = text(scene, 16).setOrigin(1, 1).setPosition(GAME_WIDTH - 6, GAME_HEIGHT - 4).setDepth(30).setVisible(false);
+    this.hint = pixelText(scene, '', ink).setScrollFactor(0).setDepth(30).setVisible(false);
 
     this.debugHud = scene.add.graphics().setScrollFactor(0).setDepth(11);
     this.debugWorld = scene.add.graphics().setDepth(9);
-    this.debugText = text(scene, 16).setOrigin(0, 0.5).setAlign('left').setDepth(11);
+    this.debugText = pixelText(scene, '', ink).setScrollFactor(0).setDepth(11);
 
     stage.front.add([
       this.marker,
@@ -147,29 +200,65 @@ export class Hud {
 
   showCard(dish: Dish, opts: { round: number; deaths: number; touch: boolean; night: boolean; time: number }) {
     const pal = palette(opts.night);
-    const again = opts.touch ? 'TAP TO GO AGAIN' : 'PRESS ANY KEY TO GO AGAIN';
-    this.cardBg.setFillStyle(pal.paper).setStrokeStyle(2, pal.ink);
-    this.cardTitle.setText(DISH_TITLES[dish]).setColor(css(pal.ink)).setFontSize(dish === 'vang' ? 24 : 32);
-    this.cardBody.setText(`Round ${opts.round} · Deaths: ${opts.deaths}\n${again}`).setColor(css(pal.ink));
-    this.drawCardDish(dish, opts.time);
+    const cx = GAME_WIDTH / 2;
+
+    // The numbers, right-aligned in the top right corner.
+    const runs: Array<[string, number]> = [
+      [UI_TEXT.round, pal.mid],
+      [String(opts.round), pal.ink],
+      [UI_TEXT.deaths, pal.mid],
+      [String(opts.deaths).padStart(5, '0'), pal.ink],
+    ];
+    const space = glyphOf(this.cardStats[0]!, ' ')?.xAdvance ?? 3;
+    const widths = runs.map(([s], i) => lineWidth(setColour(this.cardStats[i]!.setText(s), runs[i]![1])) + space);
+    let x = GAME_WIDTH - 8 - widths.reduce((a, b) => a + b, 0) + space;
+    this.cardStats.forEach((t, i) => {
+      place(t, x, CARD.statsTop);
+      x += widths[i]!;
+    });
+
+    // The dish's name.
+    const cap2 = capHeight(this.card.scene) * 2;
+    const lines = fitLines(this.cardTitle[0]!, DISH_TITLES[dish], CARD.titleMax);
+    let y = CARD.titleTop;
+    this.cardTitle.forEach((t, i) => {
+      const line = lines[i];
+      t.setVisible(line !== undefined);
+      if (line === undefined) return;
+      if (i) y += CARD.lineGap;
+      place(setColour(t.setText(line), pal.ink), cx, y, 'center');
+      y += cap2;
+    });
+
+    // The dish (Cậu Vàng's card: the feathers, and him beside them).
+    y += CARD.dishGap;
+    this.cardDish.setPosition(cx, y + CARD.dish.h).play(`card-dish/${dish}`);
+    // He sits on the plate's line, right of the feathers, facing them.
+    this.cardDog.setVisible(dish === 'vang').setPosition(cx + 14, y + CARD.dish.h - 1);
+    if (dish === 'vang') this.cardDog.play('cauvang/sit');
+    y += CARD.dish.h + CARD.iconGap;
+
+    // Restart, and how.
+    this.cardIcon.setFrame(opts.night ? 'card-icons/restart-night' : 'card-icons/restart');
+    this.cardIcon.setPosition(cx, y);
+    y += this.cardIcon.height + CARD.hintGap;
+    place(setColour(this.cardHint.setText(opts.touch ? UI_TEXT.againTouch : UI_TEXT.again), pal.mid), cx, y, 'center');
+
     this.card.setVisible(true);
     this.cardShown = dish;
   }
 
-  private drawCardDish(dish: Dish, time: number) {
-    this.cardDish.clear();
-    drawDish(this.cardDish, 0, -18, dish, time);
-  }
-
   hideCard() {
     this.card.setVisible(false);
+    this.cardDish.stop();
+    this.cardDog.stop();
     this.cardShown = null;
   }
 
-  /** The round's banner at the top (on entering it, or restarting from its sign). */
+  /** The round's banner in the top right (on entering it, or restarting from its sign). */
   banner(round: number, address: string, time: number) {
-    this.bannerTitle.setText(`ROUND ${round}`);
-    this.bannerSub.setText(address);
+    place(this.bannerTitle.setText(`${UI_TEXT.round} ${round}`), BANNER.right, BANNER.top, 'right');
+    place(this.bannerSub.setText(address), BANNER.right, BANNER.top + capHeight(this.bannerSub.scene) * 2 + BANNER.subGap, 'right');
     this.bannerAt = time;
   }
 
@@ -177,15 +266,34 @@ export class Hud {
     this.bannerAt = -Infinity;
   }
 
-  /** The boss title card: k = 0 off, 1 fully in (it slides in from the right). */
-  bossCard(k: number) {
-    this.boss.setVisible(k > 0);
-    this.boss.x = Math.round(GAME_WIDTH / 2 + (1 - Phaser.Math.Easing.Cubic.Out(k)) * (GAME_WIDTH + 40));
+  /**
+   * The boss title card, `t` s after it starts (0 or less, or past its end: hidden). His name is
+   * typed out a letter at a time, then his title appears. It times itself, and cuts off at the end.
+   */
+  bossCard(t: number) {
+    const on = t > 0 && t < BOSS.seconds;
+    this.boss.setVisible(on);
+    if (!on) return;
+    const shown = Phaser.Math.Clamp(Math.floor((t - BOSS.delay) / BOSS.letter) + 1, 0, BOSS_LETTERS);
+    let n = 0;
+    let name = '';
+    for (const ch of BOSS.name) {
+      if (ch !== ' ' && n++ >= shown) break;
+      name += ch;
+    }
+    // Typed from where the whole name starts, so it doesn't shift as it grows.
+    const full = lineWidth(this.bossName.setText(BOSS.name));
+    place(this.bossName.setText(name.trimEnd()), Math.round(GAME_WIDTH / 2 - full / 2), BOSS.top);
+    this.bossTitle.setVisible(t >= BOSS.delay + BOSS_LETTERS * BOSS.letter);
+    place(this.bossTitle, GAME_WIDTH / 2, BOSS.top + capHeight(this.bossName.scene) * 3 + BOSS.titleGap, 'center');
   }
 
-  /** "PRESS ANY KEY TO SKIP" in the corner during a cutscene you've seen before. */
+  /** "PRESS ANY KEY TO SKIP" in the bottom right corner during a cutscene you've seen before. */
   skipHint(on: boolean, touch: boolean, night: boolean) {
-    this.hint.setVisible(on).setText(touch ? 'TAP TO SKIP' : 'PRESS ANY KEY TO SKIP').setColor(css(palette(night).mid));
+    this.hint.setVisible(on);
+    if (!on) return;
+    setColour(this.hint.setText(touch ? UI_TEXT.skipTouch : UI_TEXT.skip), palette(night).mid);
+    place(this.hint, GAME_WIDTH - 8, GAME_HEIGHT - 8 - capHeight(this.hint.scene), 'right');
   }
 
   update(
@@ -198,12 +306,12 @@ export class Hud {
     const pal = palette(opts.night);
     const p = run.pursuer;
 
-    // The banner fades out after a moment.
-    const since = opts.time - this.bannerAt;
-    const bannerAlpha = since < 0 ? 0 : since < 1.6 ? 1 : Math.max(0, 1 - (since - 1.6) / 0.4);
-    this.bannerTitle.setAlpha(bannerAlpha).setColor(css(pal.ink));
-    this.bannerSub.setAlpha(bannerAlpha).setColor(css(pal.ink));
-    if (this.cardShown) this.drawCardDish(this.cardShown, opts.time);
+    // The banner blinks, holds, then fades out. The boss card is ink too.
+    const a = bannerAlpha(opts.time - this.bannerAt);
+    setColour(this.bannerTitle, pal.ink).setAlpha(a);
+    setColour(this.bannerSub, pal.ink).setAlpha(a);
+    setColour(this.bossName, pal.ink);
+    setColour(this.bossTitle, pal.ink);
 
     // Red at the edges when one more hit means capture (while being chased).
     const gap = runGap(run, t);
@@ -238,10 +346,8 @@ export class Hud {
       hud.fillStyle(pal.paper);
       for (let i = 1; i < t.leashHits; i++) hud.fillRect(BAR.x + i * BAR.perHit, BAR.y, 1, BAR.h);
       // Right of the bar, clear of where she falls in at the left edge.
-      this.debugText
-        .setText(`${t.regrowth} · R${run.first + run.at + 1} · hits ${run.stats.hits}`)
-        .setColor(css(pal.ink))
-        .setPosition(Math.round(BAR.x + full + 6), BAR.y + BAR.h / 2);
+      setColour(this.debugText.setText(`${t.regrowth} · R${run.first + run.at + 1} · hits ${run.stats.hits}`), pal.ink);
+      place(this.debugText, BAR.x + full + 6, BAR.y + BAR.h / 2 - Math.floor(capHeight(this.debugText.scene) / 2));
     }
     if (opts.hitboxes) {
       const sy = (y: number) => GROUND_Y - y;

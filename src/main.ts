@@ -19,9 +19,6 @@ session.touch = isTouchDevice();
 document.body.classList.toggle('touch', session.touch);
 document.body.classList.toggle('ios', isIOS);
 
-// Phaser draws text with the font, so wait for it (it's tiny and bundled).
-await document.fonts.load('16px "VT323"').catch(() => {});
-
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',

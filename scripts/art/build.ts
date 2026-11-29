@@ -1,4 +1,4 @@
-// Builds art/*.art into one texture atlas for the game:
+// Builds art/*.art into one texture atlas for the game (and art/*.font into bitmap fonts, see build-fonts.ts):
 //   public/assets/sprites/sprites.png   all frames, packed
 //   public/assets/sprites/sprites.json  Phaser "JSON Hash" atlas (frame names "<sheet>/<frame>")
 //   public/assets/sprites/anims.json    Phaser animation JSON (keys "<sheet>/<anim>")
@@ -12,6 +12,7 @@ import { PNG } from 'pngjs';
 import { frameToRGBA, parsePalette, parseSheet, type SheetDef } from './parse.ts';
 import { packShelves } from './pack.ts';
 import { writePreviews } from './preview.ts';
+import { buildFonts } from './build-fonts.ts';
 
 export const ART_DIR = 'art';
 export const OUT_DIR = path.join('public', 'assets', 'sprites');
@@ -115,6 +116,9 @@ export async function buildArt(opts: BuildOptions = {}): Promise<BuildResult> {
   await writeIfChanged(path.join(outDir, `${ATLAS_KEY}.png`), PNG.sync.write(png, { colorType: 6 }), changed);
   await writeIfChanged(path.join(outDir, `${ATLAS_KEY}.json`), JSON.stringify(atlas, null, 1) + '\n', changed);
   await writeIfChanged(path.join(outDir, 'anims.json'), JSON.stringify(anims, null, 1) + '\n', changed);
+
+  // The pixel font (art/*.font) is built alongside the sprites.
+  changed.push(...(await buildFonts({ root, log })));
 
   if (opts.preview) {
     const written = await writePreviews(sheets, path.join(root, PREVIEW_DIR));

@@ -1,0 +1,22 @@
+// Every fixed line of text the HUD shows, in one place, so the font test (tests/unit/font.test.ts)
+// can check that the pixel font has every letter. Speech lines are in speech-lines.ts, and the
+// round addresses in src/rounds/*.json.
+
+import type { Dish } from './placeholders.ts';
+
+export const DISH_TITLES: Record<Dish, string> = {
+  luoc: 'GÀ LUỘC',
+  nuong: 'GÀ NƯỚNG',
+  vang: 'ĐỒ CHƠI CỦA CẬU VÀNG',
+};
+
+export const UI_TEXT = {
+  round: 'ROUND',
+  deaths: ' DEATHS',
+  again: 'PRESS ANY KEY TO GO AGAIN',
+  againTouch: 'TAP TO GO AGAIN',
+  skip: 'PRESS ANY KEY TO SKIP',
+  skipTouch: 'TAP TO SKIP',
+  bossName: 'CHÚ BẢY',
+  bossTitle: 'VUA NHẬU',
+} as const;

@@ -280,9 +280,11 @@ You asked for a plan for every phase after Phase 2. They follow the Phase 2 plan
 6. **The pixel font**
    - Letters, digits and punctuation, plus the Vietnamese marks drawn once. A builder composes all 134 accented letters from them (the Phase 0 plan), stacked marks like Ấ and Ậ included.
    - For the game: it replaces VT323 inside the game: the street signs, the round banner, the boss card and the death cards. In the Phase 2 screenshots VT323 has soft grey edges next to the crisp sprites, and its hook above (Ả, Ủ) is small. The offline page keeps the system font, like the real page.
+   - **Installed 2026-11-29:** font B "Bảng hiệu" (bold and condensed, two-pixel stems, capitals 9 px, with lowercase so the speech bubbles keep their case), picked from three drafts. `art/font.font` is built into `public/assets/fonts/` by the art build. All text in the canvas uses it, the speech bubbles too (shouts at 2×). The HTML shell keeps VT323.
 7. **The cards**
    - The three dishes: gà luộc on an offering plate with a rose in its beak, gà nướng next to his beer, and a proud Cậu Vàng with a pile of feathers. The death-card frame, the "CHÚ BẢY · Vua Nhậu" boss card with his portrait, the round banner, and pixel ◀ ▶ buttons for phones.
    - For the game: the dishes come back on the Thực đơn page in Phase 5, so they're drawn once, here.
+   - **Installed 2026-11-29, the "Game over" style:** no frame, bare text over the frozen scene like the dino's GAME OVER. Round and deaths top right, the dish's name at 2×, the dish, a drawn restart arrow, the hint. The boss card has no portrait: his name types out a letter at a time, then "VUA NHẬU". The round banner sits top right, blinks three times, holds, then fades. Still to do: the dishes are a first pass (their own three-draft review is next; Cậu Vàng's card uses his `sit` animation), and the pixel ◀ ▶ buttons.
 
 ### Built alongside the art (me)
 

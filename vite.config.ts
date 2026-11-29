@@ -2,7 +2,7 @@ import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { ART_DIR, buildArt } from './scripts/art/build.ts';
 
-/** Rebuilds the sprite atlas from art/*.art at startup and whenever an .art file is saved. */
+/** Rebuilds the sprite atlas (art/*.art) and the font (art/*.font) at startup and whenever one is saved. */
 function artPipeline(): Plugin {
   let building: Promise<unknown> = Promise.resolve();
   return {
@@ -13,7 +13,7 @@ function artPipeline(): Plugin {
     configureServer(server) {
       const artDir = path.resolve(ART_DIR);
       const onChange = (file: string) => {
-        if (!file.startsWith(artDir + path.sep) || !file.endsWith('.art')) return;
+        if (!file.startsWith(artDir + path.sep) || !/\.(art|font)$/.test(file)) return;
         building = building.then(async () => {
           try {
             const res = await buildArt({ log: (m) => server.config.logger.info(m, { timestamp: true }) });

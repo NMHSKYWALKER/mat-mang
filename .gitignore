@@ -18,6 +18,7 @@ audio-src/**
 
 # generated from art/ by the dev server and the build (npm run art)
 public/assets/sprites/
+public/assets/fonts/
 
 # Reference photos stay on this Mac (probably not ours to publish)
 /Reference images/

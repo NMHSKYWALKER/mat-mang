@@ -15,6 +15,3 @@ export const ASSET_BASE = 'assets/';
 /** Screen y of the ground line. World y (height above the ground, up = +) maps to GROUND_Y − y. */
 export const GROUND_Y = 206;
 
-export const FONT = 'VT323, monospace';
-/** Phaser measures text height with this string, so stacked Vietnamese marks ("Ấ") aren't clipped. */
-export const TEXT_TEST_STRING = '|MÉqgyẤỰỹ';

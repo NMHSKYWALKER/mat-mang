@@ -7,11 +7,12 @@
 // the finish glow: light stays light, so it's on the front layer.
 
 import Phaser from 'phaser';
-import { COLORS, FONT, GAME_HEIGHT, GAME_WIDTH, GROUND_Y, TEXT_TEST_STRING } from '../config.ts';
+import { COLORS, GAME_HEIGHT, GAME_WIDTH, GROUND_Y } from '../config.ts';
 import type { Obstacle } from '../sim/obstacles.ts';
 import { roundEnd, type RunState } from '../sim/run.ts';
 import { drawBush } from './placeholders.ts';
 import type { Stage } from './stage.ts';
+import { lineWidth, pixelText, place } from './text.ts';
 
 const GROUND_TILE = 'ground-tile';
 const SKYLINE_TILE = 'skyline-tile';
@@ -84,7 +85,7 @@ export class WorldView {
   /** The glow on the horizon in round 10, then over the finish line (front layer). */
   readonly glow: Phaser.GameObjects.Image;
   private readonly beam: Phaser.GameObjects.Rectangle;
-  private signs: Array<{ x: number; text: Phaser.GameObjects.Text }> = [];
+  private signs: Array<{ x: number; text: Phaser.GameObjects.BitmapText }> = [];
   private signsFor: RunState | null = null;
   /** Extra glow during the ending (0–1): it swells until the screen is white. */
   swell = 0;
@@ -110,10 +111,8 @@ export class WorldView {
     this.signsFor = run;
     for (const s of this.signs) s.text.destroy();
     this.signs = run.starts.map((x, i) => {
-      const text = this.scene.add
-        .text(x, sy(SIGN_Y) - 8, run.rounds[i]!.address, { fontFamily: FONT, fontSize: '16px', color: '#f7f7f7', testString: TEXT_TEST_STRING })
-        .setOrigin(0.5, 0.5)
-        .setDepth(3);
+      // On the plate (16 px tall): 3 px above the capitals, 4 below.
+      const text = place(pixelText(this.scene, run.rounds[i]!.address, 0xf7f7f7), x, sy(SIGN_Y) - 13, 'center').setDepth(3);
       this.stage.world.add(text);
       return { x, text };
     });
@@ -129,13 +128,14 @@ export class WorldView {
 
     // Street signs (the round's checkpoint) with the address on a plate.
     for (const s of this.signs) {
-      const w = Math.ceil(s.text.width) + 10;
-      const on = s.x + w / 2 > scrollX - 10 && s.x - w / 2 < scrollX + GAME_WIDTH + 10;
+      const w = lineWidth(s.text) + 10;
+      const plate = s.text.x - 5; // whole pixels, around the text
+      const on = plate + w > scrollX - 10 && plate < scrollX + GAME_WIDTH + 10;
       s.text.setVisible(on);
       if (!on) continue;
       g.fillStyle(COLORS.ink).fillRect(s.x - 1, sy(SIGN_Y), 2, SIGN_Y);
-      g.fillRect(s.x - w / 2 - 1, sy(SIGN_Y) - 17, w + 2, 18);
-      g.fillStyle(COLORS.mid).fillRect(s.x - w / 2, sy(SIGN_Y) - 16, w, 16);
+      g.fillRect(plate - 1, sy(SIGN_Y) - 17, w + 2, 18);
+      g.fillStyle(COLORS.mid).fillRect(plate, sy(SIGN_Y) - 16, w, 16);
     }
 
     // Bushes (decoys) and the one Cậu Vàng hides in: it rustles once he's been called.

@@ -111,9 +111,6 @@ const SL = {
   get boss() {
     return this.arrive + 1.3;
   },
-  bossIn: 0.35,
-  bossHold: 1.8,
-  bossOut: 0.3,
   get getup() {
     return this.boss + 2.0;
   },
@@ -227,10 +224,8 @@ export class SlipperCutscene extends Cutscene {
     }
     this.cue(SL.arrive + 0.1, 'burp', () => this.cast.voice('husband-burp'));
 
-    // The boss card.
-    const b = time - SL.boss;
-    const bossK = b < 0 ? 0 : b < SL.bossIn ? b / SL.bossIn : b < SL.bossIn + SL.bossHold ? 1 : 1 - (b - SL.bossIn - SL.bossHold) / SL.bossOut;
-    hud.bossCard(clamp01(bossK));
+    // The boss card (it times itself: his name typed out, then his title).
+    hud.bossCard(time - SL.boss);
 
     // The camera: on the chicken, keeping her (then him) in the picture.
     const keep = time < SL.storm ? this.ax : time >= SL.walk ? this.mark : null;
