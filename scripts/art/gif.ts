@@ -53,17 +53,23 @@ export function encodeGif(width: number, height: number, frames: GifFrame[]): Bu
   bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
 
   frames.forEach((f, n) => {
+    // Each frame after the first only stores the box of pixels that changed (the earlier frame is
+    // left in place under it), which keeps full-screen scene GIFs small.
+    const cur = indexed[n] as Uint8Array;
+    const box = n === 0 ? { x: 0, y: 0, w: width, h: height } : changedBox(indexed[n - 1] as Uint8Array, cur, width, height);
     bytes.push(0x21, 0xf9, 0x04, 0x04); // graphic control: disposal "leave in place", no transparency
     u16(Math.max(2, Math.round(f.delayCs)));
     bytes.push(0x00, 0x00);
     bytes.push(0x2c);
-    u16(0);
-    u16(0);
-    u16(width);
-    u16(height);
+    u16(box.x);
+    u16(box.y);
+    u16(box.w);
+    u16(box.h);
     bytes.push(0x00);
     bytes.push(minCodeSize);
-    const data = lzw(indexed[n] as Uint8Array, minCodeSize);
+    const sub = box.w === width && box.h === height ? cur : new Uint8Array(box.w * box.h);
+    if (sub !== cur) for (let y = 0; y < box.h; y++) sub.set(cur.subarray((box.y + y) * width + box.x, (box.y + y) * width + box.x + box.w), y * box.w);
+    const data = lzw(sub, minCodeSize);
     for (let p = 0; p < data.length; p += 255) {
       const chunk = data.subarray(p, p + 255);
       bytes.push(chunk.length, ...chunk);
@@ -72,6 +78,26 @@ export function encodeGif(width: number, height: number, frames: GifFrame[]): Bu
   });
   bytes.push(0x3b);
   return Buffer.from(bytes);
+}
+
+/** The smallest box holding every pixel that differs between two frames (1×1 if none do). */
+function changedBox(prev: Uint8Array, cur: Uint8Array, width: number, height: number) {
+  let x0 = width;
+  let y0 = height;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      if (prev[i] === cur[i]) continue;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+  if (x1 < 0) return { x: 0, y: 0, w: 1, h: 1 };
+  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
 
 function lzw(pixels: Uint8Array, minCodeSize: number): Uint8Array {
