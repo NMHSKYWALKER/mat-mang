@@ -1,6 +1,5 @@
 // The characters: the chicken (art/chicken.art), the auntie (art/auntie.art) and her shadow during
-// the Drop, the husband (a placeholder drawn in code, placeholders.ts), Cậu Vàng (art/cauvang.art),
-// and the thrown flip-flop. All on the front layer: they keep their colours at night.
+// the Drop, the husband (art/husband.art), Cậu Vàng (art/cauvang.art) and the thrown flip-flop. All on the front layer: they keep their colours at night.
 //
 // update() poses them from the simulation (positions come in interpolated between sim steps).
 // The cutscenes (src/scenes/cutscenes.ts) pose them directly with the show*() methods instead.
@@ -11,7 +10,8 @@ import { pursuerBaseSpeed } from '../sim/gap.ts';
 import { shadowRadius } from '../sim/pursuer.ts';
 import type { RunState } from '../sim/run.ts';
 import type { Tuning } from '../sim/tuning.ts';
-import { HUSBAND_FIST, drawHusband, type DogPose, type HusbandPose } from './placeholders.ts';
+import { HUSBAND_ANIMS, HUSBAND_HANG, holdsChicken, type HusbandShow } from './husband.ts';
+import type { DogPose } from './placeholders.ts';
 import type { Stage } from './stage.ts';
 
 /** Her sprite's height: the Drop shows her once she's this close to the top of the screen. */
@@ -24,8 +24,6 @@ const FALL_SPEED = 520;
  * 18,31), drawn a pixel above her fist's centre so the fist covers them.
  */
 export const HANG = { x: 35 - 18 - 16 + 18, y: 25 - 64 - 1 + 31 };
-/** The same for the husband's raised fist (placeholders.ts). */
-const HUSBAND_HANG = { x: HUSBAND_FIST.x - 16 + 18, y: HUSBAND_FIST.y + 31 };
 /** After a lunge lands on the chicken he lies on it this long, then gets up holding it (s). */
 const LUNGE_PIN = 0.45;
 /** Cậu Vàng's poses: the sim's, plus the catch (paws on the chicken). */
@@ -53,13 +51,14 @@ export interface ActorPositions {
 export class ActorsView {
   readonly chicken: Phaser.GameObjects.Sprite;
   readonly auntie: Phaser.GameObjects.Sprite;
+  readonly husband: Phaser.GameObjects.Sprite;
   readonly slipper: Phaser.GameObjects.Sprite;
   readonly dog: Phaser.GameObjects.Sprite;
   private readonly shadow: Phaser.GameObjects.Graphics;
-  /** The husband (a placeholder, redrawn every frame). */
-  private readonly g: Phaser.GameObjects.Graphics;
   /** The animations she's playing, in order (the last one loops); see showAuntie. */
   private auntieSeq = '';
+  /** The same for the husband; see showHusband. */
+  private husbandSeq = '';
   /** When the current catch happened (the `time` passed to update). */
   private caughtAt: number | null = null;
 
@@ -69,18 +68,19 @@ export class ActorsView {
     this.chicken = scene.add.sprite(0, GROUND_Y, 'sprites', 'chicken/idle').setDepth(4);
     this.chicken.play('chicken/idle');
     this.auntie = scene.add.sprite(0, GROUND_Y, 'sprites', 'auntie/fall1').setDepth(5).setVisible(false);
-    this.g = scene.add.graphics().setDepth(5);
+    // The husband is drawn behind the chicken: when he holds it up it hangs in front of his belly.
+    this.husband = scene.add.sprite(0, GROUND_Y, 'sprites', 'husband/idle1').setDepth(3.5).setVisible(false);
     // Cậu Vàng goes over the husband (he ends up on top of him) and over the chicken (he pins it).
     this.dog = scene.add.sprite(0, GROUND_Y, 'sprites', 'cauvang/idle1').setDepth(5).setVisible(false);
     this.slipper = scene.add.sprite(0, 0, 'sprites', 'slipper/spin1').setDepth(6).setVisible(false);
     this.slipper.play('slipper/spin');
-    stage.front.add([this.shadow, this.chicken, this.auntie, this.g, this.dog, this.slipper]);
+    stage.front.add([this.shadow, this.husband, this.chicken, this.auntie, this.dog, this.slipper]);
   }
 
   /** Clears what's redrawn every frame. Call before the show*() methods. */
   beginFrame() {
     this.shadow.clear();
-    this.g.clear();
+    this.husband.setVisible(false);
     this.dog.setVisible(false);
   }
 
@@ -112,8 +112,20 @@ export class ActorsView {
     return this.auntie.frame.name;
   }
 
-  showHusband(x: number, pose: HusbandPose, time: number, opts: { flip?: boolean; h?: number; ko?: boolean; y?: number } = {}) {
-    drawHusband(this.g, Math.round(x), opts.y ?? GROUND_Y, pose, time, opts);
+  /** Plays his animations for a pose one after another (the last one loops), unless they're already on. */
+  showHusband(x: number, pose: HusbandShow, opts: { flip?: boolean; h?: number; y?: number; timeScale?: number } = {}) {
+    const seq = HUSBAND_ANIMS[pose];
+    const key = seq.join(' ');
+    if (key !== this.husbandSeq) {
+      this.husbandSeq = key;
+      this.husband.anims.chain(); // drop anything still queued from before
+      this.husband.play(seq[0]!);
+      if (seq.length > 1) this.husband.chain(seq.slice(1));
+    }
+    this.husband.anims.timeScale = opts.timeScale ?? 1;
+    // The dive is drawn on the ground line; the simulation says how high he is.
+    const lift = pose === 'dive' ? Math.round(opts.h ?? 0) : 0;
+    this.husband.setPosition(Math.round(x), (opts.y ?? GROUND_Y) - lift).setFlipX(!!opts.flip).setVisible(true);
   }
 
   /** Cậu Vàng in a pose; `h` is his underside's height in the leap. */
@@ -189,7 +201,7 @@ export class ActorsView {
     } else {
       this.hideAuntie();
       const flip = false;
-      let pose: HusbandPose;
+      let pose: HusbandShow;
       switch (p.state) {
         case 'enter':
           pose = 'walk';
@@ -213,21 +225,28 @@ export class ActorsView {
           pose = 'getup';
           break;
         case 'grab':
-          pose = how === 'lunge' && since < LUNGE_PIN ? 'down' : 'grab';
+          // Landed on it: lying on it a moment, then up with it. Ran it down: the snatch.
+          pose = how === 'lunge' && since < LUNGE_PIN ? 'pin' : 'grab';
           break;
         default:
-          pose = 'run';
+          // "VÀNG ƠI!" while Cậu Vàng's bush rustles.
+          pose = run.dog?.state === 'rustle' ? 'yell' : 'run';
       }
+      // Like hers, his legs go faster the faster he runs.
+      const running = pose === 'run' || pose === 'yell';
+      const timeScale = running ? Phaser.Math.Clamp(p.vx / pursuerBaseSpeed(t), 0.4, 1.6) : 1;
+      this.showHusband(x, pose, { flip, h: pos.pursuerY, timeScale });
+      // In his fist once he has it up (from the second frame of the snatch on); just before that,
+      // where it was; landed on, out of sight under his belly.
       if (caught && how !== 'dog') {
-        if (pose === 'grab') {
+        if (holdsChicken(this.husband.frame.name)) {
           anim = 'chicken/grabbed';
           chickenX = x + HUSBAND_HANG.x;
           chickenY = GROUND_Y + HUSBAND_HANG.y;
-        } else {
-          visible = false; // under his belly
+        } else if (pose === 'pin') {
+          visible = false;
         }
       }
-      this.showHusband(x, pose, time, { flip, h: pos.pursuerY, ko: p.ko });
     }
 
     // Cậu Vàng: a tail in the bush, then eyes, then the leap; after it, running off (or into the

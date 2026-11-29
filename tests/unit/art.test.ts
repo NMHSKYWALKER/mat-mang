@@ -46,6 +46,9 @@ describe('art parser', () => {
     expect(sheets.find((s) => s.name === 'cauvang')?.anims.map((a) => a.name)).toEqual([
       'idle', 'run', 'leap', 'tail', 'rustle', 'heap', 'sit', 'catch',
     ]);
+    expect(sheets.find((s) => s.name === 'husband')?.anims.map((a) => a.name)).toEqual([
+      'idle', 'walk', 'burp', 'run', 'yell', 'crouch', 'dash', 'dive', 'slide', 'down', 'pin', 'getup', 'grab', 'hold',
+    ]);
   });
 });
 

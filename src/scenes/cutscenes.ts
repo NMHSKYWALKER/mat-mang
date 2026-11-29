@@ -223,7 +223,7 @@ export class SlipperCutscene extends Cutscene {
       const k = clamp01((time - SL.walk) / SL.walkTime);
       const hx = Phaser.Math.Linear(this.husbandFrom, this.mark, k);
       const burping = time >= SL.arrive + 0.1 && time < SL.arrive + 1.3;
-      actors.showHusband(hx, k < 1 ? 'walk' : burping ? 'burp' : 'idle', time);
+      actors.showHusband(hx, k < 1 ? 'walk' : burping ? 'burp' : 'idle');
     }
     this.cue(SL.arrive + 0.1, 'burp', () => this.cast.voice('husband-burp'));
 
