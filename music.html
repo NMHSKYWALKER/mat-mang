@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Mất Mạng · music review</title>
+    <style>
+      html, body { margin: 0; background: #f7f7f7; color: #535353; font: 20px 'VT323', monospace; }
+      main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+      h1 { font-size: 32px; font-weight: normal; margin: 0 0 4px; }
+      .hint { margin: 0 0 24px; color: #8a8a8a; }
+      .slot { border-top: 2px solid #535353; padding: 14px 0 18px; }
+      .slot h2 { font-size: 26px; font-weight: normal; margin: 0; display: flex; justify-content: space-between; gap: 12px; }
+      .slot h2 small { font-size: 18px; color: #8a8a8a; }
+      .meta { margin: 2px 0 10px; color: #8a8a8a; line-height: 1.15; }
+      .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+      button { font: inherit; color: #535353; background: #fff; border: 2px solid #535353; padding: 2px 12px; cursor: pointer; }
+      button:hover { background: #535353; color: #f7f7f7; }
+      button:disabled { opacity: 0.35; cursor: default; background: #fff; color: #535353; }
+      .track { position: relative; height: 14px; margin-top: 10px; background: #e4e4e4; }
+      .track .loop { position: absolute; top: 0; bottom: 0; background: #d0d0d0; }
+      .track .head { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #535353; display: none; }
+      .status { margin-top: 4px; min-height: 1.2em; }
+      .missing { color: #b04040; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>MUSIC REVIEW</h1>
+      <p class="hint">Cut from the source by <code>npm run audio</code>. Loops play the way the game will: the grey band is the
+        part that repeats. “Hear the seam” starts 4 s before the jump back.</p>
+      <div id="slots"></div>
+    </main>
+    <script type="module" src="/src/debug/music-review.ts"></script>
+  </body>
+</html>

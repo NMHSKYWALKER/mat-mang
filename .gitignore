@@ -13,6 +13,8 @@ blob-report/
 audio-src/**
 !audio-src/**/
 !audio-src/**/.gitkeep
+# The track the music is cut from (src/audio/music.ts, MUSIC_SOURCE)
+/Music audio/
 
 # generated from art/ by the dev server and the build (npm run art)
 public/assets/sprites/

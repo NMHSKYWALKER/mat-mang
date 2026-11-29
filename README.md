@@ -18,7 +18,7 @@ Built with Phaser 4, Vite and TypeScript. Needs Node 22.12 or newer.
 | `npm run preview` | Serve the production build locally |
 | `npm run art` | Rebuild the sprite atlas from `art/*.art` (the dev server does this on save) |
 | `npm run art:preview` | Also write enlarged contact sheets to `art-preview/` |
-| `npm run audio` | Convert voice lines and music in `audio-src/` to MP3 (needs ffmpeg) |
+| `npm run audio` | Convert voice lines to MP3, and cut the game's music out of the source track (needs ffmpeg). Listen at `/music.html` |
 | `npm run audio:placeholders` | Make placeholder voice lines with macOS's Vietnamese voice |
 
 Dev pages: `/` is the game, `/art.html` plays every animation for art review.
@@ -32,7 +32,7 @@ Dev pages: `/` is the game, `/art.html` plays every animation for art review.
 | `src/sim/tuning.ts` | Every tuning number, with its default |
 | `art/` | Pixel art as text grids, one character per pixel (`palette.art` holds the colours) |
 | `audio-src/voice/` | Your voice recordings go here. See [`docs/voice-lines.md`](docs/voice-lines.md) |
-| `audio-src/music/` | Music tracks go here. See [`docs/music-slots.md`](docs/music-slots.md) |
+| `Music audio/` | The track all the music is cut from (stays on this Mac). See [`docs/music-slots.md`](docs/music-slots.md) |
 | `public/assets/` | What the game loads (generated sprites, converted MP3s) |
 | `scripts/` | The art and audio pipelines |
 | `tests/` | `unit/` (Vitest) and `e2e/` (Playwright) |

@@ -51,5 +51,37 @@
       "placeholder": true
     }
   },
-  "music": {}
+  "music": {
+    "menu": {
+      "file": "music/menu.mp3",
+      "cut": "22e85e25aec3",
+      "duration": 14.567098,
+      "loopStart": 0.25,
+      "loopEnd": 14.317098
+    },
+    "drop": {
+      "file": "music/drop.mp3",
+      "cut": "f30c716a035b",
+      "duration": 3
+    },
+    "day-chase": {
+      "file": "music/day-chase.mp3",
+      "cut": "23c9b023f952",
+      "duration": 50.139206,
+      "loopStart": 0.25,
+      "loopEnd": 49.889206
+    },
+    "night-chase": {
+      "file": "music/night-chase.mp3",
+      "cut": "69322c30b4ea",
+      "duration": 30.283515,
+      "loopStart": 0.25,
+      "loopEnd": 30.033515
+    },
+    "finish-line": {
+      "file": "music/finish-line.mp3",
+      "cut": "143d885c4842",
+      "duration": 5.026599
+    }
+  }
 }
