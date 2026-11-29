@@ -1,6 +1,6 @@
 // The characters: the chicken (art/chicken.art), the auntie (art/auntie.art) and her shadow during
-// the Drop, the husband and Cậu Vàng (placeholders drawn in code, placeholders.ts), and the
-// thrown flip-flop. All on the front layer: they keep their colours at night.
+// the Drop, the husband (a placeholder drawn in code, placeholders.ts), Cậu Vàng (art/cauvang.art),
+// and the thrown flip-flop. All on the front layer: they keep their colours at night.
 //
 // update() poses them from the simulation (positions come in interpolated between sim steps).
 // The cutscenes (src/scenes/cutscenes.ts) pose them directly with the show*() methods instead.
@@ -11,7 +11,7 @@ import { pursuerBaseSpeed } from '../sim/gap.ts';
 import { shadowRadius } from '../sim/pursuer.ts';
 import type { RunState } from '../sim/run.ts';
 import type { Tuning } from '../sim/tuning.ts';
-import { HUSBAND_FIST, drawDog, drawHusband, type DogPose, type HusbandPose } from './placeholders.ts';
+import { HUSBAND_FIST, drawHusband, type DogPose, type HusbandPose } from './placeholders.ts';
 import type { Stage } from './stage.ts';
 
 /** Her sprite's height: the Drop shows her once she's this close to the top of the screen. */
@@ -28,6 +28,19 @@ export const HANG = { x: 35 - 18 - 16 + 18, y: 25 - 64 - 1 + 31 };
 const HUSBAND_HANG = { x: HUSBAND_FIST.x - 16 + 18, y: HUSBAND_FIST.y + 31 };
 /** After a lunge lands on the chicken he lies on it this long, then gets up holding it (s). */
 const LUNGE_PIN = 0.45;
+/** Cậu Vàng's poses: the sim's, plus the catch (paws on the chicken). */
+type DogShow = DogPose | 'catch';
+const DOG_ANIMS: Record<DogShow, string> = {
+  tail: 'cauvang/tail',
+  eyes: 'cauvang/rustle',
+  leap: 'cauvang/leap',
+  run: 'cauvang/run',
+  heap: 'cauvang/heap',
+  sit: 'cauvang/sit',
+  catch: 'cauvang/catch',
+};
+/** His leap frames are drawn with his underside this high (px), the default dogBottom. */
+const DOG_LEAP_DRAWN = 18;
 
 export interface ActorPositions {
   chickenX: number;
@@ -41,8 +54,9 @@ export class ActorsView {
   readonly chicken: Phaser.GameObjects.Sprite;
   readonly auntie: Phaser.GameObjects.Sprite;
   readonly slipper: Phaser.GameObjects.Sprite;
+  readonly dog: Phaser.GameObjects.Sprite;
   private readonly shadow: Phaser.GameObjects.Graphics;
-  /** The husband and the dog (placeholders, redrawn every frame). */
+  /** The husband (a placeholder, redrawn every frame). */
   private readonly g: Phaser.GameObjects.Graphics;
   /** The animations she's playing, in order (the last one loops); see showAuntie. */
   private auntieSeq = '';
@@ -56,15 +70,18 @@ export class ActorsView {
     this.chicken.play('chicken/idle');
     this.auntie = scene.add.sprite(0, GROUND_Y, 'sprites', 'auntie/fall1').setDepth(5).setVisible(false);
     this.g = scene.add.graphics().setDepth(5);
+    // Cậu Vàng goes over the husband (he ends up on top of him) and over the chicken (he pins it).
+    this.dog = scene.add.sprite(0, GROUND_Y, 'sprites', 'cauvang/idle1').setDepth(5).setVisible(false);
     this.slipper = scene.add.sprite(0, 0, 'sprites', 'slipper/spin1').setDepth(6).setVisible(false);
     this.slipper.play('slipper/spin');
-    stage.front.add([this.shadow, this.chicken, this.auntie, this.g, this.slipper]);
+    stage.front.add([this.shadow, this.chicken, this.auntie, this.g, this.dog, this.slipper]);
   }
 
   /** Clears what's redrawn every frame. Call before the show*() methods. */
   beginFrame() {
     this.shadow.clear();
     this.g.clear();
+    this.dog.setVisible(false);
   }
 
   showChicken(x: number, y: number, anim: string, opts: { flip?: boolean; timeScale?: number; visible?: boolean } = {}) {
@@ -99,8 +116,11 @@ export class ActorsView {
     drawHusband(this.g, Math.round(x), opts.y ?? GROUND_Y, pose, time, opts);
   }
 
-  showDog(x: number, pose: DogPose, time: number, h = 0) {
-    drawDog(this.g, Math.round(x), GROUND_Y, pose, time, h);
+  /** Cậu Vàng in a pose; `h` is his underside's height in the leap. */
+  showDog(x: number, pose: DogShow, h = 0) {
+    const y = pose === 'leap' ? GROUND_Y - Math.round(h - DOG_LEAP_DRAWN) : GROUND_Y;
+    this.dog.play(DOG_ANIMS[pose], true);
+    this.dog.setPosition(Math.round(x), y).setVisible(true);
   }
 
   showSlipper(x: number, y: number, visible = true) {
@@ -214,14 +234,14 @@ export class ActorsView {
     // husband: they go down in a heap).
     const d = run.dog;
     if (d) {
-      if (d.state === 'hidden') this.showDog(d.bushX, 'tail', time);
-      else if (d.state === 'rustle') this.showDog(d.bushX, 'eyes', time);
-      else if (d.state === 'leap') this.showDog(pos.dogX, 'leap', time, d.y);
-      else if (d.state === 'run') this.showDog(pos.dogX, 'run', time);
-      else if (d.hitHusband && p.state === 'dazed') this.showDog(x, 'heap', time);
+      if (d.state === 'hidden') this.showDog(d.bushX, 'tail');
+      else if (d.state === 'rustle') this.showDog(d.bushX, 'eyes');
+      else if (d.state === 'leap') this.showDog(pos.dogX, 'leap', d.y);
+      else if (d.state === 'run') this.showDog(pos.dogX, 'run');
+      else if (d.hitHusband && p.state === 'dazed') this.showDog(x, 'heap');
       if (caught && how === 'dog') {
-        // Got it: pinned under his front paws.
-        this.showDog(chickenX + 16, 'run', 0);
+        // Got it: his front paws on it, barking.
+        this.showDog(chickenX + 16, 'catch');
         anim = 'chicken/down';
         chickenY = GROUND_Y;
       }

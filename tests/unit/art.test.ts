@@ -43,6 +43,9 @@ describe('art parser', () => {
       'idle', 'run', 'fall', 'land', 'grab', 'hold', 'throw', 'call', 'storm',
     ]);
     expect(sheets.find((s) => s.name === 'slipper')?.anims.map((a) => a.name)).toEqual(['spin']);
+    expect(sheets.find((s) => s.name === 'cauvang')?.anims.map((a) => a.name)).toEqual([
+      'idle', 'run', 'leap', 'tail', 'rustle', 'heap', 'sit', 'catch',
+    ]);
   });
 });
 
