@@ -1,0 +1,1080 @@
+{
+ "anims": [
+  {
+   "key": "auntie/idle",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "auntie/idle1"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/idle2"
+    }
+   ],
+   "frameRate": 4,
+   "repeat": -1
+  },
+  {
+   "key": "auntie/run",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "auntie/run1"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/run2"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/run3"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/run4"
+    }
+   ],
+   "frameRate": 14,
+   "repeat": -1
+  },
+  {
+   "key": "auntie/fall",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "auntie/fall1"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/fall2"
+    }
+   ],
+   "frameRate": 10,
+   "repeat": -1
+  },
+  {
+   "key": "auntie/land",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "auntie/land1"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/land1"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/land2"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/idle1"
+    }
+   ],
+   "frameRate": 8,
+   "repeat": 0
+  },
+  {
+   "key": "auntie/grab",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "auntie/grab1"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/grab1"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/grab2"
+    }
+   ],
+   "frameRate": 10,
+   "repeat": 0
+  },
+  {
+   "key": "auntie/hold",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "auntie/hold1"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/hold2"
+    }
+   ],
+   "frameRate": 5,
+   "repeat": -1
+  },
+  {
+   "key": "auntie/throw",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "auntie/throw1"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/throw1"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/throw1"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/throw1"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/throw2"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/throw3"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/throw3"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/throw3"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/throw3"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/throw3"
+    }
+   ],
+   "frameRate": 12,
+   "repeat": 0
+  },
+  {
+   "key": "auntie/call",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "auntie/call1"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/call2"
+    }
+   ],
+   "frameRate": 4,
+   "repeat": -1
+  },
+  {
+   "key": "auntie/storm",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "auntie/storm1"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/storm2"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/storm3"
+    },
+    {
+     "key": "sprites",
+     "frame": "auntie/storm4"
+    }
+   ],
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "card-dish/luoc",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "card-dish/luoc1"
+    },
+    {
+     "key": "sprites",
+     "frame": "card-dish/luoc2"
+    }
+   ],
+   "frameRate": 4,
+   "repeat": -1
+  },
+  {
+   "key": "card-dish/nuong",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "card-dish/nuong1"
+    },
+    {
+     "key": "sprites",
+     "frame": "card-dish/nuong2"
+    }
+   ],
+   "frameRate": 4,
+   "repeat": -1
+  },
+  {
+   "key": "card-dish/vang",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "card-dish/vang1"
+    },
+    {
+     "key": "sprites",
+     "frame": "card-dish/vang2"
+    }
+   ],
+   "frameRate": 4,
+   "repeat": -1
+  },
+  {
+   "key": "cauvang/idle",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "cauvang/idle1"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/idle2"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/idle1"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/idle2"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/idle1"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/idle3"
+    }
+   ],
+   "frameRate": 5,
+   "repeat": -1
+  },
+  {
+   "key": "cauvang/run",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "cauvang/run1"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/run2"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/run3"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/run4"
+    }
+   ],
+   "frameRate": 14,
+   "repeat": -1
+  },
+  {
+   "key": "cauvang/leap",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "cauvang/leap1"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/leap2"
+    }
+   ],
+   "frameRate": 8,
+   "repeat": -1
+  },
+  {
+   "key": "cauvang/tail",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "cauvang/tail1"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/tail2"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/tail1"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/tail3"
+    }
+   ],
+   "frameRate": 4,
+   "repeat": -1
+  },
+  {
+   "key": "cauvang/rustle",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "cauvang/rustle1"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/rustle2"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/rustle3"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/rustle1"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/rustle2"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/rustle4"
+    }
+   ],
+   "frameRate": 12,
+   "repeat": -1
+  },
+  {
+   "key": "cauvang/heap",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "cauvang/heap1"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/heap2"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/heap3"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/heap4"
+    }
+   ],
+   "frameRate": 8,
+   "repeat": -1
+  },
+  {
+   "key": "cauvang/sit",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "cauvang/sit1"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/sit1"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/sit2"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/sit2"
+    }
+   ],
+   "frameRate": 4,
+   "repeat": -1
+  },
+  {
+   "key": "cauvang/catch",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "cauvang/catch1"
+    },
+    {
+     "key": "sprites",
+     "frame": "cauvang/catch2"
+    }
+   ],
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "chicken/idle",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "chicken/idle"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/idle"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/idle"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/idle"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/idle"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/idle"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/idle"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/blink"
+    }
+   ],
+   "frameRate": 4,
+   "repeat": -1
+  },
+  {
+   "key": "chicken/run",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "chicken/run1"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/run2"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/run3"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/run4"
+    }
+   ],
+   "frameRate": 12,
+   "repeat": -1
+  },
+  {
+   "key": "chicken/jump",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "chicken/jump"
+    }
+   ],
+   "frameRate": 1,
+   "repeat": 0
+  },
+  {
+   "key": "chicken/flutter",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "chicken/flap1"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/flap2"
+    }
+   ],
+   "frameRate": 14,
+   "repeat": -1
+  },
+  {
+   "key": "chicken/duck",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "chicken/duck1"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/duck2"
+    }
+   ],
+   "frameRate": 12,
+   "repeat": -1
+  },
+  {
+   "key": "chicken/stumble",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "chicken/stumble1"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/stumble2"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/stumble3"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/stumble4"
+    }
+   ],
+   "frameRate": 12,
+   "repeat": -1
+  },
+  {
+   "key": "chicken/down",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "chicken/down1"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/down2"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/down3"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/down4"
+    }
+   ],
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "chicken/getup",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "chicken/getup1"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/getup1"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/getup1"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/getup2"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/shake1"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/shake2"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/shake1"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/shake2"
+    }
+   ],
+   "frameRate": 8,
+   "repeat": 0
+  },
+  {
+   "key": "chicken/grabbed",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "chicken/grab1"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/grab2"
+    }
+   ],
+   "frameRate": 10,
+   "repeat": -1
+  },
+  {
+   "key": "chicken/walk",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "chicken/walk1"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/walk2"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/walk3"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/walk4"
+    }
+   ],
+   "frameRate": 5,
+   "repeat": -1
+  },
+  {
+   "key": "chicken/look",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "chicken/idle"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/idle"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/look-front"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/look-back"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/look-back"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/look-back"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/look-front"
+    },
+    {
+     "key": "sprites",
+     "frame": "chicken/idle"
+    }
+   ],
+   "frameRate": 4,
+   "repeat": -1
+  },
+  {
+   "key": "husband/idle",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband/idle1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/idle1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/idle2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/idle2"
+    }
+   ],
+   "frameRate": 3,
+   "repeat": -1
+  },
+  {
+   "key": "husband/walk",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband/walk1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/walk2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/walk3"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/walk4"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/walk5"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/walk6"
+    }
+   ],
+   "frameRate": 8,
+   "repeat": -1
+  },
+  {
+   "key": "husband/burp",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband/drink1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/drink2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/drink2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/drink2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/burp1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/burp2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/burp2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/burp1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/idle1"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": 0
+  },
+  {
+   "key": "husband/run",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband/run1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/run2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/run3"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/run4"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/run5"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/run6"
+    }
+   ],
+   "frameRate": 15,
+   "repeat": -1
+  },
+  {
+   "key": "husband/yell",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband/yell1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/yell2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/yell3"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/yell4"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/yell5"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/yell6"
+    }
+   ],
+   "frameRate": 15,
+   "repeat": -1
+  },
+  {
+   "key": "husband/crouch",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband/crouch1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/crouch2"
+    }
+   ],
+   "frameRate": 12,
+   "repeat": -1
+  },
+  {
+   "key": "husband/dash",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband/dash1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/dash2"
+    }
+   ],
+   "frameRate": 12,
+   "repeat": -1
+  },
+  {
+   "key": "husband/dive",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband/dive1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/dive2"
+    }
+   ],
+   "frameRate": 5,
+   "repeat": 0
+  },
+  {
+   "key": "husband/slide",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband/slide1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/slide2"
+    }
+   ],
+   "frameRate": 12,
+   "repeat": -1
+  },
+  {
+   "key": "husband/down",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband/down1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/down2"
+    }
+   ],
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "husband/pin",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband/pin1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/pin2"
+    }
+   ],
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "husband/getup",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband/getup1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/getup2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/getup3"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": 0
+  },
+  {
+   "key": "husband/grab",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband/grab1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/grab1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/grab2"
+    }
+   ],
+   "frameRate": 10,
+   "repeat": 0
+  },
+  {
+   "key": "husband/hold",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband/hold1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband/hold2"
+    }
+   ],
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "slipper/spin",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "slipper/spin1"
+    },
+    {
+     "key": "sprites",
+     "frame": "slipper/spin2"
+    },
+    {
+     "key": "sprites",
+     "frame": "slipper/spin3"
+    },
+    {
+     "key": "sprites",
+     "frame": "slipper/spin4"
+    },
+    {
+     "key": "sprites",
+     "frame": "slipper/spin5"
+    },
+    {
+     "key": "sprites",
+     "frame": "slipper/spin6"
+    },
+    {
+     "key": "sprites",
+     "frame": "slipper/spin7"
+    },
+    {
+     "key": "sprites",
+     "frame": "slipper/spin8"
+    }
+   ],
+   "frameRate": 16,
+   "repeat": -1
+  }
+ ]
+}

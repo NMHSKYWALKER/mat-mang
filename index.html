@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <meta name="theme-color" content="#f7f7f7" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="description" content="A chicken, an auntie with a slipper, and no internet." />
+    <link rel="icon" href="data:," />
+    <title>Mất Mạng</title>
+    <script type="module" crossorigin src="./assets/index-DGIy_MCp.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BtXd17V9.css">
+  </head>
+  <body>
+    <div id="app">
+      <div id="game"></div>
+
+      <div id="touch" aria-hidden="true">
+        <div id="pad" class="zone">
+          <div class="pad-btn" data-dir="left">◀</div>
+          <div class="pad-btn" data-dir="right">▶</div>
+        </div>
+        <div id="act" class="zone">
+          <div class="act-hint">TAP: JUMP<br />SWIPE ↓: DUCK</div>
+        </div>
+      </div>
+
+      <!-- The fake "No internet" page (no browser's name, logo or icons). Space or a tap plays. -->
+      <div id="start" role="button" tabindex="0">
+        <div class="offline">
+          <canvas id="offline-chicken" width="36" height="31" aria-hidden="true"></canvas>
+          <h1>No internet</h1>
+          <p>Try:</p>
+          <ul>
+            <li>Checking the network cables, modem and router</li>
+            <li>Asking the neighbours for the Wi-Fi password</li>
+            <li>Not crossing the road</li>
+          </ul>
+          <p id="start-code" class="code">ERR_CHICKEN_DISCONNECTED</p>
+          <p id="start-deaths" class="code" hidden></p>
+          <p id="start-resume" class="small" hidden>Last seen at <span id="start-address"></span> · <button id="start-over" type="button">Start over</button></p>
+          <p id="start-prompt">LOADING…</p>
+          <p id="start-help" class="small"></p>
+          <p id="start-version" class="version"></p>
+        </div>
+      </div>
+
+      <button id="pause-btn" type="button" aria-label="Pause" hidden>❚❚</button>
+      <div id="pause" hidden>
+        <div class="pause-card">
+          <p id="pause-title">PAUSED</p>
+          <p id="pause-hint" class="small"></p>
+        </div>
+      </div>
+
+      <div id="rotate">
+        <div class="rotate-card">
+          <div class="phone" aria-hidden="true"></div>
+          <p>TURN YOUR PHONE SIDEWAYS</p>
+          <p class="small android-only">or tap here</p>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
