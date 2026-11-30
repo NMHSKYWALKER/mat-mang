@@ -257,6 +257,15 @@ The doc's two embedded diagrams (game flow and build roadmap) didn't come throug
 - The end-of-round-5 cutscene: the chicken's hit sound on the bonk. The music no longer stops: the chase jumps to its quiet breakdown (1:23.14 of the pass, on a drum hit) and plays on into the night, where the full band comes back about 10.5 s after the bonk, just after the cutscene ends. It no longer restarts when night falls.
 - Tests: `tests/unit/throws.test.ts` (8), the course and assist tests (the bot ducks every slipper), the music cue tests, and two e2e tests (a slipper hits in round 4; the bonk's sound and music).
 
+**Phase 6, first part: the name, the credits, a bigger death count. Built and committed 2026-11-30 at your request.**
+- **Your calls (2026-11-30).** The rest of the Phase 6 plan below (the offline PWA, speed work, Firefox, the Actions deploy, playtests with a death log) isn't built yet.
+  - **The name stays "Mất Mạng"**, the working title made official. The README heading drops "(working title)". The design doc keeps its file name.
+  - **The developer is credited as "Hien Nguyen"**: "Game by Hien Nguyen" on the offline page (on the music credit's line, so the page doesn't grow on short phones), on the Thực đơn page under Credits, in the README, and as the page's `author` meta tag.
+  - **itch.io:** you'll publish there yourself later. The same build works there.
+  - **The death count is bigger:** the death card's "ROUND n DEATHS 00012" in the top right is now drawn at 2× (it was 1×). To make room, the dish's name moved down 6 px and the gaps under it shrank (dish 9 → 5 px, arrow 5 → 3 px), so the dish, the restart arrow and "PRESS ANY KEY TO GO AGAIN" stay where they were, clear of the auntie's raised slipper.
+- My call: the round banner now hides when the death card shows. The card's numbers already say the round, and at 2× they'd overlap the banner if you died within 2 s of passing a sign.
+- Tests: `tests/unit/credits.test.ts` (the credit in every place, the name).
+
 ## Phase 2 plan: the full run in grey boxes (drafted 2026-11-29)
 
 You asked me to plan Phase 2 and build it while you're away, without stopping to ask, and with placeholders instead of new pixel art. So every call below that would normally be yours is marked **(my call)**. Each one is a tuning knob or a small change, and the gate is where you overrule me. Nothing is committed until you approve it at the gate.
@@ -597,12 +606,12 @@ Playing as a chick, random obstacle sections, and leaderboards (a leaderboard ne
 
 ### Before anything goes public (your calls)
 
-**It went public on 2026-11-29** (see the Phase log): the repo with its whole history, and the live link. The name and the credits are still open.
+**It went public on 2026-11-29** (see the Phase log): the repo with its whole history, and the live link. **Settled 2026-11-30 (your calls):** the name stays "Mất Mạng", the developer is credited as "Hien Nguyen", and you'll put it on itch.io yourself later. Done with a bigger death count (see the Phase log). The rest of this plan isn't built yet.
 
-- **The name.** "Mất Mạng" is still the working title. The design doc's other ideas are *Gà Luộc*, *Why Did the Chicken Cross the Road?* and *Offline & Fowl*. The name goes on the page title, the home-screen icon, the repo and the link preview.
+- **The name.** Settled: "Mất Mạng". (It was the working title.) The design doc's other ideas are *Gà Luộc*, *Why Did the Chicken Cross the Road?* and *Offline & Fowl*. The name goes on the page title, the home-screen icon, the repo and the link preview.
 - **What goes public.** The whole git history becomes public with the repo: the design doc (with its byline), this build plan, the art drafts, and the placeholder voice files Phases 0–2 committed (macOS speech, removed since). The reference photos already stay on this Mac. Tell me if anything else should stay private. Before the first push is the easy time to take it out of the history.
 - **The repo.** I create it and push only when you say so. GitHub Pages needs a public repo on a free account.
-- **The credits.** Whose names go in them? The music credits follow each track's licence.
+- **The credits.** Settled: "Game by Hien Nguyen", and the music credit for SHW.
 
 ### Works offline, installs like an app
 
@@ -648,7 +657,7 @@ Playing as a chick, random obstacle sections, and leaderboards (a leaderboard ne
 - A favicon, and a link-preview picture (the offline page, the chicken and her shadow), so the link looks good when you send it.
 - A small version and date on the offline page, for bug reports.
 - (my call) `?debug` stays in the public build. It only loads when someone types it, and it helps me read testers' problems.
-- **Your call:** itch.io as a second home (the design doc mentions it). The same build works there.
+- **itch.io as a second home** (the design doc mentions it): you'll publish there yourself later (your call, 2026-11-30). The same build works there.
 
 ### Playtests and tuning
 
@@ -710,7 +719,7 @@ Analytics and leaderboards (both need a server, and the playtest log covers what
 - **Phase 3:** the art reviews in the art session, and two calls: reviewing the grey assets in sets, and the nest and eggs in colour.
 - **Phase 4:** done 2026-11-30. Your music picks (the menu theme and the stings from one track, the rounds from `uchinari_138.mp3`), the husband's chase lines (my suggestions), footsteps (no: only the chicken makes sounds) and the entrance fanfare (draft B).
 - **Phase 5:** the helmet's ending, and whether you want the share card.
-- **Phase 6:** the name, the credits, what stays private, the go-ahead to create the repo and push (done 2026-11-29), and testers: about five per round of changes, two rounds.
+- **Phase 6:** settled 2026-11-30: the name (Mất Mạng), the credits (Hien Nguyen), itch.io (you, later). The repo and push were done 2026-11-29. Still open: testers for the playtests, about five per round of changes, two rounds.
 
 ## Sources
 

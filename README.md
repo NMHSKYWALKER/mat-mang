@@ -1,4 +1,4 @@
-# Mất Mạng (working title)
+# Mất Mạng
 
 A parody of the offline dino game: you're a chicken, an auntie with a slipper is chasing you, and there's no internet. A browser game for computers and phones (landscape). Design: [`Mất Mạng (working title) — Game Design & Build Plan.md`](./Mất%20Mạng%20(working%20title)%20—%20Game%20Design%20&%20Build%20Plan.md). Build phases: [`docs/build-plan.md`](docs/build-plan.md).
 
@@ -98,6 +98,8 @@ Each time:
 Live reload works on the phone too. The phone's errors and a few key events (start, fullscreen, sound, first use of each control) are printed in the terminal running `npm run dev`. To see the phone's full console, click **inspect** under its tab in `chrome://inspect`.
 
 ## Credits
+
+Game by Hien Nguyen.
 
 Music: “Matsuri-bayashi” (祭り囃子) by SHW (https://shw.in/).
 

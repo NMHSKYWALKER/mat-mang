@@ -25,19 +25,21 @@ import { DISH_TITLES, UI_TEXT } from './ui-text.ts';
 import { formatTime } from '../meta/hell.ts';
 
 /**
- * The death card, top to bottom (screen px): the numbers in the top right corner, the dish's name
- * at 2× (two lines if it's long), the dish, the restart arrow, the hint. It all sits in the top
- * half, leaving the catch in view.
+ * The death card, top to bottom (screen px): the numbers in the top right corner at 2× (bigger
+ * since Phase 6, the user's call), the dish's name at 2× (two lines if it's long), the dish, the
+ * restart arrow, the hint. It all sits in the top half, leaving the catch in view.
  */
 const CARD = {
   statsTop: 8,
-  titleTop: 34,
+  statsScale: 2,
+  titleTop: 40,
   titleMax: 320,
   /** From a title line's baseline to the next one's capitals: 3 px and the marks' 6 px of room, at 2×. */
   lineGap: 18,
-  dishGap: 9,
+  // Tighter than before the numbers grew (9 and 5), so the dish, arrow and hint stay where they were.
+  dishGap: 5,
   dish: { h: 40 },
-  iconGap: 5,
+  iconGap: 3,
   hintGap: 6,
 };
 /** The round banner, right-aligned in the top right: "ROUND n" at 2× (and in Hell mode, your split under it). */
@@ -165,7 +167,7 @@ export class Hud {
     this.edge = scene.add.image(0, 0, EDGE_TEXTURE).setOrigin(0, 0).setScrollFactor(0).setDepth(15).setVisible(false);
 
     const ink = COLORS.ink;
-    this.cardStats = [0, 1, 2, 3].map(() => pixelText(scene, '', ink));
+    this.cardStats = [0, 1, 2, 3].map(() => pixelText(scene, '', ink, CARD.statsScale));
     this.cardTitle = [0, 1].map(() => pixelText(scene, '', ink, 2, 1));
     // Sprites are placed by their pivot (Phaser resets the origin to it on every frame change):
     // the dish and the dog at their bottom centre, the restart arrow at its top centre.
@@ -221,7 +223,7 @@ export class Hud {
       [UI_TEXT.deaths, pal.mid],
       [String(opts.deaths).padStart(5, '0'), pal.ink],
     ];
-    const space = glyphOf(this.cardStats[0]!, ' ')?.xAdvance ?? 3;
+    const space = (glyphOf(this.cardStats[0]!, ' ')?.xAdvance ?? 3) * CARD.statsScale;
     const widths = runs.map(([s], i) => lineWidth(setColour(this.cardStats[i]!.setText(s), runs[i]![1])) + space);
     let x = GAME_WIDTH - 8 - widths.reduce((a, b) => a + b, 0) + space;
     this.cardStats.forEach((t, i) => {
@@ -257,6 +259,8 @@ export class Hud {
     place(setColour(this.cardHint.setText(opts.touch ? UI_TEXT.againTouch : UI_TEXT.again), pal.mid), cx, y, 'center');
 
     this.card.setVisible(true);
+    // The card's numbers say the round; the banner under them would overlap them.
+    this.hideBanner();
     this.cardShown = dish;
     this.cardAt = opts.time;
     this.cardDrop = opts.drop ?? true;
