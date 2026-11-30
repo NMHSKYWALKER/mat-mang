@@ -24,8 +24,12 @@ export const session = {
   clears: save.clears,
   /** Cutscenes seen (skippable from then on; saved). */
   seen: new Set<string>(save.seen),
-  /** The game is paused (src/ui/shell.ts). */
+  /** The game is paused (src/ui/pause.ts). */
   paused: false,
+  /** A Hell mode run is on (src/meta/hell.ts): no checkpoints, the timer. */
+  hell: false,
+  /** The last Hell mode finish, for the offline page. */
+  hellResult: null as { time: number; best: number; isNew: boolean } | null,
 };
 
 /** Debug switches (the ?debug panel and the Playwright tests set these). */
@@ -37,8 +41,17 @@ export const debug = {
   gapMeter: true, // the red Gap bar, top left (?debug only; the real game has no meter)
 };
 
-/** The offline page was dismissed: play. */
+/** The offline page was dismissed: play (from the saved sign), or Hell mode (from round 1). */
 export const START_EVENT = 'mm-start';
+export type StartMode = 'normal' | 'hell';
+/** The pause card's "Quit": back to the offline page (the sign is kept; a Hell run ends). */
+export const QUIT_EVENT = 'mm-quit';
+/** The offline page's "Start over": back to round 1's sign. */
+export const START_OVER_EVENT = 'mm-start-over';
+/** The death card offers assist (true), or the offer goes away (false). */
+export const ASSIST_OFFER_EVENT = 'mm-assist-offer';
+/** Debug changed the save behind the page's back: the offline page redraws its earned lines. */
+export const SAVE_CHANGED_EVENT = 'mm-save-changed';
 export const READY_EVENT = 'mm-ready';
 /** Ask the chase scene to start the round over (debug panel). */
 export const RESTART_EVENT = 'mm-restart';

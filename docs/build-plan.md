@@ -179,6 +179,78 @@ The doc's two embedded diagrams (game flow and build roadmap) didn't come throug
 - Checked: 167 unit tests (new: only the chicken's effects and his entrance exist and are played; the entrance is over before the card and its top note lands on his title; the chase loop is exactly one pass; the credit is on the page, in the docs and in the README) and 62 browser tests on every screen setup (new: only the chicken's effects through round 5 and round 10, his entrance after the bonk and before the chase starts, nothing at all from the white-out to the truck, the skip to the slipper). The chase loop's seam was measured: no dip, bump or click.
 - Still to do on a phone: listen to the mix on its speaker (`npm run dev:lan`, then open the Network URL).
 
+**Phase 5: meta and polish. Built 2026-11-30, waiting for your gate. Not committed.**
+- **Your calls (2026-11-30):** the truck always wins, so the helmet is only a badge (no secret ending). The share card is in.
+- Built (the plan below, with the changes listed after it):
+  - **The save file, version 2** (`src/save.ts`): it adds your Hell mode best and splits, Hell mode finishes, the assist and screen-shake switches, and how many times in a row you've died on one round. A version 1 save carries over. A broken one starts fresh.
+  - **The offline page grows** (`src/ui/shell.ts`):
+    - the death counts under the error code
+    - "Last seen at 123/4/5/6 · Start over"
+    - a Details button (after your first death)
+    - after the first clear, the helmet on the chicken and "Hell mode" under "Try:" (or press H)
+    - your last Hell mode time against your best
+    - the build it's from
+    - On phones held sideways the earned lines share rows, so the page still fits when it's full.
+  - **The Thực đơn page** (`src/ui/menu.ts`):
+    - a menu with dotted leaders, the counts where the prices go, each dish's art (Cậu Vàng sitting beside his feathers) and a deadpan line under it
+    - "???" with a hint for dishes you haven't been yet
+    - finishes, deaths and your Hell mode best
+    - the Assist and Screen shake switches, and the music credit
+    - "Delete save", which asks first, in the page. It deletes progress, not the settings.
+    - Keyboard (Tab, Enter, Esc) and touch both work.
+  - **The share card** (`src/ui/share.ts`): "ĐÃ THÀNH GÀ LUỘC 47 LẦN" in the pixel font under the dish, 1200×630, with the site's address in the corner. The phone's share sheet on touch screens; a PNG download on a computer, or where sharing files isn't allowed (an http page, like the Wi-Fi dev server). It's made on the device.
+  - **Pause** (`src/ui/pause.ts`):
+    - Esc or P, or the ❚❚ at the top on touch screens
+    - it pauses itself when the tab or app is hidden, or Android's back gesture leaves fullscreen
+    - Continue counts in 3, 2, 1 (0.35 s each); Quit (Q) goes to the offline page and keeps your sign
+    - The music goes muffled. The whole scene stops, so Hell mode's clock stands still too.
+  - **Hell mode** (`src/meta/hell.ts`):
+    - the timer top right, with "HI" and your best in grey, like the dino's score
+    - each street sign shows your split against your best ("-1.23", "+0.45"), or the time itself on your first run
+    - a catch sends you back to round 1's Drop
+    - the slipper is skipped by itself, and the ending after 1.2 s of running into the glow while the timer blinks
+    - Your normal game's sign isn't touched.
+  - **Assist** (`src/sim/assist.ts`):
+    - the chase at 85% speed, animations and bubbles included (not the cutscenes)
+    - the husband's crouch 1.5 times as long
+    - lost Gap grows back sooner, faster and further
+    - The death card offers it once, after 10 deaths in a row on one round (Enter, or tap the button). Dishes still count; Hell mode ignores it.
+  - **The helmet** (`src/view/helmet.ts`): a placeholder drawn in code, in the street, on the dawn road and on the offline page. `CHICKEN_HEAD` gives the head's place in all 31 chicken frames, ready for the art session's real helmet.
+  - **Juice** (`src/view/juice.ts`):
+    - feathers in the rooster's colours on a stumble, more on a catch
+    - dust on landing, hard braking, the auntie's landing and his belly-flop
+    - dust and pieces when the fallen pot smashes
+    - a 60 ms freeze on a catch, then the shake
+    - the death card drops in and bounces
+    - None of it makes a sound or touches the simulation. Shake follows "reduce motion" unless you set the switch; with "reduce motion", the card doesn't drop either.
+  - `?debug` → "Save (Phase 5)": pretend a clear (unlocks the helmet and Hell mode), the assist switch, and "9 deaths here" (the next death offers assist).
+- My calls beyond the plan (overrule any of them):
+  - **Assist's longer crouch starts earlier**, by what a sprint covers in the extra time, so it ends at the same spot. Started at the usual point, it moved where he landed. In round 8 he then lay just where you come down after jumping the obstacle he'd smashed: 5 hits for the bot. Now you get more warning on the same street. With assist off, nothing changes.
+  - **Assist strengthens regrowth instead of switching it on**, because B is everyone's default now: 0.1 s per s from 1.5 s after a hit, up to 2 hits (the default is 0.05 from 2 s, up to 1.5).
+  - **The font has a "+"** for splits behind your best. It's the only change to `art/font.font`.
+  - **No clatter sound** for the card, given your "only the chicken" rule. It just drops in.
+  - **A Hell mode run started with `?debug` past round 1 is practice:** its time shows on the page but isn't saved as a best.
+- Checked:
+  - 184 unit tests. New:
+    - saving, loading, upgrading a version 1 save, and surviving broken ones
+    - the timer, splits and bests, and that no time passes outside play (the slipper, the finish)
+    - every round and the whole game beaten by the bot with assist on, in both dodge styles
+    - holding → alone still gets caught with assist on
+    - his crouch is really 1.5 times as long
+    - the helmet covers the comb and leaves the eye showing in every frame
+    - the font has every new letter
+  - 62 browser tests from before still pass. The new `tests/e2e/phase5.spec.ts` passes on every screen setup:
+    - the page growing after a death
+    - the Thực đơn page with every dish, the switches, and Delete save
+    - the share card downloading
+    - a reload carrying on from the sign, and Start over
+    - pause, the count-in, Quit and a hidden tab
+    - Hell mode from the unlock through a catch to a finish time on the page
+    - the assist offer
+    - the full page fitting every screen
+- Not done: the art session's real helmet. The credits, and anything else Phase 6 adds to the Thực đơn page.
+- Gate: the six checks under "Gate: what to check" in the Phase 5 plan below (minus "its ending": there isn't one).
+
 ## Phase 2 plan: the full run in grey boxes (drafted 2026-11-29)
 
 You asked me to plan Phase 2 and build it while you're away, without stopping to ask, and with placeholders instead of new pixel art. So every call below that would normally be yours is marked **(my call)**. Each one is a tuning knob or a small change, and the gate is where you overrule me. Nothing is committed until you approve it at the gate.

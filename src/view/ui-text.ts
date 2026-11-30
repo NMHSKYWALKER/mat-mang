@@ -19,4 +19,16 @@ export const UI_TEXT = {
   skipTouch: 'TAP TO SKIP',
   bossName: 'CHÚ BẢY',
   bossTitle: 'VUA NHẬU',
+  /** Hell mode's best time, like the dino's high score. */
+  hi: 'HI',
+} as const;
+
+/** Hell mode's timer and splits use digits, ':', '.', '-' and '+' (tests/unit/font.test.ts). */
+export const TIMER_SAMPLE = '0123456789:.-+';
+
+/** The share card (src/ui/share.ts): "ĐÃ THÀNH GÀ LUỘC", the count with "LẦN", and the footer. */
+export const SHARE_TEXT = {
+  became: 'ĐÃ THÀNH',
+  times: 'LẦN',
+  title: 'MẤT MẠNG',
 } as const;

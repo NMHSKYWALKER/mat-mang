@@ -26,8 +26,12 @@ export type MusicMoment =
   | 'finish'
   /** Debug and tests: straight to the ending. */
   | 'skip-to-ending'
-  /** The truck: back to the offline page. */
-  | 'truck';
+  /** The truck: back to the offline page (also the pause card's Quit). */
+  | 'truck'
+  /** Paused (src/ui/pause.ts): the music goes muffled, as under the death card. */
+  | 'pause'
+  /** Play again after the count-in. */
+  | 'unpause';
 
 export type MusicCommand =
   /** Play a loop. Already playing: it carries on (unless `restart`). `afterSting`: hold it back until that sting is over. `fadeIn`: how long it takes to come up, s. */
@@ -57,6 +61,8 @@ export const MUSIC_CUES: Record<MusicMoment, readonly MusicCommand[]> = {
   ],
   'skip-to-ending': [{ do: 'stop', fade: 0.15 }],
   truck: [{ do: 'loop', id: 'menu', restart: true }],
+  pause: [{ do: 'muffle', on: true }],
+  unpause: [{ do: 'muffle', on: false }],
 };
 
 /** What's playing, as far as the cues are concerned. */

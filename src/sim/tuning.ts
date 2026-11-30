@@ -72,6 +72,7 @@ export const tuning = {
   // The Lunge: crouch (the warning) → charge → leap → belly-flop and slide → dazed.
   // When the crouch ends he aims at where the chicken will be if it keeps its current speed.
   lungeWarn: 0.6, // s of crouch, unless the round sets its own (shorter in later rounds)
+  warnScale: 1, // every crouch × this (assist mode makes it 1.5: src/sim/assist.ts)
   lungeSpeedRatio: 2.4, // his charge, × sprint speed
   diveTime: 0.42, // s in the air at the end of the charge (he can't hurt you up there)
   diveHeight: 30, // px: the top of his leap

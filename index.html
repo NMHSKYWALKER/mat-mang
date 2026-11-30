@@ -34,9 +34,13 @@
             <li>Checking the network cables, modem and router</li>
             <li>Asking the neighbours for the Wi-Fi password</li>
             <li>Not crossing the road</li>
+            <li id="start-hell" hidden><button id="hell-btn" class="link" type="button">Hell mode</button>: no checkpoints, against the clock<span class="keys-only"> · H</span></li>
           </ul>
-          <p id="start-code" class="code">ERR_CHICKEN_DISCONNECTED</p>
-          <p id="start-deaths" class="code" hidden></p>
+          <div class="codes">
+            <p id="start-code" class="code">ERR_CHICKEN_DISCONNECTED</p>
+            <p id="start-deaths" class="code" hidden></p>
+            <p id="start-hell-result" class="code" hidden></p>
+          </div>
           <p id="start-resume" class="small" hidden>Last seen at <span id="start-address"></span> · <button id="start-over" type="button">Start over</button></p>
           <p id="start-prompt">LOADING…</p>
           <p id="start-help" class="small"></p>
@@ -45,19 +49,53 @@
             <span aria-hidden="true">·</span>
             <button id="music-switch" class="switch" type="button" aria-pressed="true">Music: on</button>
             <span class="keys-only">· M to mute</span>
+            <span id="start-details" hidden><button id="details-btn" class="details" type="button">Details</button></span>
           </p>
-          <p id="start-credit" class="version">Music: “Matsuri-bayashi” (祭り囃子) by <a href="https://shw.in/" target="_blank" rel="noopener">SHW</a></p>
-          <p id="start-version" class="version"></p>
+          <div class="foot">
+            <p id="start-credit" class="version">Music: “Matsuri-bayashi” (祭り囃子) by <a href="https://shw.in/" target="_blank" rel="noopener">SHW</a></p>
+            <p id="start-version" class="version"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Thực đơn: the menu of dishes you've become (src/ui/menu.ts). Opened by "Details". -->
+      <div id="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title" hidden>
+        <div class="menu">
+          <div class="menu-head">
+            <h1 id="menu-title">Thực đơn</h1>
+            <button id="menu-close" class="menu-close" type="button" aria-label="Close">✕</button>
+          </div>
+          <p class="menu-sub">Today's specials. Prices in lives.</p>
+          <ul id="menu-dishes"></ul>
+          <p id="menu-stats" class="menu-stats"></p>
+          <h2>Settings</h2>
+          <p><button id="assist-switch" class="switch" type="button" aria-pressed="false">Assist: off</button></p>
+          <p class="menu-note">The game at 85% speed, longer warnings before the husband's lunge, and lost ground comes back sooner. Dishes still count. Not in Hell mode.</p>
+          <p><button id="shake-switch" class="switch" type="button" aria-pressed="true">Screen shake: on</button></p>
+          <h2>Credits</h2>
+          <p class="menu-note">Music: “Matsuri-bayashi” (祭り囃子) by <a href="https://shw.in/" target="_blank" rel="noopener">SHW</a></p>
+          <p class="menu-delete">
+            <button id="delete-save" class="switch" type="button">Delete save</button>
+            <span id="delete-confirm" hidden>Delete your dishes, finishes and times? <button id="delete-yes" class="switch" type="button">Yes, delete</button> · <button id="delete-no" class="switch" type="button">No</button></span>
+          </p>
         </div>
       </div>
 
       <div id="toast" role="status" aria-live="polite" hidden></div>
+
+      <!-- The death card's offer, once, after 10 deaths in a row on one round (src/ui/shell.ts). -->
+      <button id="assist-offer" type="button" hidden></button>
 
       <button id="pause-btn" type="button" aria-label="Pause" hidden>❚❚</button>
       <div id="pause" hidden>
         <div class="pause-card">
           <p id="pause-title">PAUSED</p>
           <p id="pause-hint" class="small"></p>
+          <p id="pause-buttons" class="small">
+            <button id="pause-go" class="switch" type="button">Continue</button>
+            <span aria-hidden="true">·</span>
+            <button id="pause-quit" class="switch" type="button">Quit</button>
+          </p>
         </div>
       </div>
 

@@ -1,6 +1,7 @@
 // window.__mm: hooks for the Playwright tests (dev server, or ?test in a build).
 import Phaser from 'phaser';
-import { SKIP_CUTSCENE_EVENT, SKIP_TO_EVENT, debug, input, session } from '../app.ts';
+import { SAVE_CHANGED_EVENT, SKIP_CUTSCENE_EVENT, SKIP_TO_EVENT, debug, input, session } from '../app.ts';
+import { save, writeSave, type SaveData } from '../save.ts';
 import { mixer } from '../audio/mixer.ts';
 import { playLog } from '../audio/sound.ts';
 import { gapInHits } from '../sim/gap.ts';
@@ -37,7 +38,19 @@ export interface TestHooks {
     cameraX: number;
     card: string | null;
     edge: boolean;
+    /** Hell mode is on, and its splits so far. */
+    hell: boolean;
+    splits: number[];
+    /** The sim's clock (Hell mode's timer). */
+    time: number;
+    /** Assist is on for this attempt. */
+    assisted: boolean;
+    paused: boolean;
   } | null;
+  /** The save file as it stands. */
+  save: () => SaveData;
+  /** Changes the save (and redraws the offline page's earned lines). */
+  setSave: (patch: Partial<SaveData>) => void;
   /** The offline page: showing, and its error code. */
   offline: () => { shown: boolean; code: string };
   /** Test-only switches: god mode, autopilot, time scale. */
@@ -68,6 +81,9 @@ interface ChaseLike extends Phaser.Scene {
   flow: string;
   checkpoint: number;
   cutscene: { name: string } | null;
+  hellMode?: boolean;
+  hellRun?: { splits: number[] } | null;
+  assisted?: boolean;
   hud?: { cardShown: string | null; edgeOn: boolean };
   music?: { current: string | null; isMuffled: boolean };
 }
@@ -109,7 +125,19 @@ export function installTestHooks(game: Phaser.Game): void {
         cameraX: s.cameras.main.scrollX,
         card: s.hud?.cardShown ?? null,
         edge: s.hud?.edgeOn ?? false,
+        hell: s.hellMode ?? false,
+        splits: [...(s.hellRun?.splits ?? [])],
+        time: r.stats.time,
+        assisted: s.assisted ?? false,
+        paused: session.paused,
       };
+    },
+    save: () => structuredClone(save),
+    setSave: (patch) => {
+      Object.assign(save, patch);
+      if (patch.clears !== undefined) session.clears = save.clears;
+      writeSave();
+      game.events.emit(SAVE_CHANGED_EVENT);
     },
     offline: () => ({ shown: !document.getElementById('start')!.hidden, code: document.getElementById('start-code')!.textContent ?? '' }),
     setDebug: (flags) => Object.assign(debug, flags),

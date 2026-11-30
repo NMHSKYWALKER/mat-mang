@@ -9,7 +9,8 @@
 
 import GUI, { type Controller } from 'lil-gui';
 import type Phaser from 'phaser';
-import { RESTART_EVENT, SAY_EVENT, SKIP_CUTSCENE_EVENT, SKIP_TO_EVENT, SKIP_TO_SLIPPER, debug, input, session } from '../app.ts';
+import { RESTART_EVENT, SAVE_CHANGED_EVENT, SAY_EVENT, SKIP_CUTSCENE_EVENT, SKIP_TO_EVENT, SKIP_TO_SLIPPER, debug, input, session } from '../app.ts';
+import { save as saveFile, writeSave } from '../save.ts';
 import { CUE_TUNING_DEFAULTS, cueTuning, rawLevel, type CueTuning } from '../audio/gap-cues.ts';
 import { mixer } from '../audio/mixer.ts';
 import { SFX_NAMES, sfxGain } from '../audio/sfx-data.ts';
@@ -248,6 +249,40 @@ export function createDebugPanel(game: Phaser.Game): GUI {
       'reset',
     )
     .name('reset all to defaults');
+
+  // Phase 5: try the unlocks and the assist offer without playing for them.
+  const meta = gui.addFolder('Save (Phase 5)').close();
+  const saved = () => {
+    writeSave();
+    game.events.emit(SAVE_CHANGED_EVENT);
+  };
+  meta
+    .add(
+      {
+        clear: () => {
+          saveFile.clears = Math.max(1, saveFile.clears);
+          session.clears = saveFile.clears;
+          saved();
+        },
+      },
+      'clear',
+    )
+    .name('pretend a clear (helmet + Hell mode)');
+  meta.add(saveFile, 'assist').name('assist mode').onChange(saved).listen();
+  meta
+    .add(
+      {
+        streak: () => {
+          const run = session.run;
+          saveFile.streak = { round: run ? roundNumber(run) : 1, deaths: 9 };
+          saveFile.assistOffered = false;
+          saveFile.assist = false;
+          saved();
+        },
+      },
+      'streak',
+    )
+    .name('9 deaths here (the next offers assist)');
 
   // Live readouts.
   const live = gui.addFolder('Live');

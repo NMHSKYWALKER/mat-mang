@@ -10,6 +10,7 @@
 
 import Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config.ts';
+import { shakeOn } from '../save.ts';
 
 export class Stage {
   /** Everything that turns negative at night. */
@@ -57,8 +58,9 @@ export class Stage {
     }
   }
 
-  /** Shakes both cameras for `seconds`, up to `px` pixels each way (a stronger shake wins). */
+  /** Shakes both cameras for `seconds`, up to `px` pixels each way (a stronger shake wins). Off with the switch or "reduce motion". */
   shake(seconds: number, px: number) {
+    if (!shakeOn()) return;
     if (this.shakeLeft <= 0 || px >= this.shakePx) {
       this.shakeLeft = seconds;
       this.shakePx = px;

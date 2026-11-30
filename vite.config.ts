@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { ART_DIR, buildArt } from './scripts/art/build.ts';
@@ -49,7 +50,18 @@ function remoteLog(): Plugin {
   };
 }
 
+/** The commit this build is from ("3596287", "+" if there are uncommitted changes), for the offline page's version line. */
+function buildId(): string {
+  const git = (args: string) => execSync(`git ${args}`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  try {
+    return git('rev-parse --short HEAD') + (git('status --porcelain --untracked-files=no') ? '+' : '');
+  } catch {
+    return '';
+  }
+}
+
 export default defineConfig({
+  define: { __BUILD__: JSON.stringify(buildId()) },
   // Relative asset paths: the build runs from any folder or host (GitHub Pages subpath included).
   base: './',
   plugins: [artPipeline(), remoteLog()],

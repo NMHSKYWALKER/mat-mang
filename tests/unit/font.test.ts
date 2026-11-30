@@ -2,7 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { composeVietnamese, missing, parseFont, renderText, toBMFont, VIETNAMESE_CAPITALS, VIETNAMESE_LOWERCASE } from '../../scripts/art/font.ts';
 import { getCourse } from '../../src/rounds/index.ts';
-import { DISH_TITLES, UI_TEXT } from '../../src/view/ui-text.ts';
+import { DISH_TITLES, SHARE_TEXT, TIMER_SAMPLE, UI_TEXT } from '../../src/view/ui-text.ts';
 import { SPEECH_LINES } from '../../src/view/speech-lines.ts';
 
 // A tiny font: 3×3 capitals, one-pixel marks.
@@ -81,6 +81,9 @@ describe('pixel font', () => {
       ...SPEECH_LINES.map((l) => l.text),
       ...getCourse().map((r) => r.address),
       '0123456789 · R hits B: slow', // the numbers on the cards, and the debug line
+      TIMER_SAMPLE, // Hell mode's timer and splits
+      ...Object.values(SHARE_TEXT),
+      'ĐÃ THÀNH GÀ LUỘC 47 LẦN · NMHSKYWALKER.GITHUB.IO/MAT-MANG', // a share card, all of it
     ];
     expect(missing(font, texts.join(''))).toEqual([]);
   });

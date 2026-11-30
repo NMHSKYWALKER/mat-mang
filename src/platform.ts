@@ -2,6 +2,15 @@
 
 export const params = new URLSearchParams(location.search);
 
+/** The system asks for less motion (the death card's drop; screen shake follows it unless switched: src/save.ts). */
+export function reducedMotion(): boolean {
+  try {
+    return matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
+
 export const isIOS =
   /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
 

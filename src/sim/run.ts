@@ -217,14 +217,18 @@ export function stepRun(s: RunState, input: InputFrame, t: Tuning, dt: number): 
     hitChicken(s, t, ev);
   }
 
-  // The husband's lunges start at fixed points; one he's too busy for is dropped.
+  // The husband's lunges start at fixed points; one he's too busy for is dropped. A longer crouch
+  // (warnScale, assist mode) starts earlier by what a sprint covers in the extra time, so it ends
+  // where the round expects and the lunge plays out on the same stretch of street.
   const p = s.pursuer;
   if (p.kind === 'husband') {
     for (const l of s.lunges) {
       if (l.done) continue;
-      if (l.x > c.x) break;
-      if (c.x - l.x > t.lungeLate) l.done = true;
-      else if (startLunge(p, l.warn ?? t.lungeWarn)) {
+      const warn = l.warn ?? t.lungeWarn;
+      const at = l.x - warn * (t.warnScale - 1) * t.sprintSpeed;
+      if (at > c.x) break;
+      if (c.x - at > t.lungeLate) l.done = true;
+      else if (startLunge(p, warn * t.warnScale)) {
         l.done = true;
         ev.crouched = true;
       }

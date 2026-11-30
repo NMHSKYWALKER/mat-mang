@@ -21,6 +21,7 @@ import { PC, type Dish } from './placeholders.ts';
 import type { Stage } from './stage.ts';
 import { capHeight, glyphOf, lineWidth, pixelText, place, setColour } from './text.ts';
 import { DISH_TITLES, UI_TEXT } from './ui-text.ts';
+import { formatTime } from '../meta/hell.ts';
 
 /**
  * The death card, top to bottom (screen px): the numbers in the top right corner, the dish's name
@@ -38,8 +39,12 @@ const CARD = {
   iconGap: 5,
   hintGap: 6,
 };
-/** The round banner, right-aligned in the top right: "ROUND n" at 2×. */
-const BANNER = { right: GAME_WIDTH - 8, top: 24 };
+/** The round banner, right-aligned in the top right: "ROUND n" at 2× (and in Hell mode, your split under it). */
+const BANNER = { right: GAME_WIDTH - 8, top: 24, splitGap: 6 };
+/** Hell mode's timer, where the dino keeps its score: "HI 5:58.10  6:02.31", top right. */
+const TIMER = { right: GAME_WIDTH - 8, top: 8, gap: 10, hiGap: 5 };
+/** The death card drops in from above and bounces once (s, px). */
+const CARD_DROP = { time: 0.3, from: -36 };
 /** It blinks three times (like the dino's score at every 100), holds, then fades in steps: [s, alpha]. */
 const BANNER_STEPS: ReadonlyArray<readonly [number, number]> = [
   [0.12, 1], [0.12, 0], [0.12, 1], [0.12, 0], [0.12, 1], [0.12, 0], [1.6, 1], [0.06, 0.66], [0.06, 0.33],
@@ -131,6 +136,11 @@ export class Hud {
   private readonly cardIcon: Phaser.GameObjects.Image;
   private readonly cardHint: Phaser.GameObjects.BitmapText;
   private readonly bannerTitle: Phaser.GameObjects.BitmapText;
+  private readonly bannerSplit: Phaser.GameObjects.BitmapText;
+  /** "HI", your best, and the clock. */
+  private readonly timerText: Phaser.GameObjects.BitmapText[];
+  private cardAt = -Infinity;
+  private cardDrop = true;
   private readonly boss: Phaser.GameObjects.Container;
   private readonly bossName: Phaser.GameObjects.BitmapText;
   private readonly bossTitle: Phaser.GameObjects.BitmapText;
@@ -170,6 +180,8 @@ export class Hud {
 
     // Top right, leaving the top left to the auntie's speech bubble as she drops from the sky.
     this.bannerTitle = pixelText(scene, '', ink, 2).setScrollFactor(0).setDepth(12).setAlpha(0);
+    this.bannerSplit = pixelText(scene, '', ink).setScrollFactor(0).setDepth(12).setAlpha(0);
+    this.timerText = [0, 1, 2].map(() => pixelText(scene, '', ink).setScrollFactor(0).setDepth(12).setVisible(false));
 
     this.bossName = pixelText(scene, '', ink, 3, 1);
     this.bossTitle = pixelText(scene, BOSS.title, ink, 1, 2);
@@ -187,6 +199,8 @@ export class Hud {
       this.edge,
       this.card,
       this.bannerTitle,
+      this.bannerSplit,
+      ...this.timerText,
       this.boss,
       this.hint,
       this.debugHud,
@@ -195,7 +209,7 @@ export class Hud {
     ]);
   }
 
-  showCard(dish: Dish, opts: { round: number; deaths: number; touch: boolean; night: boolean; time: number }) {
+  showCard(dish: Dish, opts: { round: number; deaths: number; touch: boolean; night: boolean; time: number; drop?: boolean }) {
     const pal = palette(opts.night);
     const cx = GAME_WIDTH / 2;
 
@@ -243,6 +257,9 @@ export class Hud {
 
     this.card.setVisible(true);
     this.cardShown = dish;
+    this.cardAt = opts.time;
+    this.cardDrop = opts.drop ?? true;
+    this.card.y = this.cardDrop ? CARD_DROP.from : 0;
   }
 
   hideCard() {
@@ -252,10 +269,31 @@ export class Hud {
     this.cardShown = null;
   }
 
-  /** The round's banner in the top right (on entering it, or restarting from its sign). */
-  banner(round: number, time: number) {
+  /** The round's banner in the top right (on entering it, or restarting from its sign); in Hell mode, the split under it. */
+  banner(round: number, time: number, split: string | null = null) {
+    const cap = capHeight(this.bannerTitle.scene);
     place(this.bannerTitle.setText(`${UI_TEXT.round} ${round}`), BANNER.right, BANNER.top, 'right');
+    place(this.bannerSplit.setText(split ?? ''), BANNER.right, BANNER.top + cap * 2 + BANNER.splitGap, 'right');
     this.bannerAt = time;
+  }
+
+  /**
+   * Hell mode's timer (null hides it): "HI" and your best in grey, then the clock in ink, like the
+   * dino's score. Stopped at the finish line, it blinks.
+   */
+  timer(seconds: number | null, best: number | null, opts: { night: boolean; stopped: boolean; time: number }) {
+    const on = seconds !== null && !(opts.stopped && Math.floor(opts.time * 4) % 2 === 1);
+    for (const t of this.timerText) t.setVisible(on);
+    if (!on) return;
+    const pal = palette(opts.night);
+    const [hi, bestText, now] = this.timerText as [Phaser.GameObjects.BitmapText, Phaser.GameObjects.BitmapText, Phaser.GameObjects.BitmapText];
+    place(setColour(now.setText(formatTime(seconds)), pal.ink), TIMER.right, TIMER.top, 'right');
+    hi.setVisible(best !== null);
+    bestText.setVisible(best !== null);
+    if (best === null) return;
+    const bestRight = now.x - TIMER.gap;
+    place(setColour(bestText.setText(formatTime(best)), pal.mid), bestRight, TIMER.top, 'right');
+    place(setColour(hi.setText(UI_TEXT.hi), pal.mid), bestText.x - TIMER.hiGap, TIMER.top, 'right');
   }
 
   hideBanner() {
@@ -305,6 +343,12 @@ export class Hud {
     // The banner blinks, holds, then fades out. The boss card is ink too.
     const a = bannerAlpha(opts.time - this.bannerAt);
     setColour(this.bannerTitle, pal.ink).setAlpha(a);
+    setColour(this.bannerSplit, pal.ink).setAlpha(a);
+    // The death card drops in and bounces once: the clatter, without a sound.
+    if (this.cardShown) {
+      const k = Phaser.Math.Clamp((opts.time - this.cardAt) / CARD_DROP.time, 0, 1);
+      this.card.y = this.cardDrop ? Math.round(CARD_DROP.from * (1 - Phaser.Math.Easing.Bounce.Out(k))) : 0;
+    }
     setColour(this.bossName, pal.ink);
     setColour(this.bossTitle, pal.ink);
 
