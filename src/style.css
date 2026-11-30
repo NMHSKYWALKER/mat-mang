@@ -71,6 +71,14 @@ body,
 body.touch #touch {
   display: block;
 }
+/* Android selects text on a long press unless every element says no (touch.ts also cancels
+   selectstart). */
+#touch,
+#touch * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 #touch .zone {
   position: absolute;
   top: 0;
@@ -90,12 +98,10 @@ body.touch #touch {
   bottom: var(--btn-bottom);
   width: var(--btn);
   height: var(--btn);
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: calc(var(--btn) * 0.46);
-  color: var(--ink);
+  /* The pixel key (src/input/pad-art.ts sets --art and --art-on) in the page's ink. */
+  background: var(--ink);
+  -webkit-mask: var(--art) center / 100% 100% no-repeat;
+  mask: var(--art) center / 100% 100% no-repeat;
   opacity: var(--pad-opacity);
   transition: opacity 60ms;
   pointer-events: none;
@@ -108,7 +114,8 @@ body.touch #touch {
 }
 .pad-btn.on {
   opacity: min(1, calc(var(--pad-opacity) + 0.32));
-  background: color-mix(in srgb, var(--ink) 14%, transparent);
+  -webkit-mask-image: var(--art-on);
+  mask-image: var(--art-on);
 }
 .act-hint {
   position: absolute;

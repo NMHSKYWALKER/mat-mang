@@ -3,6 +3,7 @@
 
 import { rlog } from '../debug/remote-log.ts';
 import { touchTuning } from '../sim/tuning.ts';
+import { paintPadButtons } from './pad-art.ts';
 import { ActionGesture, PadGesture, type ActionState } from './gestures.ts';
 import type { Input } from './input.ts';
 
@@ -14,6 +15,7 @@ export function attachTouch(input: Input, root: HTMLElement): () => void {
   const btnLeft = root.querySelector<HTMLElement>('[data-dir="left"]');
   const btnRight = root.querySelector<HTMLElement>('[data-dir="right"]');
   if (!pad || !act || !btnLeft || !btnRight) throw new Error('touch zones missing from index.html');
+  paintPadButtons(btnLeft, btnRight);
 
   const padGesture = new PadGesture();
   const actGesture = new ActionGesture(touchTuning);
@@ -70,6 +72,8 @@ export function attachTouch(input: Input, root: HTMLElement): () => void {
     applyPad(padGesture.clear());
     applyAct(actGesture.clear());
   };
+  // No context menu, and no text selection: Android's long press selects text even under
+  // user-select: none.
   const noMenu = (e: Event) => e.preventDefault();
   // Fingers lifted during a rotation may never send pointerup.
   const orientation = matchMedia('(orientation: portrait)');
@@ -81,6 +85,7 @@ export function attachTouch(input: Input, root: HTMLElement): () => void {
   window.addEventListener('pointercancel', onUp);
   window.addEventListener('blur', releaseAll);
   root.addEventListener('contextmenu', noMenu);
+  root.addEventListener('selectstart', noMenu);
   orientation.addEventListener('change', releaseAll);
   return () => {
     orientation.removeEventListener('change', releaseAll);
@@ -91,6 +96,7 @@ export function attachTouch(input: Input, root: HTMLElement): () => void {
     window.removeEventListener('pointercancel', onUp);
     window.removeEventListener('blur', releaseAll);
     root.removeEventListener('contextmenu', noMenu);
+    root.removeEventListener('selectstart', noMenu);
     releaseAll();
   };
 }
