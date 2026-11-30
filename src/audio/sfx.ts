@@ -5,7 +5,7 @@ import Phaser from 'phaser';
 import { ZZFX } from 'zzfx';
 import { SFX, renderSfx, type SfxDef, type SfxName } from './sfx-data.ts';
 
-export { SFX, type SfxName } from './sfx-data.ts';
+export { SFX, sfxGain, type SfxName } from './sfx-data.ts';
 
 export const sfxKey = (name: SfxName) => `sfx/${name}`;
 

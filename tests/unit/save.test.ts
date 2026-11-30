@@ -26,6 +26,14 @@ describe('the save file', () => {
     expect(parseSave('{broken')).toEqual(freshSave());
   });
 
+  it('keeps the volume sliders, full for a save from before them, and clamps nonsense', () => {
+    expect(freshSave()).toMatchObject({ soundVolume: 100, musicVolume: 100 });
+    expect(parseSave(JSON.stringify({ ...freshSave(), soundVolume: 35, musicVolume: 0 }))).toMatchObject({ soundVolume: 35, musicVolume: 0 });
+    expect(parseSave(JSON.stringify(v1))).toMatchObject({ soundVolume: 100, musicVolume: 100 });
+    expect(parseSave(JSON.stringify({ ...freshSave(), soundVolume: 250, musicVolume: 'loud' }))).toMatchObject({ soundVolume: 100, musicVolume: 100 });
+    expect(parseSave(JSON.stringify({ ...freshSave(), soundVolume: -4, musicVolume: 42.6 }))).toMatchObject({ soundVolume: 0, musicVolume: 43 });
+  });
+
   it('upgrades a version 1 save: everything kept, the new things at their defaults', () => {
     const s = parseSave(JSON.stringify(v1));
     expect(s).toMatchObject({ ...v1, v: SAVE_VERSION, hellClears: 0, hellBest: null, assist: false, assistOffered: false, shake: null });

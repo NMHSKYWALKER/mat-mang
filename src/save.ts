@@ -27,6 +27,9 @@ export interface SaveData {
   /** The offline page's switches (src/audio/mixer.ts); M flips both. */
   sound: boolean;
   music: boolean;
+  /** The volume sliders (Thực đơn and the pause card), 0–100. Added after version 2 shipped. */
+  soundVolume: number;
+  musicVolume: number;
   // Version 2 (Phase 5):
   /** Hell mode runs finished. */
   hellClears: number;
@@ -50,6 +53,8 @@ export function freshSave(): SaveData {
     clears: 0,
     sound: true,
     music: true,
+    soundVolume: 100,
+    musicVolume: 100,
     hellClears: 0,
     hellBest: null,
     assist: false,
@@ -60,6 +65,8 @@ export function freshSave(): SaveData {
 }
 
 const count = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0);
+/** A slider's level, 0–100 (anything else: full). */
+const volume = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) ? Math.round(Math.min(100, Math.max(0, n))) : 100);
 const seconds = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0;
 
 function readHellBest(raw: unknown): HellBest | null {
@@ -85,6 +92,8 @@ export function parseSave(text: string | null): SaveData {
     // Added after version 1 shipped: a save without them keeps the default (on).
     if (typeof raw.sound === 'boolean') save.sound = raw.sound;
     if (typeof raw.music === 'boolean') save.music = raw.music;
+    save.soundVolume = volume(raw.soundVolume);
+    save.musicVolume = volume(raw.musicVolume);
     // Version 2. A version 1 save has none of these, so it gets the defaults.
     save.hellClears = count(raw.hellClears);
     save.hellBest = readHellBest(raw.hellBest);
@@ -121,7 +130,7 @@ export function writeSave(): void {
  * switches (sound, music, assist, shake) are settings, not progress, so they stay.
  */
 export function deleteSave(): void {
-  const keep = { sound: save.sound, music: save.music, assist: save.assist, shake: save.shake };
+  const keep = { sound: save.sound, music: save.music, soundVolume: save.soundVolume, musicVolume: save.musicVolume, assist: save.assist, shake: save.shake };
   Object.assign(save, freshSave(), keep);
   writeSave();
 }

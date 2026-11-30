@@ -1,7 +1,8 @@
 // The Thực đơn page: a restaurant menu in the offline page's style, opened by its "Details" button.
 // - The three dishes with their art and how many times you've been each (where a menu has prices),
 //   and a Share button (src/ui/share.ts). One you haven't been turned into yet is "???", with a hint.
-// - Finishes, your Hell mode best, the assist and screen-shake switches, the credits.
+// - Finishes, your Hell mode best, the Sound and Music volume sliders (src/ui/volume.ts), the
+//   assist and screen-shake switches, the credits.
 // - "Delete save", which asks first, in the page's own style (no browser pop-up).
 // It works with the keyboard (Tab, Enter or Space, Esc to close) and with touch.
 
@@ -10,6 +11,7 @@ import { formatTime } from '../meta/hell.ts';
 import { DISH_IDS, DISH_NAMES, deleteSave, save, shakeOn, totalDeaths, writeSave, type DishId } from '../save.ts';
 import { paintDish } from './atlas.ts';
 import { shareDish } from './share.ts';
+import { mountVolumeSliders } from './volume.ts';
 
 /** Under each dish, deadpan, like a menu's descriptions. */
 export const DISH_NOTES: Record<DishId, string> = {
@@ -47,6 +49,7 @@ export class MenuPage {
     this.toast = toast;
     // Nothing in here is a start tap on the offline page underneath.
     this.root.addEventListener('pointerup', (e) => e.stopPropagation());
+    mountVolumeSliders(el('menu-volume'), game);
     this.root.addEventListener('click', (e) => {
       if (e.target === this.root) this.close(); // a tap outside the card
     });

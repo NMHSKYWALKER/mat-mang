@@ -618,6 +618,88 @@ body.night .details:focus-visible {
 #pause.counting {
   background: color-mix(in srgb, var(--paper) 25%, transparent);
 }
+#pause.counting #pause-volume {
+  visibility: hidden;
+}
+
+/* ---------- the volume sliders (src/ui/volume.ts): Thực đơn and the pause card ---------- */
+
+.volume {
+  display: grid;
+  gap: 0.35em;
+  margin: 0.4em 0 0.6em;
+}
+.volume-row {
+  display: grid;
+  grid-template-columns: 4.2em minmax(0, 1fr) 3em;
+  align-items: center;
+  gap: 0.8em;
+  max-width: 22em;
+  cursor: pointer;
+}
+.volume-value {
+  font-family: var(--font);
+  font-size: 1.15em;
+  text-align: right;
+  opacity: 0.8;
+}
+/* A flat pixel track and a square thumb, in the page's ink (night inverts with it). */
+.volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 22px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none; /* a drag moves the slider, not the page */
+}
+.volume-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--ink);
+  opacity: 0.9;
+}
+.volume-slider::-moz-range-track {
+  height: 4px;
+  background: var(--ink);
+}
+.volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 18px;
+  margin-top: -7px;
+  background: var(--ink);
+  border: 2px solid var(--paper);
+  border-radius: 0;
+}
+.volume-slider::-moz-range-thumb {
+  width: 12px;
+  height: 16px;
+  background: var(--ink);
+  border: 2px solid var(--paper);
+  border-radius: 0;
+}
+.volume-slider.muted {
+  opacity: 0.45;
+}
+.volume-slider:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+/* On the pause card: the card's pixel font, centred under the hint. */
+#pause-volume {
+  justify-items: center;
+  margin: 0.9em auto 0;
+  font-size: clamp(16px, 3.6vh, 22px);
+  cursor: default;
+}
+#pause-volume .volume-row {
+  width: min(22em, 70vw);
+}
+#pause-volume .volume-name {
+  text-align: left;
+}
 
 /* ---------- the death card's assist offer ---------- */
 

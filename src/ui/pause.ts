@@ -2,17 +2,22 @@
 // The game also pauses itself when the tab or app is hidden, or when Android's back gesture
 // leaves fullscreen. A press (or a tap, or Continue) goes on after a short count-in, so you're
 // not dropped straight into a lunge. Quit goes back to the offline page (the sign is kept).
+// The card also has the Sound and Music volume sliders (src/ui/volume.ts): touching them, or the
+// arrow keys on a focused one, doesn't go on.
 //
 // Pausing pauses the whole chase scene (Phaser stops its update, its animations and its timers),
 // so nothing moves and the simulation's clock (Hell mode's timer) stands still.
 
 import type Phaser from 'phaser';
 import { QUIT_EVENT, input, session } from '../app.ts';
+import { mountVolumeSliders } from './volume.ts';
 
 /** The count-in after a pause: these, this long each (s). */
 export const COUNT_IN = ['3', '2', '1'] as const;
 export const COUNT_STEP = 0.35;
 const SCENE = 'Chase';
+/** Keys a focused slider uses. */
+const SLIDER_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']);
 
 function el<T extends HTMLElement = HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -37,6 +42,7 @@ export class PauseControl {
 
   constructor(game: Phaser.Game) {
     this.game = game;
+    mountVolumeSliders(el('pause-volume'), game);
     // (No stopPropagation on pointerup here or on the card: the touch controls release a held ◀ ▶
     // on any pointerup, and a thumb lifted over the card must still let go.)
     this.button.addEventListener('click', (e) => {
@@ -48,6 +54,7 @@ export class PauseControl {
     // down on ◀ ▶ and lifts over the card isn't a tap on it.
     this.card.addEventListener('click', (e) => {
       if (e.target instanceof HTMLButtonElement) return;
+      if (e.target instanceof Element && e.target.closest('.volume')) return; // the sliders
       this.goOn();
     });
     el('pause-go').addEventListener('click', (e) => {
@@ -123,6 +130,8 @@ export class PauseControl {
   }
 
   private resume() {
+    // A slider still focused would take the arrow keys away from the chicken.
+    if (document.activeElement instanceof HTMLElement && this.card.contains(document.activeElement)) document.activeElement.blur();
     this.card.hidden = true;
     this.card.classList.remove('counting');
     // Presses made while paused don't carry into the game (keys still held do).
@@ -154,8 +163,16 @@ export class PauseControl {
   }
 
   private onKey(e: KeyboardEvent) {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return; // typing in ?debug
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // A focused volume slider on the card: its keys move it (held arrows repeat), and nothing
+    // reaches the game. Other keys work the card as usual.
+    const slider = session.paused && !this.counting && e.target instanceof HTMLInputElement && e.target.type === 'range' && this.card.contains(e.target);
+    if (slider && SLIDER_KEYS.has(e.code)) {
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (e.repeat) return;
+    if (!slider && (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) return; // typing in ?debug
     const pauseKey = e.code === 'Escape' || e.code === 'KeyP';
     if (!session.paused) {
       if (pauseKey && this.canPause) {
@@ -176,7 +193,7 @@ export class PauseControl {
       return;
     }
     // On the card: the keys work the card, and nothing reaches the game.
-    if (e.code === 'Tab') return; // to Continue and Quit
+    if (e.code === 'Tab') return; // to the sliders, Continue and Quit
     const onButton = e.target instanceof HTMLButtonElement && this.card.contains(e.target);
     if (onButton && (e.code === 'Enter' || e.code === 'Space')) return; // that button's click
     e.stopImmediatePropagation();
