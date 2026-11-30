@@ -427,10 +427,14 @@ export class ChaseScene extends Phaser.Scene {
     const c = this.run.chicken;
     if (ev.jumped) this.sfx('jump');
     if (ev.fluttered) this.sfx('flutter');
+    // A stumble: an obstacle, the husband lying in the road, or one of her slippers (rounds 4–5).
     if (ev.hit) {
       this.sfx('hit');
       this.juice.stumble(c.x, c.y);
     }
+    if (ev.slipperHit) this.stage.shake(0.1, 2);
+    // "Đứng lại!" is her throw's warning: it stays up exactly as long as the wind-up.
+    if (ev.wound) this.say('auntie-throw', this.run.windUp?.warn);
     if (ev.landed) this.juice.dustAt(c.x, 3, 4, 28);
     if (ev.auntieLanded) {
       this.startLines('auntie'); // "Đứng lại!", calm
@@ -625,6 +629,7 @@ export class ChaseScene extends Phaser.Scene {
       pursuerX: L(this.prev.px, run.pursuer.x, alpha),
       pursuerY: L(this.prev.py, run.pursuer.y, alpha),
       dogX: run.dog ? L(this.prev.dx, run.dog.x, alpha) : 0,
+      lag: (1 - alpha) * SIM_DT,
     };
   }
 

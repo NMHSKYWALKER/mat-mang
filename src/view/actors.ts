@@ -1,5 +1,6 @@
 // The characters: the chicken (art/chicken.art), the auntie (art/auntie.art) and her shadow during
-// the Drop, the husband (art/husband.art), Cậu Vàng (art/cauvang.art) and the thrown flip-flop. All on the front layer: they keep their colours at night.
+// the Drop, the husband (art/husband.art), Cậu Vàng (art/cauvang.art) and the thrown flip-flops
+// (the cutscene's, and the ones she throws in rounds 4–5). All on the front layer: they keep their colours at night.
 //
 // update() poses them from the simulation (positions come in interpolated between sim steps).
 // The cutscenes (src/scenes/cutscenes.ts) pose them directly with the show*() methods instead.
@@ -43,6 +44,10 @@ const DOG_ANIMS: Record<DogShow, string> = {
 };
 /** His leap frames are drawn with his underside this high (px), the default dogBottom. */
 const DOG_LEAP_DRAWN = 18;
+/** Her throw animation lets go of the flip-flop this long in, at its own speed (after throw2: frame 6 at 12 fps). */
+const THROW_RELEASE = 5 / 12;
+/** After a release she holds her follow-through this long before running on (s). */
+const FOLLOW_THROUGH = 0.3;
 
 export interface ActorPositions {
   chickenX: number;
@@ -50,6 +55,8 @@ export interface ActorPositions {
   pursuerX: number;
   pursuerY: number;
   dogX: number;
+  /** s the drawing is behind the simulation (interpolation), for what's drawn straight from it (the flying slippers). */
+  lag: number;
 }
 
 export class ActorsView {
@@ -59,6 +66,10 @@ export class ActorsView {
   readonly slipper: Phaser.GameObjects.Sprite;
   readonly dog: Phaser.GameObjects.Sprite;
   private readonly shadow: Phaser.GameObjects.Graphics;
+  /** The flip-flops she throws in rounds 4–5, one sprite each (made as needed). */
+  private readonly thrown: Phaser.GameObjects.Sprite[] = [];
+  private readonly scene: Phaser.Scene;
+  private readonly stage: Stage;
   /** The animations she's playing, in order (the last one loops); see showAuntie. */
   private auntieSeq = '';
   /** The same for the husband; see showHusband. */
@@ -67,6 +78,8 @@ export class ActorsView {
   private caughtAt: number | null = null;
 
   constructor(scene: Phaser.Scene, stage: Stage) {
+    this.scene = scene;
+    this.stage = stage;
     this.shadow = scene.add.graphics().setDepth(3);
     // The chicken is drawn behind her, so when she holds it her fist covers its feet.
     this.chicken = scene.add.sprite(0, GROUND_Y, 'sprites', 'chicken/idle').setDepth(4);
@@ -158,6 +171,33 @@ export class ActorsView {
     this.shadow.fillStyle(COLORS.ink, alpha).fillEllipse(Math.round(x), GROUND_Y + 1, radius * 2, Math.max(4, radius * 0.6));
   }
 
+  /** Just after a release: the newest slipper only just left her hand. */
+  private followingThrough(run: RunState): boolean {
+    const last = run.slippers[run.slippers.length - 1];
+    return !!last && last.state === 'flying' && last.t < FOLLOW_THROUGH;
+  }
+
+  /** Her flip-flops: spinning through the air, then lying in the road. */
+  private showThrown(run: RunState, lag: number) {
+    run.slippers.forEach((sl, i) => {
+      let sprite = this.thrown[i];
+      if (!sprite) {
+        sprite = this.scene.add.sprite(0, 0, 'sprites', 'slipper/spin1').setDepth(6);
+        this.stage.front.add(sprite);
+        this.thrown.push(sprite);
+      }
+      if (sl.state === 'down') {
+        sprite.anims.stop();
+        sprite.setFrame('slipper/spin3');
+      } else if (!sprite.anims.isPlaying) sprite.play('slipper/spin');
+      // Its box's centre is 3 px over its bottom edge; lying down, the sprite rests on the road (as in the cutscene).
+      const x = sl.x - sl.vx * lag;
+      const y = sl.y - sl.vy * lag;
+      sprite.setPosition(Math.round(x), Math.round(GROUND_Y - Math.max(0, y) - 3)).setVisible(true);
+    });
+    for (let i = run.slippers.length; i < this.thrown.length; i++) this.thrown[i]!.setVisible(false);
+  }
+
   /** Everything posed from the simulation (play, and a catch playing out). */
   update(run: RunState, pos: ActorPositions, t: Tuning, time: number) {
     this.beginFrame();
@@ -198,6 +238,9 @@ export class ActorsView {
         this.showAuntie(x, y, how === 'drop' ? ['auntie/land', 'auntie/hold'] : ['auntie/grab', 'auntie/hold']);
       } else if (p.state === 'landed') {
         this.showAuntie(x, y, ['auntie/land']);
+      } else if (run.windUp || this.followingThrough(run)) {
+        // A slipper: her throw, still on the move, stretched so it lets go as the warning ends.
+        this.showAuntie(x, y, ['auntie/throw'], { timeScale: run.windUp ? THROW_RELEASE / run.windUp.warn : 1 });
       } else {
         // Her legs blur faster the faster she runs.
         this.showAuntie(x, y, ['auntie/run'], { timeScale: Phaser.Math.Clamp(p.vx / pursuerBaseSpeed(t), 0.4, 1.6) });
@@ -279,6 +322,8 @@ export class ActorsView {
         chickenY = GROUND_Y;
       }
     }
+
+    this.showThrown(run, pos.lag);
 
     // The run cycle speeds up and slows down with the chicken.
     const timeScale = anim === 'chicken/run' ? Math.max(0.4, Math.abs(c.vx) / t.sprintSpeed) : 1;

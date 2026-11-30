@@ -13,6 +13,7 @@ import { chickenBox } from '../sim/chicken.ts';
 import { gapInHits, gapSeconds } from '../sim/gap.ts';
 import { isSolid } from '../sim/obstacles.ts';
 import { bellyBox } from '../sim/pursuer.ts';
+import { slipperBox } from '../sim/throws.ts';
 import { dogBox } from '../sim/dog.ts';
 import { runGap, type RunState } from '../sim/run.ts';
 import type { Tuning } from '../sim/tuning.ts';
@@ -400,6 +401,7 @@ export class Hud {
       }
       if (p.kind === 'husband') box(bellyBox(p, t), p.state === 'dive' ? 0x3a7bd5 : RED);
       if (run.dog && run.dog.state === 'leap') box(dogBox(run.dog, t), RED);
+      for (const sl of run.slippers) if (sl.state === 'flying') box(slipperBox(sl), RED);
       world.lineStyle(1, 0x3a7bd5).lineBetween(pursuerX + t.grabReach, GROUND_Y - 40, pursuerX + t.grabReach, GROUND_Y);
       if (p.lunge && (p.state === 'dash' || p.state === 'dive')) {
         world.lineStyle(1, RED).lineBetween(p.lunge.target, GROUND_Y - 6, p.lunge.target, GROUND_Y + 4);

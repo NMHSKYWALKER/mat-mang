@@ -17,6 +17,13 @@ export interface LungeDef {
   warn?: number;
 }
 
+/** A slipper: the auntie winds up and throws when the chicken passes `at` (src/sim/throws.ts). */
+export interface ThrowDef {
+  at: number;
+  /** Seconds of warning (her wind-up and bubble); defaults to the round's `throwWarn`, then tuning. */
+  warn?: number;
+}
+
 /** Cậu Vàng: the husband yells at `yellAt`; the dog hides in a bush centred on `bush`. */
 export interface DogDef {
   yellAt: number;
@@ -43,6 +50,10 @@ export interface Round {
   lunges: LungeDef[];
   /** Default crouch for this round's lunges (s), or null for the tuning default. */
   lungeWarn: number | null;
+  /** The auntie's slippers (rounds 4–5). */
+  throws: ThrowDef[];
+  /** Default warning for this round's throws (s), or null for the tuning default. */
+  throwWarn: number | null;
   props: PropDef[];
   dog: DogDef | null;
 }
@@ -56,6 +67,8 @@ export const END_CLEARANCE = 300;
 export const MIN_SPACING = 60;
 /** Closest two lunges may be (px): time to dodge one, hop over him and get going again. */
 export const LUNGE_SPACING = 500;
+/** Closest two throws may be (px): one slipper at a time, with room to get going again. */
+export const THROW_SPACING = 500;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -122,6 +135,26 @@ export function parseRound(raw: unknown): Round {
   const lungeWarn = raw.lungeWarn === undefined ? null : raw.lungeWarn;
   if (lungeWarn !== null && !isPos(lungeWarn)) errors.push('lungeWarn: must be a positive number');
 
+  const throws: ThrowDef[] = [];
+  if (raw.throws !== undefined) {
+    if (!Array.isArray(raw.throws)) errors.push('throws: must be a list');
+    else {
+      if (pursuer !== 'auntie' && raw.throws.length) errors.push('throws: only the auntie throws slippers');
+      let prev = -Infinity;
+      raw.throws.forEach((th: unknown, i) => {
+        const at = `throws[${i}]`;
+        if (!isObj(th) || !isNum(th.at)) return void errors.push(`${at}: needs a number "at"`);
+        if (th.warn !== undefined && !isPos(th.warn)) errors.push(`${at}: warn must be a positive number`);
+        if (th.at < DROP_CLEARANCE || th.at > lastX) errors.push(`${at}: at must be between ${DROP_CLEARANCE} and ${lastX}`);
+        if (th.at - prev < THROW_SPACING) errors.push(`${at}: only ${Math.round(th.at - prev)} px after the one before (min ${THROW_SPACING}, in order)`);
+        prev = th.at;
+        throws.push({ at: th.at, ...(th.warn !== undefined ? { warn: th.warn as number } : {}) });
+      });
+    }
+  }
+  const throwWarn = raw.throwWarn === undefined ? null : raw.throwWarn;
+  if (throwWarn !== null && !isPos(throwWarn)) errors.push('throwWarn: must be a positive number');
+
   const props: PropDef[] = [];
   if (raw.props !== undefined) {
     if (!Array.isArray(raw.props)) errors.push('props: must be a list');
@@ -155,6 +188,8 @@ export function parseRound(raw: unknown): Round {
     obstacles,
     lunges,
     lungeWarn: lungeWarn as number | null,
+    throws,
+    throwWarn: throwWarn as number | null,
     props,
     dog,
   };

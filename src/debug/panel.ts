@@ -124,6 +124,15 @@ const GROUPS: Array<[string, Slider[]]> = [
     ],
   ],
   [
+    'Auntie: slippers (rounds 4–5)',
+    [
+      ['throwWarn', 0.1, 1.5, 0.01, 'warning before the release (default, s)'],
+      ['slipperSpeed', 200, 900, 5, 'flight speed (px/s)'],
+      ['slipperHeight', 0, 40, 1, 'flies this high (bottom, px)'],
+      ['throwLate', 0, 600, 5, 'drop a throw this late (px)'],
+    ],
+  ],
+  [
     'Cậu Vàng',
     [
       ['dogTrigger', 20, 300, 1, 'leaps when you are this close (px)'],

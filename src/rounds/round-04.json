@@ -19,5 +19,7 @@
     { "kind": "stool", "x": 4400 },
     { "kind": "clothesline", "x": 4650 },
     { "kind": "pot", "x": 5000 }
-  ]
+  ],
+  "throwWarn": 0.75,
+  "throws": [{ "at": 2150 }, { "at": 5000 }]
 }

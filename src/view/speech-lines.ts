@@ -51,6 +51,14 @@ export const SPEECH_LINES = [
     shout: true,
   },
   {
+    id: 'auntie-throw',
+    who: 'auntie',
+    text: 'Đứng lại!',
+    meaning: 'Stop right there! (the user, 2026-11-30: her usual line as the throw\'s warning)',
+    when: 'Rounds 4–5: she winds up to throw a slipper. It is the warning, so it stays up exactly as long as the wind-up.',
+    shout: true,
+  },
+  {
     id: 'auntie-ong-oi',
     who: 'auntie',
     text: 'Ông ơi!',

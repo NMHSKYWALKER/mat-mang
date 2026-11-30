@@ -316,6 +316,32 @@ test('night: the street inverts, the characters keep their colours', async ({ pa
   expect(errors).toEqual([]);
 });
 
+test('round 4: the auntie warns, then throws a slipper; standing up, it hits (the chicken’s hit, a stumble)', async ({ page }, testInfo) => {
+  test.skip(!ONE_PER_ENGINE.includes(testInfo.project.name), 'one run per engine is enough');
+  test.setTimeout(90_000);
+  const errors = watchErrors(page);
+  const { touch } = setup(testInfo);
+  await startAt(page, 4, touch);
+  // The bot plays up to her first wind-up (it ducks slippers), then nobody ducks: god mode keeps her from catching it.
+  await page.evaluate(() => window.__mm!.setDebug({ autopilot: true, god: true, timeScale: 3 }));
+  await expect.poll(async () => (await run(page)).windUp, { timeout: 40_000, intervals: [20] }).toBe(true);
+  await page.evaluate(() => window.__mm!.setDebug({ autopilot: false, timeScale: 1 }));
+  // The warning, like his "Hự!": her wind-up with "Đứng lại!" over her head.
+  expect(await page.evaluate(() => window.__mm!.said())).toContain('auntie-throw');
+  await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-7a-slipper-warning.png` });
+  if (!touch) await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await run(page)).slippers, { intervals: [20] }).toEqual(['flying']);
+  await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-7b-slipper-flying.png` });
+  const before = (await page.evaluate(() => window.__mm!.sounds())).filter((k) => k === 'sfx/hit').length;
+  await expect.poll(async () => (await run(page)).hits, { timeout: 5_000, intervals: [20] }).toBe(1);
+  if (!touch) await page.keyboard.up('ArrowRight');
+  expect((await page.evaluate(() => window.__mm!.chicken()))!.stumbling).toBe(true);
+  const after = (await page.evaluate(() => window.__mm!.sounds())).filter((k) => k === 'sfx/hit').length;
+  expect(after).toBe(before + 1);
+  await expect.poll(async () => (await run(page)).slippers, { timeout: 5_000 }).toEqual(['down']);
+  expect(errors).toEqual([]);
+});
+
 test('the slipper: end of round 5, night falls, the husband walks in', async ({ page }, testInfo) => {
   test.skip(!ONE_PER_ENGINE.includes(testInfo.project.name), 'one run per engine is enough');
   test.setTimeout(90_000);
@@ -328,13 +354,15 @@ test('the slipper: end of round 5, night falls, the husband walks in', async ({ 
   await expect.poll(async () => (await run(page)).flow, { timeout: 30_000 }).toBe('play');
   expect(await run(page)).toMatchObject({ round: 6, night: true, pursuerKind: 'husband', checkpoint: 6, deaths: 0 });
   const sounds = await page.evaluate(() => window.__mm!.sounds());
-  // The music stops dead on the bonk; in the silence, the husband's entrance plays over his boss
-  // card; the chase starts from the top with the night.
-  const stop = sounds.lastIndexOf('music/stop');
+  // On the bonk the chicken's hit plays and the chase drops to its quiet breakdown (it doesn't
+  // stop); the husband's entrance plays over his boss card; the chase plays on into the night.
+  const bonk = sounds.lastIndexOf('music/chase@83.14');
   const entrance = sounds.indexOf('sfx/entrance');
-  expect(stop).toBeGreaterThan(-1);
-  expect(entrance).toBeGreaterThan(stop);
-  expect(sounds.slice(entrance)).toContain('music/chase');
+  expect(bonk).toBeGreaterThan(-1);
+  expect(sounds[bonk - 1]).toBe('sfx/hit');
+  expect(entrance).toBeGreaterThan(bonk);
+  expect(sounds.slice(bonk)).not.toContain('music/stop');
+  expect(sounds.slice(entrance)).not.toContain('music/chase');
   expect(await page.evaluate(() => window.__mm!.music())).toEqual({ loop: 'chase', muffled: false });
   const said = await page.evaluate(() => window.__mm!.said());
   for (const line of ['auntie-dung-lai-1', 'auntie-ong-oi', 'husband-burp']) expect(said).toContain(line);

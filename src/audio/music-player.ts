@@ -65,7 +65,7 @@ export class MusicPlayer {
     for (const c of MUSIC_CUES[moment]) {
       switch (c.do) {
         case 'loop':
-          this.playLoop(c.id, { restart: c.restart, after: c.afterSting && c.afterSting === lastSting.id ? lastSting.length : 0, fadeIn: c.fadeIn });
+          this.playLoop(c.id, { restart: c.restart, after: c.afterSting && c.afterSting === lastSting.id ? lastSting.length : 0, fadeIn: c.fadeIn, startAt: c.startAt });
           break;
         case 'sting':
           lastSting = { id: c.id, length: this.sting(c.id) };
@@ -101,9 +101,9 @@ export class MusicPlayer {
    * Plays a loop. If it's already the one playing, it carries on where it is (a restart after a
    * death doesn't start the track over); `restart` starts it from the top anyway.
    * `after` (s) holds it silent that long first, then fades it in (over `fadeIn` s if given).
-   * A fresh start begins at the slot's `startAt` (src/audio/music.ts).
+   * `startAt` (s into the source) is where a fresh start begins, instead of the slot's own.
    */
-  private playLoop(id: LoopId, opts: { after?: number; restart?: boolean; fadeIn?: number } = {}) {
+  private playLoop(id: LoopId, opts: { after?: number; restart?: boolean; fadeIn?: number; startAt?: number } = {}) {
     const ctx = this.ctx;
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -135,9 +135,10 @@ export class MusicPlayer {
     source.loopStart = entry.loopStart ?? 0;
     source.loopEnd = entry.loopEnd ?? buffer.duration;
     source.connect(gain).connect(this.bus!);
-    source.start(now + after, source.loopStart + slotStartOffset(id));
+    const offset = slotStartOffset(id, opts.startAt);
+    source.start(now + after, source.loopStart + offset);
     this.loop = { id, source, gain };
-    log(id);
+    log(opts.startAt === undefined ? id : `${id}@${offset.toFixed(2)}`);
   }
 
   /** Plays a sting once, over whatever loop is playing. Returns how long it lasts (0 if missing). */
@@ -160,7 +161,7 @@ export class MusicPlayer {
     return buffer.duration;
   }
 
-  /** Everything stops: dead (`fade` 0, the slipper's bonk) or quickly faded. */
+  /** Everything stops: dead (`fade` 0) or quickly faded. */
   private stop(fade = 0) {
     this.stopLoop(fade);
     if (this.ctx) for (const s of this.stings) stopSource(s, this.ctx, fade);

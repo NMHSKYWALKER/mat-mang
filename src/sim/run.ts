@@ -17,6 +17,7 @@ import { overlaps } from './geometry.ts';
 import { createObstacle, isSolid, stepObstacle, type Obstacle, type ObstacleKind } from './obstacles.ts';
 import { createPursuer, knockDown, startLunge, stepPursuer, type CaughtBy, type Pursuer } from './pursuer.ts';
 import type { PursuerKind, Round } from './round.ts';
+import { releaseSlipper, stepSlipper, type Slipper, type ThrowPoint, type WindUp } from './throws.ts';
 import type { Tuning } from './tuning.ts';
 
 export type RunPhase = 'play' | 'slipper' | 'caught' | 'finished';
@@ -64,6 +65,10 @@ export interface RunState {
   dog: Dog | null;
   obstacles: Obstacle[];
   lunges: LungePoint[];
+  /** The auntie's throw points (rounds 4–5), her wind-up, and the slippers she's thrown. */
+  throws: ThrowPoint[];
+  windUp: WindUp | null;
+  slippers: Slipper[];
   props: Prop[];
   stats: RunStats;
   lastHitT: number;
@@ -76,6 +81,10 @@ export interface RunEvents {
   landed: boolean;
   fluttered: boolean;
   hit: boolean;
+  /** The auntie: a wind-up (her warning) started, a slipper left her hand, a slipper hit the chicken (also `hit`). */
+  wound: boolean;
+  thrown: boolean;
+  slipperHit: boolean;
   /** A timed obstacle's clock started (its warning, or the cart starting to move off). */
   timedWarn: ObstacleKind | null;
   auntieLanded: boolean;
@@ -117,12 +126,14 @@ export function createRun(rounds: readonly Round[], t: Tuning, opts: RunOptions 
   }
   const obstacles: Obstacle[] = [];
   const lunges: LungePoint[] = [];
+  const throws: ThrowPoint[] = [];
   const props: Prop[] = [];
   let dog: Dog | null = null;
   rounds.forEach((r, i) => {
     const o = starts[i]!;
     for (const def of r.obstacles) obstacles.push(createObstacle(def, o));
     for (const l of r.lunges) lunges.push({ x: o + l.at, warn: l.warn ?? r.lungeWarn, done: false });
+    for (const th of r.throws) throws.push({ x: o + th.at, warn: th.warn ?? r.throwWarn, done: false });
     for (const p of r.props) props.push({ kind: p.kind, x: o + p.x });
     if (r.dog) dog = createDog(o + r.dog.yellAt, o + r.dog.bush);
   });
@@ -139,6 +150,9 @@ export function createRun(rounds: readonly Round[], t: Tuning, opts: RunOptions 
     dog,
     obstacles,
     lunges,
+    throws,
+    windUp: null,
+    slippers: [],
     props,
     stats: { time: 0, hits: 0, startGap: null, minGap: null, caughtBy: null, catcher: null, dodges: 0, lures: 0 },
     lastHitT: 0,
@@ -151,6 +165,9 @@ const noEvents = (): RunEvents => ({
   landed: false,
   fluttered: false,
   hit: false,
+  wound: false,
+  thrown: false,
+  slipperHit: false,
   timedWarn: null,
   auntieLanded: false,
   crouched: false,
@@ -250,6 +267,7 @@ export function stepRun(s: RunState, input: InputFrame, t: Tuning, dt: number): 
     s.stats.lures++;
   }
   if (pe.tripped) hitChicken(s, t, ev);
+  stepThrows(s, t, dt, ev);
   if (s.stats.startGap === null && p.state === 'chase') s.stats.startGap = runGap(s, t);
   if (pe.caught) return caught(s, ev, pe.caught, p.kind);
 
@@ -285,6 +303,46 @@ export function stepRun(s: RunState, input: InputFrame, t: Tuning, dt: number): 
     ev.newRound = s.at;
   }
   return ev;
+}
+
+/**
+ * The auntie's slippers: a wind-up at each throw point (only while she's chasing; one she
+ * couldn't start on time is dropped), the release, and the slippers in the air.
+ */
+function stepThrows(s: RunState, t: Tuning, dt: number, ev: RunEvents) {
+  const c = s.chicken;
+  const p = s.pursuer;
+  if (p.kind === 'auntie') {
+    for (const th of s.throws) {
+      if (th.done) continue;
+      if (th.x > c.x) break;
+      if (c.x - th.x > t.throwLate) th.done = true;
+      else if (p.state === 'chase' && !s.windUp) {
+        th.done = true;
+        s.windUp = { t: 0, warn: (th.warn ?? t.throwWarn) * t.warnScale };
+        ev.wound = true;
+      }
+      break;
+    }
+  }
+  const w = s.windUp;
+  if (w) {
+    w.t += dt;
+    if (p.state !== 'chase') s.windUp = null; // she got it (grab): no throw
+    else if (w.t >= w.warn) {
+      s.windUp = null;
+      s.slippers.push(releaseSlipper(p, t));
+      ev.thrown = true;
+    }
+  }
+  for (const sl of s.slippers) {
+    if (stepSlipper(sl, c, t, dt, c.invulnT <= 0)) {
+      hitChicken(s, t, ev);
+      ev.slipperHit = true;
+    }
+  }
+  // The ones lying far behind are forgotten.
+  if (s.slippers.length && s.slippers[0]!.state === 'down' && s.slippers[0]!.x < c.x - 800) s.slippers.shift();
 }
 
 function hitChicken(s: RunState, t: Tuning, ev: RunEvents) {

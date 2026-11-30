@@ -1,7 +1,7 @@
-// A simple bot that plays: sprints, jumps (and flutters over long holes), ducks under wires and
-// washing, eases off for motorbikes, carts and falling pots, dodges the husband's lunges (by
-// jumping as he lands, or by braking as he charges), hops over him while he's down, and ducks
-// under Cậu Vàng. The tests use it to prove every round can be beaten, and the debug panel can
+// A simple bot that plays: sprints, jumps (and flutters over long holes), ducks under wires,
+// washing and the auntie's slippers, eases off for motorbikes, carts and falling pots, dodges the
+// husband's lunges (by jumping as he lands, or by braking as he charges), hops over him while
+// he's down, and ducks under Cậu Vàng. The tests use it to prove every round can be beaten, and the debug panel can
 // switch it on to watch a clean run.
 
 import type { ActionFlags, InputFrame } from '../input/input.ts';
@@ -9,6 +9,7 @@ import type { Box } from './geometry.ts';
 import { clearsIn, type Obstacle, type ObstacleKind } from './obstacles.ts';
 import { bellyBox } from './pursuer.ts';
 import type { RunState } from './run.ts';
+import { SLIPPER_W } from './throws.ts';
 import type { Tuning } from './tuning.ts';
 
 /** How the bot dodges a lunge: Dodge A (jump as he lands) or Dodge B (brake as he charges). */
@@ -112,6 +113,10 @@ function decide(s: RunState, t: Tuning, prev: ActionFlags, style: DodgeStyle): A
   const o = nextThing(s, t);
   const front = c.x + t.boxW / 2;
 
+  // A slipper about to catch it up from behind: duck (on the ground) until it's gone past. The
+  // rest (easing off, braking) still applies; a jump waits.
+  const slipper = c.grounded && slipperComing(s, t);
+
   // Mid-jump: hold to the top, then flutter if the landing would come up short.
   if (!c.grounded) {
     const wantFlutter = o?.kind === 'pothole' && o.box.w + t.boxW > (2 * t.jumpVelocity * c.vx) / t.gravity - 6;
@@ -121,13 +126,14 @@ function decide(s: RunState, t: Tuning, prev: ActionFlags, style: DodgeStyle): A
     if ((o?.kind === 'wires' || o?.kind === 'clothesline') && o.box.x - front < 40) out.duck = true;
     return out;
   }
+  if (slipper) out.duck = true;
   if (!o) return out;
   const dist = o.box.x - front;
 
   switch (o.kind) {
     case 'wires':
     case 'clothesline':
-      out.duck = dist < 25;
+      out.duck ||= dist < 25;
       break;
     case 'moto':
     case 'cart':
@@ -146,8 +152,22 @@ function decide(s: RunState, t: Tuning, prev: ActionFlags, style: DodgeStyle): A
     }
     default: {
       const lead = c.vx * timeToClear(o.box.h + 1, t) + 2;
-      if (dist > 0 && dist <= Math.max(lead, 3)) out.jump = true;
+      if (dist > 0 && dist <= Math.max(lead, 3) && !slipper) out.jump = true;
     }
   }
   return out;
+}
+
+/** Is one of her slippers in the air and about to reach the chicken (or over it)? */
+function slipperComing(s: RunState, t: Tuning): boolean {
+  const c = s.chicken;
+  const back = c.x - t.duckBoxW / 2;
+  for (const sl of s.slippers) {
+    if (sl.state !== 'flying') continue;
+    const nose = sl.x + SLIPPER_W / 2;
+    const tail = sl.x - SLIPPER_W / 2;
+    const closing = Math.max(1, sl.vx - c.vx);
+    if (tail < c.x + t.duckBoxW / 2 && (back - nose) / closing < 0.15) return true;
+  }
+  return false;
 }

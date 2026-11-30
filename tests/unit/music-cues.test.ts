@@ -2,7 +2,7 @@
 // walked through a whole game, from the offline page to the truck and back.
 import { describe, expect, it } from 'vitest';
 import { MUSIC_CUES, SILENT, afterCue, type MusicMoment, type MusicState } from '../../src/audio/music-cues.ts';
-import { MUSIC_SLOTS } from '../../src/audio/music.ts';
+import { CHASE_BREAKDOWN, MUSIC_SLOTS, slotStartOffset } from '../../src/audio/music.ts';
 
 /** The state after each moment in turn. */
 function walk(moments: MusicMoment[], from: MusicState = SILENT): MusicState[] {
@@ -37,7 +37,7 @@ describe('the music cues', () => {
       'caught',
       'retry',
       'day-attempt', // round 1 again
-      'bonk', // end of round 5: dead silence
+      'bonk', // end of round 5: the chase drops to its quiet breakdown
       'night-falls',
       'caught', // a night death
       'retry',
@@ -53,9 +53,10 @@ describe('the music cues', () => {
     expect(at(5)).toEqual({ loop: 'chase', muffled: false });
     // The restart doesn't start the chase over.
     expect(states[5]!.starts).toBe(states[2]!.starts);
-    expect(at(6)).toEqual({ loop: null, muffled: false }); // the bonk
-    expect(at(7)).toEqual({ loop: 'chase', muffled: false }); // from the top when night falls
-    expect(states[7]!.starts).toBe(states[5]!.starts + 1);
+    expect(at(6)).toEqual({ loop: 'chase', muffled: false }); // the bonk: the breakdown, a fresh start
+    expect(states[6]!.starts).toBe(states[5]!.starts + 1);
+    expect(at(7)).toEqual({ loop: 'chase', muffled: false }); // it carries on as night falls
+    expect(states[7]!.starts).toBe(states[6]!.starts);
     expect(at(8)).toEqual({ loop: 'chase', muffled: true });
     // Night retries carry on with the same loop.
     expect(at(10)).toEqual({ loop: 'chase', muffled: false });
@@ -72,13 +73,23 @@ describe('the music cues', () => {
     ]);
   });
 
-  it('the husband has no sting: the chase starts from the top when night falls', () => {
+  it('the husband has no sting: the chase from the bonk plays on when night falls', () => {
     expect(MUSIC_CUES['night-attempt'].some((c) => c.do === 'sting')).toBe(false);
-    expect(MUSIC_CUES['night-falls']).toEqual([{ do: 'loop', id: 'chase', restart: true }]);
+    expect(MUSIC_CUES['night-falls']).toEqual([{ do: 'loop', id: 'chase' }]);
   });
 
-  it('the bonk stops everything dead; the finish line lets its sting ring out over the white-out', () => {
-    expect(MUSIC_CUES.bonk).toEqual([{ do: 'stop', fade: 0 }]);
+  it('the bonk drops the chase to its quiet breakdown, inside the loop, on a hit (1:23.16 of the pass)', () => {
+    expect(MUSIC_CUES.bonk).toEqual([{ do: 'loop', id: 'chase', restart: true, startAt: CHASE_BREAKDOWN }]);
+    const chase = MUSIC_SLOTS.find((m) => m.id === 'chase')!;
+    expect(CHASE_BREAKDOWN).toBeGreaterThan(chase.from);
+    expect(CHASE_BREAKDOWN).toBeLessThan(chase.to);
+    expect(CHASE_BREAKDOWN - chase.from).toBeCloseTo(83.14, 2);
+    expect(slotStartOffset('chase', CHASE_BREAKDOWN)).toBeCloseTo(83.14, 2);
+    // Without it, a fresh start is the slot's own (the quieter stretch at 0:28.1).
+    expect(slotStartOffset('chase')).toBeCloseTo(28.1, 2);
+  });
+
+  it('the finish line lets its sting ring out over the white-out', () => {
     expect(MUSIC_CUES.finish[0]).toMatchObject({ do: 'stop-loop' });
     expect(MUSIC_CUES.finish[1]).toEqual({ do: 'sting', id: 'finish-line' });
   });

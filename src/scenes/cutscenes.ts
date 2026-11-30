@@ -3,7 +3,8 @@
 // you've seen it.
 //
 // The slipper (end of round 5): the chicken crosses the line and stops, relieved; the auntie
-// throws her flip-flop; bonk. She calls her husband ("Ông ơi!"), night falls, he lumbers in and
+// throws her flip-flop; bonk (it always hits; the chicken's hit sound, the music drops to its
+// quiet breakdown). She calls her husband ("Ông ơi!"), night falls, he lumbers in and
 // burps, she storms off, the boss card, the chicken gets up, and the night chase starts on the
 // spot (beginNight).
 //
@@ -11,8 +12,8 @@
 // crosses it in silence, stopping to look; just short of its eggs, the truck. Black, then the
 // offline page.
 //
-// Sound: only the chicken makes any (src/audio/sfx-data.ts), and the music. The one exception is
-// the husband's entrance, as his boss card comes up.
+// Sound: only the chicken makes any (src/audio/sfx-data.ts: its hit on the bonk), and the music.
+// The one exception is the husband's entrance, as his boss card comes up.
 
 import Phaser from 'phaser';
 import type { MusicMoment } from '../audio/music-cues.ts';
@@ -202,7 +203,8 @@ export class SlipperCutscene extends Cutscene {
     this.cue(SL.hit, 'hit', () => {
       sl.vx = -80;
       sl.vy = -170;
-      this.cast.music('bonk'); // the music stops dead on the bonk
+      this.cast.sfx('hit'); // the chicken's hit, as on any slipper
+      this.cast.music('bonk'); // the chase drops to its quiet breakdown and builds back up from there
       stage.shake(0.15, 3);
     });
     if (time >= SL.hit) {

@@ -25,6 +25,14 @@ export const CHASE_SOURCE = 'Music audio/uchinari_138.mp3';
  */
 export const CHASE_REPEAT = 142.9348;
 
+/**
+ * The bonk (end of round 5, the user 2026-11-30): instead of stopping, the chase jumps to the
+ * pass's quiet breakdown (1:03–1:33 of the pass: sparse drums, a big hit every 3.5 s), on a hit
+ * (1:23.16), so it lands with the slipper. The full band comes back at 1:33.6 of the pass, about
+ * 10.5 s later: just after the cutscene (8.65 s from the bonk), as the husband gets going.
+ */
+export const CHASE_BREAKDOWN = CHASE_REPEAT + 83.14;
+
 export interface MusicSlot {
   id: string;
   label: string;
@@ -113,10 +121,10 @@ export const MUSIC_SLOTS: readonly MusicSlot[] = [
   },
 ];
 
-/** A loop's fresh start, s after its loopStart (the slot's `startAt`; 0 if none). */
-export function slotStartOffset(id: string): number {
+/** A loop's fresh start, s after its loopStart (`startAt`, s into the source, or else the slot's own; 0 if none). */
+export function slotStartOffset(id: string, startAt?: number): number {
   const m = MUSIC_SLOTS.find((s) => s.id === id);
-  const at = m?.startAt;
+  const at = startAt ?? m?.startAt;
   if (!m?.loop || at === undefined) return 0;
   const offset = at - m.from;
   return offset > 0 && offset < m.to - m.from ? offset : 0;

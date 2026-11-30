@@ -25,6 +25,9 @@ export interface TestHooks {
     pursuerKind: string;
     pursuer: string;
     dog: string | null;
+    /** The auntie's slippers (rounds 4–5): winding up, and each one thrown (flying, falling, down). */
+    windUp: boolean;
+    slippers: string[];
     gap: number | null;
     gapHits: number | null;
     /** How far through the current round (0–1). */
@@ -113,6 +116,8 @@ export function installTestHooks(game: Phaser.Game): void {
         pursuerKind: currentRound(r).pursuer,
         pursuer: r.pursuer.state,
         dog: r.dog?.state ?? null,
+        windUp: r.windUp !== null,
+        slippers: r.slippers.map((sl) => sl.state),
         gap,
         gapHits: gap === null ? null : gapInHits(gap, tuning),
         progress: roundProgress(r),

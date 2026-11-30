@@ -85,6 +85,15 @@ export const tuning = {
   getUpTime: 0.45, // s getting up (harmless)
   lungeLate: 250, // px: a lunge he couldn't start on time (busy) is dropped after this
 
+  // The auntie's slippers (rounds 4–5, src/sim/throws.ts): the warning (her wind-up, with "Đứng
+  // lại!" in a bubble for exactly as long), then a flip-flop flies level at head height and catches
+  // the chicken up from behind. Duck under it.
+  // Its bottom is as high as the wires': over a ducking chicken (13) and its comb (17), into a standing one (22).
+  throwWarn: 0.6, // s of warning before the release, unless the round sets its own (round 4's is longer); × warnScale
+  slipperSpeed: 430, // px/s along the street
+  slipperHeight: 18, // px: its bottom edge while it flies
+  throwLate: 150, // px: a throw she couldn't start on time (not chasing yet) is dropped after this
+
   // Cậu Vàng (round 10): leaps out of the bush when you're close, high, from the front.
   dogTrigger: 120, // px between the chicken and the bush when he leaps
   dogSpeed: 240, // px/s, towards the chicken
