@@ -33,6 +33,16 @@ describe('art parser', () => {
     expect(() => parseSheet(text, 'box.art', palette)).toThrow(/unknown frame "b"/);
   });
 
+  it('reads recolours: a copy of the sheet with some palette keys in other colours', () => {
+    const text = (line: string) => ['sheet box', 'size 1 1', 'palette', '  S #e8a97e', '  K #3b4458', line, 'frame a', 'S'].join('\n');
+    expect(parseSheet(text('recolour red S #e78d6a'), 'box.art', palette).recolours).toEqual([
+      { name: 'red', colours: new Map([['S', [0xe7, 0x8d, 0x6a, 255]]]), line: 6 },
+    ]);
+    expect(() => parseSheet(text('recolour red S'), 'box.art', palette)).toThrow(/box\.art:6: recolour syntax/);
+    expect(() => parseSheet(text('recolour red S red'), 'box.art', palette)).toThrow(/bad colour/);
+    expect(() => parseSheet(text('recolour red D #ff0000'), 'box.art', palette)).toThrow(/"D" is not in this sheet's palette/);
+  });
+
   it('every sheet in art/ parses', async () => {
     const sheets = await loadSheets();
     expect(sheets.length).toBeGreaterThan(0);
@@ -49,6 +59,8 @@ describe('art parser', () => {
     expect(sheets.find((s) => s.name === 'husband')?.anims.map((a) => a.name)).toEqual([
       'idle', 'walk', 'burp', 'run', 'yell', 'crouch', 'dash', 'dive', 'slide', 'down', 'pin', 'getup', 'grab', 'hold',
     ]);
+    // Round 10's red-faced husband: the same sheet, recoloured.
+    expect(sheets.find((s) => s.name === 'husband-red')?.anims).toEqual(sheets.find((s) => s.name === 'husband')?.anims);
   });
 });
 

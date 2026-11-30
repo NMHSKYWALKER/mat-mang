@@ -94,7 +94,7 @@ export const tuning = {
   slipperHeight: 18, // px: its bottom edge while it flies
   throwLate: 150, // px: a throw she couldn't start on time (not chasing yet) is dropped after this
 
-  // Cậu Vàng (round 10): leaps out of the bush when you're close, high, from the front.
+  // Cậu Vàng's ambush (round 10): leaps out of the bush when you're close, high, from the front.
   dogTrigger: 120, // px between the chicken and the bush when he leaps
   dogSpeed: 240, // px/s, towards the chicken
   dogLeapTime: 0.75, // s in the air
@@ -102,6 +102,13 @@ export const tuning = {
   dogBodyH: 30, // px: his body and jaws, so jumping takes you into his mouth
   dogBodyW: 24,
   dogCrashDazed: 5, // s the husband lies in a heap when the dog runs into him
+
+  // Cậu Vàng's tag team with the husband (rounds 7–9, src/sim/dog-chase.ts). He runs at the
+  // auntie's speed, with her Gap rules (gap.ts), so these only place him.
+  dogLead: 30, // px he runs ahead of the husband (the husband keeps a step behind his dog)
+  dogMakeWay: 60, // px/s the husband drops back when he's ahead of that spot (after getting up)
+  dogJoinBehind: 80, // px further back than everyone he runs in from, at round 7's sign
+  dogTurnTime: 0.3, // s he skids and turns round at round 10's sign before running off
 
   // Camera
   cameraAnchor: 0.36, // chicken's place on screen, from the left (0–1), unless the auntie needs the room

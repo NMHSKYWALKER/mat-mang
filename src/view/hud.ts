@@ -15,6 +15,7 @@ import { isSolid } from '../sim/obstacles.ts';
 import { bellyBox } from '../sim/pursuer.ts';
 import { slipperBox } from '../sim/throws.ts';
 import { dogBox } from '../sim/dog.ts';
+import { houndChasing } from '../sim/dog-chase.ts';
 import { runGap, type RunState } from '../sim/run.ts';
 import type { Tuning } from '../sim/tuning.ts';
 import { AUNTIE_REACH } from './camera.ts';
@@ -359,7 +360,8 @@ export class Hud {
 
     // Red at the edges when one more hit means capture (while being chased).
     const gap = runGap(run, t);
-    const chasing = p.state === 'chase' || p.state === 'warn' || p.state === 'landed' || p.state === 'enter' || p.state === 'getup';
+    // (Cậu Vàng counts too, in rounds 7–9: he keeps coming while the husband lies in the road.)
+    const chasing = p.state === 'chase' || p.state === 'warn' || p.state === 'landed' || p.state === 'enter' || p.state === 'getup' || houndChasing(run.hound);
     this.edgeOn = opts.play && run.phase === 'play' && chasing && gap !== null && gapInHits(gap, t) < 1;
     this.edge.setVisible(this.edgeOn).setAlpha(0.55 + 0.3 * Math.sin(opts.time * 9));
 
@@ -407,6 +409,8 @@ export class Hud {
       if (run.dog && run.dog.state === 'leap') box(dogBox(run.dog, t), RED);
       for (const sl of run.slippers) if (sl.state === 'flying') box(slipperBox(sl), RED);
       world.lineStyle(1, 0x3a7bd5).lineBetween(pursuerX + t.grabReach, GROUND_Y - 40, pursuerX + t.grabReach, GROUND_Y);
+      const h = run.hound;
+      if (houndChasing(h)) world.lineStyle(1, 0x3a7bd5).lineBetween(h.x + t.grabReach, GROUND_Y - 24, h.x + t.grabReach, GROUND_Y);
       if (p.lunge && (p.state === 'dash' || p.state === 'dive')) {
         world.lineStyle(1, RED).lineBetween(p.lunge.target, GROUND_Y - 6, p.lunge.target, GROUND_Y + 4);
       }

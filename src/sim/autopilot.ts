@@ -3,9 +3,12 @@
 // husband's lunges (by jumping as he lands, or by braking as he charges), hops over him while
 // he's down, and ducks under Cậu Vàng. The tests use it to prove every round can be beaten, and the debug panel can
 // switch it on to watch a clean run.
+// With Cậu Vàng running behind (rounds 7–9) braking under a lunge lets him catch up, so there
+// even the braking bot jumps.
 
 import type { ActionFlags, InputFrame } from '../input/input.ts';
 import type { Box } from './geometry.ts';
+import { houndChasing } from './dog-chase.ts';
 import { clearsIn, type Obstacle, type ObstacleKind } from './obstacles.ts';
 import { bellyBox } from './pursuer.ts';
 import type { RunState } from './run.ts';
@@ -94,7 +97,7 @@ function decide(s: RunState, t: Tuning, prev: ActionFlags, style: DodgeStyle): A
   // The husband's lunge, once he's committed (charging or in the air).
   const l = p.lunge;
   if (l && (p.state === 'dash' || p.state === 'dive')) {
-    if (style === 'brake') {
+    if (style === 'brake' && !houndChasing(s.hound)) {
       out.right = false;
       out.left = c.vx > 0; // stop, don't step back
       return out;

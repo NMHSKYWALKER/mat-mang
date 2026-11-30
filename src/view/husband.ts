@@ -1,5 +1,7 @@
 // The husband's sprite sheet (art/husband.art): which animations each pose plays, where he holds
 // the chicken, and where his head is in every frame (for anything that points at him).
+// In round 10 he's red in the face: the same frames recoloured, husband-red/* (the sheet's
+// `recolour red` line), so every lookup here takes either name.
 
 import type { HusbandPose } from './placeholders.ts';
 
@@ -23,6 +25,15 @@ export const HUSBAND_ANIMS: Record<HusbandShow, readonly string[]> = {
   grab: ['husband/grab', 'husband/hold'],
 };
 
+/** The red-faced copy of an animation key ('husband/run' → 'husband-red/run'). */
+export const redAnim = (key: string): string => key.replace(/^husband\//, 'husband-red/');
+
+/** The animations a pose plays, red in the face or not. */
+export const husbandAnims = (pose: HusbandShow, red = false): readonly string[] => (red ? HUSBAND_ANIMS[pose].map(redAnim) : HUSBAND_ANIMS[pose]);
+
+/** A frame's name in his sheet ('husband/run3' or 'husband-red/run3' → 'run3'). */
+const frameOf = (frame: string): string => frame.replace(/^husband(-red)?\//, '');
+
 /** His frames' origin (the sheet's pivot). */
 export const HUSBAND_ORIGIN = { x: 36, y: 64 };
 /** His near fist in the grab2 and hold frames. */
@@ -38,7 +49,7 @@ export const HUSBAND_HANG = {
 };
 
 /** True in the frames where he has the chicken up in his fist. */
-export const holdsChicken = (frame: string): boolean => frame === 'husband/grab2' || frame.startsWith('husband/hold');
+export const holdsChicken = (frame: string): boolean => frameOf(frame) === 'grab2' || frameOf(frame).startsWith('hold');
 
 /**
  * The top of his head (its middle, and the top row of hair) in each frame, from his origin.
@@ -57,8 +68,8 @@ export const HUSBAND_HEAD: Readonly<Record<string, readonly [number, number]>> =
   grab1: [13, -51], grab2: [1, -59], hold1: [-2, -59], hold2: [-2, -58],
 };
 
-/** Where his head is, given the frame he's showing ('husband/run3') and where the sprite is. */
+/** Where his head is, given the frame he's showing ('husband/run3', 'husband-red/run3') and where the sprite is. */
 export function husbandHeadAt(frame: string, x: number, y: number, flip = false): { x: number; y: number } {
-  const [dx, dy] = HUSBAND_HEAD[frame.replace('husband/', '')] ?? [1, -59];
+  const [dx, dy] = HUSBAND_HEAD[frameOf(frame)] ?? [1, -59];
   return { x: x + (flip ? -dx : dx), y: y + dy };
 }

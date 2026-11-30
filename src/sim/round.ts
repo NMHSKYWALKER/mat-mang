@@ -56,6 +56,10 @@ export interface Round {
   throwWarn: number | null;
   props: PropDef[];
   dog: DogDef | null;
+  /** Cậu Vàng chases with the husband this round (src/sim/dog-chase.ts): rounds 7–9. */
+  dogChase: boolean;
+  /** The husband is red in the face (round 10: his dog ran off). Only how he's drawn. */
+  rage: boolean;
 }
 
 export const DEFAULT_START = 60;
@@ -177,6 +181,14 @@ export function parseRound(raw: unknown): Round {
     }
   }
 
+  for (const k of ['dogChase', 'rage'] as const) {
+    if (raw[k] === undefined) continue;
+    if (typeof raw[k] !== 'boolean') errors.push(`${k}: must be true or false`);
+    else if (raw[k] && pursuer !== 'husband') errors.push(`${k}: only at night (husband rounds)`);
+  }
+  const dogChase = raw.dogChase === true;
+  if (dogChase && dog) errors.push('dogChase: Cậu Vàng can\'t chase you and wait in the bush in the same round');
+
   if (errors.length) throw new Error(`round ${id || '?'}:\n  ${errors.join('\n  ')}`);
   return {
     id,
@@ -192,6 +204,8 @@ export function parseRound(raw: unknown): Round {
     throwWarn: throwWarn as number | null,
     props,
     dog,
+    dogChase,
+    rage: raw.rage === true,
   };
 }
 

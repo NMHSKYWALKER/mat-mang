@@ -52,7 +52,7 @@ import { ActorsView, type ActorPositions } from '../view/actors.ts';
 import { Helmet } from '../view/helmet.ts';
 import { Juice } from '../view/juice.ts';
 import { Bubbles } from '../view/bubbles.ts';
-import { CHASE_FRAMING, FRAMING_EASE, HEAP_FRAMING, blendFraming, chickenFraming, stepCamera } from '../view/camera.ts';
+import { CHASE_FRAMING, FRAMING_EASE, HEAP_FRAMING, KEEP_IN, blendFraming, chickenFraming, stepCamera } from '../view/camera.ts';
 import { RoadSet } from '../view/ending.ts';
 import { Hud } from '../view/hud.ts';
 import type { Dish } from '../view/placeholders.ts';
@@ -100,8 +100,10 @@ export class ChaseScene extends Phaser.Scene {
   private bubbles!: Bubbles;
   private road!: RoadSet;
   private overlay!: Phaser.GameObjects.Rectangle;
-  private prev = { cx: 0, cy: 0, px: 0, py: 0, dx: 0 };
+  private prev = { cx: 0, cy: 0, px: 0, py: 0, dx: 0, hx: 0 };
   private camX = 0;
+  /** Cậu Vàng (rounds 7–9) has come into the picture: from now on the camera keeps him in it too. */
+  private houndFramed = false;
   /** 0–1: how far the camera has eased into framing the heap (src/view/camera.ts). */
   private heapK = 0;
   /** Whether the page around the canvas is in its night colours (src/style.css). */
@@ -252,6 +254,7 @@ export class ChaseScene extends Phaser.Scene {
     this.resetPrev();
     this.camX = chickenFraming(this.run.chicken.x, 0, this.t);
     this.heapK = 0;
+    this.houndFramed = false;
     this.bubbles.clear();
     this.lines.reset();
     this.linesFor = null;
@@ -305,7 +308,7 @@ export class ChaseScene extends Phaser.Scene {
   private resetPrev() {
     const c = this.run.chicken;
     const p = this.run.pursuer;
-    this.prev = { cx: c.x, cy: c.y, px: p.x, py: p.y, dx: this.run.dog?.x ?? 0 };
+    this.prev = { cx: c.x, cy: c.y, px: p.x, py: p.y, dx: this.run.dog?.x ?? 0, hx: this.run.hound?.x ?? 0 };
   }
 
   /** Debug and tests: start from round n (1–10), play the slipper (SKIP_TO_SLIPPER) or the ending (11). */
@@ -629,6 +632,7 @@ export class ChaseScene extends Phaser.Scene {
       pursuerX: L(this.prev.px, run.pursuer.x, alpha),
       pursuerY: L(this.prev.py, run.pursuer.y, alpha),
       dogX: run.dog ? L(this.prev.dx, run.dog.x, alpha) : 0,
+      houndX: run.hound ? L(this.prev.hx, run.hound.x, alpha) : 0,
       lag: (1 - alpha) * SIM_DT,
     };
   }
@@ -643,7 +647,7 @@ export class ChaseScene extends Phaser.Scene {
     if (this.flow === 'play' || this.flow === 'offline') {
       this.heapK = Phaser.Math.Clamp(this.heapK + (run.pursuer.ko ? dt : -dt) / FRAMING_EASE, 0, 1);
       const frame = blendFraming(CHASE_FRAMING, HEAP_FRAMING, this.heapK);
-      this.camX = stepCamera(this.camX, pos.chickenX, run.chicken.vx, pos.pursuerX, this.t, dt, frame);
+      this.camX = stepCamera(this.camX, pos.chickenX, run.chicken.vx, this.rearX(pos), this.t, dt, frame);
       this.stage.night = isNight(run) ? 1 : 0;
     }
     const scrollX = Math.round(this.camX);
@@ -680,6 +684,21 @@ export class ChaseScene extends Phaser.Scene {
       time: this.clock,
     });
     this.bubbles.update(this.actors.heads, scrollX, simDt);
+  }
+
+  /**
+   * Who the camera keeps in the picture: the pursuer, or Cậu Vàng when he's further back (rounds
+   * 7–9). Running in at round 7's sign he's left out until he's on screen (no jump back to fetch
+   * him), and running off at round 10's he's let go.
+   */
+  private rearX(pos: ActorPositions): number {
+    const h = this.run.hound;
+    if (!h || (h.state !== 'walk' && h.state !== 'join' && h.state !== 'chase')) {
+      this.houndFramed = false;
+      return pos.pursuerX;
+    }
+    this.houndFramed ||= pos.houndX - CHASE_FRAMING.back - KEEP_IN >= this.camX;
+    return this.houndFramed ? Math.min(pos.pursuerX, pos.houndX) : pos.pursuerX;
   }
 
   /** Dust from the chicken's feet when it brakes hard (`vx` is its speed before the step). */

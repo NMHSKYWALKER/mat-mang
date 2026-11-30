@@ -53,7 +53,9 @@ What each threat wants:
 - **A motorbike backing out of a gate, a food cart in the lane:** ease off or brake and let it clear.
 - **Falling flower pots** (round 5 on): the shadow on the road grows first. Don't be under it.
 - **The husband's Lunge** (night): he crouches and says "Hự!", then charges at where you'll be if you keep your speed. Jump as he leaps and he slides under you, or brake just before and he flies past. Then hop over him while he's dazed. If he slides into a stool or pot, he stays down longer.
-- **Cậu Vàng** (round 10): after "VÀNG ƠI!" a bush rustles. Duck: he leaps high.
+- **Cậu Vàng with the husband** (rounds 7–9): the family dog runs a step ahead of him, at the auntie's speed. He never lunges or falls over, so he keeps coming while the husband lies in the road: braking under a lunge lets him catch you, so jump it.
+- **Round 10:** at its sign the dog turns tail and runs off. The husband goes red in the face and lunges more often.
+- **Cậu Vàng** (end of round 10): after "VÀNG ƠI!" a bush rustles. Duck: he leaps high.
 
 Nobody speaks out loud: the characters' lines show in speech bubbles over their heads. The wording is in `src/view/speech-lines.ts`.
 

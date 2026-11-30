@@ -8,10 +8,13 @@
 // - the end of the last day round (the auntie's): phase 'slipper'. The scene plays the slipper,
 //   night falls, and beginNight() starts the husband's walk-in on the same spot.
 // - the end of the last round: phase 'finished' (the finish line).
+// Cậu Vàng runs with the husband in the rounds marked "dogChase" (7–9, src/sim/dog-chase.ts): he
+// joins at the first of their signs and runs off at the first sign after them (round 10's).
 
 import type { InputFrame } from '../input/input.ts';
 import { chickenBox, createChicken, stepChicken, stumble, type Chicken } from './chicken.ts';
 import { createDog, stepDog, type Dog } from './dog.ts';
+import { houndChasing, houndGap, houndJoin, houndLeave, houndWalkIn, keepBehind, stepHound, type Hound } from './dog-chase.ts';
 import { gapSeconds } from './gap.ts';
 import { overlaps } from './geometry.ts';
 import { createObstacle, isSolid, stepObstacle, type Obstacle, type ObstacleKind } from './obstacles.ts';
@@ -62,6 +65,9 @@ export interface RunState {
   phase: RunPhase;
   chicken: Chicken;
   pursuer: Pursuer;
+  /** Cậu Vàng running with the husband (rounds 7–9), then running off; null when he's never been in this attempt. */
+  hound: Hound | null;
+  /** Cậu Vàng's ambush in the bush (round 10). */
   dog: Dog | null;
   obstacles: Obstacle[];
   lunges: LungePoint[];
@@ -95,6 +101,9 @@ export interface RunEvents {
   crashed: boolean;
   downed: boolean;
   gotUp: boolean;
+  /** Cậu Vàng came running in to join the husband (a tag-team round's sign), or turned tail (round 10's). */
+  dogJoined: boolean;
+  dogFled: boolean;
   /** "VÀNG ƠI!", the dog's leap, the dog bowling the husband over. */
   yelled: boolean;
   dogLeapt: boolean;
@@ -139,6 +148,7 @@ export function createRun(rounds: readonly Round[], t: Tuning, opts: RunOptions 
   });
   const first = rounds[0]!;
   const chicken = createChicken(first.start);
+  const pursuer = createPursuer(first.pursuer, chicken.x, t);
   return {
     rounds,
     first: opts.first ?? 0,
@@ -146,7 +156,8 @@ export function createRun(rounds: readonly Round[], t: Tuning, opts: RunOptions 
     at: 0,
     phase: 'play',
     chicken,
-    pursuer: createPursuer(first.pursuer, chicken.x, t),
+    pursuer,
+    hound: first.dogChase ? walkInTogether(pursuer, t) : null,
     dog,
     obstacles,
     lunges,
@@ -176,6 +187,8 @@ const noEvents = (): RunEvents => ({
   crashed: false,
   downed: false,
   gotUp: false,
+  dogJoined: false,
+  dogFled: false,
   yelled: false,
   dogLeapt: false,
   bowled: false,
@@ -194,8 +207,18 @@ export const roundEnd = (s: RunState, i = s.at): number => s.starts[i]! + s.roun
 export const roundProgress = (s: RunState): number => Math.max(0, Math.min(1, (s.chicken.x - s.starts[s.at]!) / currentRound(s).length));
 export const isNight = (s: RunState): boolean => currentRound(s).pursuer === 'husband';
 
-/** The current Gap in seconds, or null while the pursuer isn't simply running after you. */
+/**
+ * The current Gap in seconds: the closer of the pursuer and Cậu Vàng (when he's chasing too), or
+ * null while neither is simply running after you.
+ */
 export function runGap(s: RunState, t: Tuning): number | null {
+  const theirs = pursuerGap(s, t);
+  const his = houndGap(s.hound, s.chicken, t);
+  if (his === null) return theirs;
+  return theirs === null ? his : Math.min(theirs, his);
+}
+
+function pursuerGap(s: RunState, t: Tuning): number | null {
   switch (s.pursuer.state) {
     case 'landed':
     case 'enter':
@@ -207,6 +230,16 @@ export function runGap(s: RunState, t: Tuning): number | null {
     default:
       return null;
   }
+}
+
+/**
+ * An attempt from a tag-team round's sign: Cậu Vàng walks in where the husband usually does, and
+ * the husband a step (dogLead) behind him. Returns the dog.
+ */
+function walkInTogether(p: Pursuer, t: Tuning): Hound {
+  const h = houndWalkIn(p.x, t);
+  p.x -= t.dogLead;
+  return h;
 }
 
 export function stepRun(s: RunState, input: InputFrame, t: Tuning, dt: number): RunEvents {
@@ -271,6 +304,13 @@ export function stepRun(s: RunState, input: InputFrame, t: Tuning, dt: number): 
   if (s.stats.startGap === null && p.state === 'chase') s.stats.startGap = runGap(s, t);
   if (pe.caught) return caught(s, ev, pe.caught, p.kind);
 
+  // Cậu Vàng at the husband's side (rounds 7–9): he grabs like the auntie does.
+  const h = s.hound;
+  if (h) {
+    if (stepHound(h, c, t, dt, s.stats.time - s.lastHitT, s.god).caught) return caught(s, ev, 'grab', 'dog');
+    keepBehind(p, h, c, t, dt);
+  }
+
   if (s.dog) {
     const canBowl = p.state === 'enter' || p.state === 'chase' || p.state === 'warn' || p.state === 'dash';
     const de = stepDog(s.dog, c, t, dt, p, canBowl, s.god);
@@ -283,8 +323,11 @@ export function stepRun(s: RunState, input: InputFrame, t: Tuning, dt: number): 
     if (de.caught) return caught(s, ev, 'dog', 'dog');
   }
 
-  const gap = runGap(s, t);
-  if (gap !== null && (p.state === 'chase' || p.state === 'warn')) s.stats.minGap = Math.min(s.stats.minGap ?? Infinity, gap);
+  // The closest call: whoever is running after you (not the Drop, the walk-in or a lunge).
+  const gaps: number[] = [];
+  if (p.state === 'chase' || p.state === 'warn') gaps.push(gapSeconds(c.x, p.x, t));
+  if (h?.state === 'chase') gaps.push(gapSeconds(c.x, h.x, t));
+  if (gaps.length) s.stats.minGap = Math.min(s.stats.minGap ?? Infinity, ...gaps);
 
   // Into the next round (a new checkpoint), the end of the day, or the finish.
   while (c.x >= roundEnd(s)) {
@@ -301,6 +344,14 @@ export function stepRun(s: RunState, input: InputFrame, t: Tuning, dt: number): 
     }
     s.at++;
     ev.newRound = s.at;
+    // Cậu Vàng comes running for the tag-team rounds and runs off after them.
+    if (next.dogChase && !houndChasing(s.hound)) {
+      s.hound = houndJoin(c, p, t);
+      ev.dogJoined = true;
+    } else if (!next.dogChase && houndChasing(s.hound)) {
+      houndLeave(s.hound);
+      ev.dogFled = true;
+    }
   }
   return ev;
 }
@@ -370,6 +421,7 @@ export function beginNight(s: RunState, t: Tuning, chickenX = s.chicken.x): void
   const c = createChicken(chickenX);
   s.chicken = c;
   s.pursuer = createPursuer(currentRound(s).pursuer, c.x, t);
+  s.hound = currentRound(s).dogChase ? walkInTogether(s.pursuer, t) : null;
   s.stats.startGap = null;
   s.phase = 'play';
 }

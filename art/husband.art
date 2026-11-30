@@ -38,6 +38,10 @@ palette
   f #e4572e   // chicken feathers (pinned)
   o #f2c246   // chicken feathers, light
 
+// Round 10: red in the face (his dog ran off). Only his skin, about a third of the way to red; the
+// game plays husband-red/* instead of husband/* (src/view/husband.ts).
+recolour red S #e78d6a s #bd6a4e v #f4b192 t #97553c r #e4564a n #a04d36
+
 frame idle1
 ............................................................................
 ............................................................................

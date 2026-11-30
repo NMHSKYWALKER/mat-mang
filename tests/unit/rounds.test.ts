@@ -83,6 +83,24 @@ describe('round files', () => {
     expect(errorOf({ id: 'e', length: 3000, pursuer: 'witch', obstacles: [] })).toContain('pursuer');
   });
 
+  it('Cậu Vàng runs with the husband in rounds 7–9; in round 10 the husband is red and lunges 30% more often', () => {
+    const course = getCourse();
+    expect(course.map((r) => r.dogChase)).toEqual([...Array(6).fill(false), true, true, true, false]);
+    expect(course.map((r) => r.rage)).toEqual([...Array(9).fill(false), true]);
+    // Round 10 used to lunge every 1000 px (5 times); now every 770 (1000 / 1.3), 7 times.
+    const at = course[9]!.lunges.map((l) => l.at);
+    expect(at).toHaveLength(7);
+    at.slice(1).forEach((x, i) => expect(x - at[i]!).toBe(770));
+  });
+
+  it('catches a chasing dog or a red husband by day, and the dog chasing in the round he waits in the bush', () => {
+    expect(errorOf({ id: 'a', length: 3000, pursuer: 'auntie', obstacles: [], dogChase: true })).toContain('only at night');
+    expect(errorOf({ id: 'b', length: 3000, pursuer: 'auntie', obstacles: [], rage: true })).toContain('only at night');
+    expect(errorOf({ id: 'c', length: 3000, pursuer: 'husband', obstacles: [], dogChase: 'yes' })).toContain('true or false');
+    expect(errorOf({ id: 'd', length: 3000, pursuer: 'husband', obstacles: [], dogChase: true, dog: { yellAt: 1000, bush: 1500 } })).toContain('same round');
+    expect(parseRound({ id: 'e', length: 3000, pursuer: 'husband', obstacles: [] })).toMatchObject({ dogChase: false, rage: false });
+  });
+
   it('the course check catches a day round after the night, and the dog before the end', () => {
     const day = parseRound({ id: 'd1', length: 2000, pursuer: 'auntie', obstacles: [] });
     const night = parseRound({ id: 'n1', length: 2000, pursuer: 'husband', obstacles: [] });

@@ -13,6 +13,9 @@
 //
 //   anim run run1 run2 fps 10 loop     frames, frame rate, loop | once (default once)
 //
+//   recolour red S #e78d6a s #bd6a4e   a copy of the whole sheet, "<sheet>-red", with these palette
+//                                      keys in other colours (frames and anims the same)
+//
 // '.' is always transparent. Every other character must be in the palette.
 
 export type RGBA = readonly [number, number, number, number];
@@ -32,6 +35,13 @@ export interface AnimDef {
   loop: boolean;
 }
 
+/** A recoloured copy of a sheet: the same frames and anims with some palette keys changed. */
+export interface Recolour {
+  name: string;
+  colours: Map<string, RGBA>;
+  line: number;
+}
+
 export interface SheetDef {
   name: string;
   width: number;
@@ -42,6 +52,8 @@ export interface SheetDef {
   frames: FrameDef[];
   anims: AnimDef[];
   file: string;
+  /** Recoloured copies to build alongside it (loadSheets expands them into sheets of their own). */
+  recolours?: Recolour[];
 }
 
 export class ArtError extends Error {
@@ -99,6 +111,7 @@ export function parseSheet(text: string, file: string, globalPalette: Palette = 
   const localPalette = new Map<string, RGBA>();
   const frames: FrameDef[] = [];
   const anims: AnimDef[] = [];
+  const recolours: Recolour[] = [];
 
   let mode: 'top' | 'palette' = 'top';
   let i = 0;
@@ -176,6 +189,23 @@ export function parseSheet(text: string, file: string, globalPalette: Palette = 
         anims.push({ name: animName, frames: rest.slice(0, fpsAt), fps, loop: flags.includes('loop') });
         break;
       }
+      case 'recolour': {
+        const recolourName = args[0];
+        if (!recolourName || !/^[a-z0-9_-]+$/.test(recolourName)) throw new ArtError(file, lineNo, 'recolour syntax: recolour <name> <key> #rrggbb [<key> #rrggbb ...]');
+        if (recolours.some((r) => r.name === recolourName)) throw new ArtError(file, lineNo, `recolour "${recolourName}" defined twice`);
+        const pairs = args.slice(1);
+        if (!pairs.length || pairs.length % 2) throw new ArtError(file, lineNo, 'recolour syntax: recolour <name> <key> #rrggbb [<key> #rrggbb ...]');
+        const colours = new Map<string, RGBA>();
+        for (let k = 0; k < pairs.length; k += 2) {
+          const key = pairs[k]!;
+          const colour = parseColor(pairs[k + 1]!);
+          if ([...key].length !== 1) throw new ArtError(file, lineNo, `recolour key must be one character, got "${key}"`);
+          if (!colour) throw new ArtError(file, lineNo, `bad colour "${pairs[k + 1]}" (use #rrggbb or #rrggbbaa)`);
+          colours.set(key, colour);
+        }
+        recolours.push({ name: recolourName, colours, line: lineNo });
+        break;
+      }
       default:
         throw new ArtError(file, lineNo, `unknown directive "${cmd}" (grid rows must follow a "frame" line)`);
     }
@@ -204,8 +234,14 @@ export function parseSheet(text: string, file: string, globalPalette: Palette = 
     }
   }
 
+  for (const r of recolours) {
+    for (const k of r.colours.keys()) {
+      if (!localPalette.has(k)) throw new ArtError(file, r.line, `recolour "${r.name}": "${k}" is not in this sheet's palette`);
+    }
+  }
+
   const [pivotX, pivotY] = pivot ?? [Math.floor(width / 2), height];
-  return { name, width, height, pivotX, pivotY, palette, frames, anims, file };
+  return { name, width, height, pivotX, pivotY, palette, frames, anims, file, ...(recolours.length ? { recolours } : {}) };
 }
 
 /** Renders one frame to RGBA bytes. */

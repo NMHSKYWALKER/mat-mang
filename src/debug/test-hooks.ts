@@ -27,6 +27,8 @@ export interface TestHooks {
     pursuerKind: string;
     pursuer: string;
     dog: string | null;
+    /** Cậu Vàng running with the husband (rounds 7–9). */
+    hound: string | null;
     /** The auntie's slippers (rounds 4–5): winding up, and each one thrown (flying, falling, down). */
     windUp: boolean;
     slippers: string[];
@@ -120,6 +122,7 @@ export function installTestHooks(game: Phaser.Game): void {
         pursuerKind: currentRound(r).pursuer,
         pursuer: r.pursuer.state,
         dog: r.dog?.state ?? null,
+        hound: r.hound?.state ?? null,
         windUp: r.windUp !== null,
         slippers: r.slippers.map((sl) => sl.state),
         gap,

@@ -1,5 +1,6 @@
 // The characters: the chicken (art/chicken.art), the auntie (art/auntie.art) and her shadow during
-// the Drop, the husband (art/husband.art), Cậu Vàng (art/cauvang.art) and the thrown flip-flops
+// the Drop, the husband (art/husband.art; red in the face in round 10), Cậu Vàng (art/cauvang.art:
+// running with the husband in rounds 7–9, and in the bush at the end) and the thrown flip-flops
 // (the cutscene's, and the ones she throws in rounds 4–5). All on the front layer: they keep their colours at night.
 //
 // update() poses them from the simulation (positions come in interpolated between sim steps).
@@ -7,12 +8,14 @@
 
 import Phaser from 'phaser';
 import { COLORS, GROUND_Y } from '../config.ts';
+import type { Hound } from '../sim/dog-chase.ts';
 import { pursuerBaseSpeed } from '../sim/gap.ts';
-import { shadowRadius } from '../sim/pursuer.ts';
-import type { RunState } from '../sim/run.ts';
+import { isSolid } from '../sim/obstacles.ts';
+import { bellyBox, shadowRadius } from '../sim/pursuer.ts';
+import { currentRound, type RunState } from '../sim/run.ts';
 import type { Tuning } from '../sim/tuning.ts';
 import type { Point } from './bubbles.ts';
-import { HUSBAND_ANIMS, HUSBAND_HANG, holdsChicken, husbandHeadAt, type HusbandShow } from './husband.ts';
+import { HUSBAND_HANG, holdsChicken, husbandAnims, husbandHeadAt, type HusbandShow } from './husband.ts';
 import { dogHead, type DogPose } from './placeholders.ts';
 import type { Speaker } from './speech-lines.ts';
 import type { Stage } from './stage.ts';
@@ -44,6 +47,14 @@ const DOG_ANIMS: Record<DogShow, string> = {
 };
 /** His leap frames are drawn with his underside this high (px), the default dogBottom. */
 const DOG_LEAP_DRAWN = 18;
+/** Running with the husband he bounds over the low things in the road (px before and after them; over their top). */
+const HOP_RUNUP = 16;
+const HOP_CLEAR = 6;
+/** Taller things than this he just runs past, like the auntie does (px). */
+const HOP_MAX = 26;
+/** Round 10's sign: the husband flushes red, flickering this long first (s), every FLICKER_STEP. */
+const RAGE_FLICKER = 0.6;
+const FLICKER_STEP = 0.1;
 /** Her throw animation lets go of the flip-flop this long in, at its own speed (after throw2: frame 6 at 12 fps). */
 const THROW_RELEASE = 5 / 12;
 /** After a release she holds her follow-through this long before running on (s). */
@@ -55,6 +66,8 @@ export interface ActorPositions {
   pursuerX: number;
   pursuerY: number;
   dogX: number;
+  /** Cậu Vàng running with the husband (rounds 7–9). */
+  houndX: number;
   /** s the drawing is behind the simulation (interpolation), for what's drawn straight from it (the flying slippers). */
   lag: number;
 }
@@ -65,6 +78,8 @@ export class ActorsView {
   readonly husband: Phaser.GameObjects.Sprite;
   readonly slipper: Phaser.GameObjects.Sprite;
   readonly dog: Phaser.GameObjects.Sprite;
+  /** Cậu Vàng running with the husband (rounds 7–9): his own sprite, apart from the one in the bush. */
+  readonly hound: Phaser.GameObjects.Sprite;
   private readonly shadow: Phaser.GameObjects.Graphics;
   /** The flip-flops she throws in rounds 4–5, one sprite each (made as needed). */
   private readonly thrown: Phaser.GameObjects.Sprite[] = [];
@@ -74,6 +89,11 @@ export class ActorsView {
   private auntieSeq = '';
   /** The same for the husband; see showHusband. */
   private husbandSeq = '';
+  private husbandPose: HusbandShow | null = null;
+  /** Round 10's flush: the attempt it's tracked for, whether he was red last frame, when he went red (null: not during this attempt). */
+  private rageRun: RunState | null = null;
+  private wasRed = false;
+  private redAt: number | null = null;
   /** When the current catch happened (the `time` passed to update). */
   private caughtAt: number | null = null;
 
@@ -89,9 +109,11 @@ export class ActorsView {
     this.husband = scene.add.sprite(0, GROUND_Y, 'sprites', 'husband/idle1').setDepth(3.5).setVisible(false);
     // Cậu Vàng goes over the husband (he ends up on top of him) and over the chicken (he pins it).
     this.dog = scene.add.sprite(0, GROUND_Y, 'sprites', 'cauvang/idle1').setDepth(5).setVisible(false);
+    // Running with the husband he's in front of him (he leads) and behind the chicken.
+    this.hound = scene.add.sprite(0, GROUND_Y, 'sprites', 'cauvang/run1').setDepth(3.75).setVisible(false);
     this.slipper = scene.add.sprite(0, 0, 'sprites', 'slipper/spin1').setDepth(6).setVisible(false);
     this.slipper.play('slipper/spin');
-    stage.front.add([this.shadow, this.husband, this.chicken, this.auntie, this.dog, this.slipper]);
+    stage.front.add([this.shadow, this.husband, this.hound, this.chicken, this.auntie, this.dog, this.slipper]);
   }
 
   /** Where each speaker's head was drawn this frame (world px), for the speech bubbles. */
@@ -105,6 +127,7 @@ export class ActorsView {
     this.shadow.clear();
     this.husband.setVisible(false);
     this.dog.setVisible(false);
+    this.hound.setVisible(false);
   }
 
   showChicken(x: number, y: number, anim: string, opts: { flip?: boolean; timeScale?: number; visible?: boolean } = {}) {
@@ -138,14 +161,20 @@ export class ActorsView {
   }
 
   /** Plays his animations for a pose one after another (the last one loops), unless they're already on. */
-  showHusband(x: number, pose: HusbandShow, opts: { flip?: boolean; h?: number; y?: number; timeScale?: number } = {}) {
-    const seq = HUSBAND_ANIMS[pose];
+  showHusband(x: number, pose: HusbandShow, opts: { flip?: boolean; h?: number; y?: number; timeScale?: number; red?: boolean } = {}) {
+    const seq = husbandAnims(pose, opts.red);
     const key = seq.join(' ');
     if (key !== this.husbandSeq) {
+      // Only his colour changed (round 10's flush): carry on from the same frame.
+      const current = this.husband.anims.currentAnim?.key ?? '';
+      const at = pose === this.husbandPose ? seq.findIndex((k) => sameAnim(k, current)) : -1;
+      const progress = this.husband.anims.getProgress();
       this.husbandSeq = key;
+      this.husbandPose = pose;
       this.husband.anims.chain(); // drop anything still queued from before
-      this.husband.play(seq[0]!);
-      if (seq.length > 1) this.husband.chain(seq.slice(1));
+      this.husband.play(seq[Math.max(0, at)]!);
+      if (at >= 0) this.husband.anims.setProgress(progress);
+      if (Math.max(0, at) < seq.length - 1) this.husband.chain(seq.slice(Math.max(0, at) + 1));
     }
     this.husband.anims.timeScale = opts.timeScale ?? 1;
     // The dive is drawn on the ground line; the simulation says how high he is.
@@ -160,6 +189,20 @@ export class ActorsView {
     this.dog.play(DOG_ANIMS[pose], true);
     this.dog.setPosition(Math.round(x), y).setVisible(true);
     this.heads.dog = dogHead(Math.round(x), GROUND_Y, pose === 'catch' ? 'run' : pose, h);
+  }
+
+  /**
+   * Cậu Vàng running with the husband. His frames face left (he comes at you from the front at
+   * the end), so running after the chicken he's flipped. `h` lifts him off the road (a bound).
+   */
+  showHound(x: number, anim: string, opts: { right: boolean; h?: number; timeScale?: number; front?: boolean }) {
+    this.hound.play(anim, true);
+    this.hound.anims.timeScale = opts.timeScale ?? 1;
+    this.hound
+      .setPosition(Math.round(x), GROUND_Y - Math.round(opts.h ?? 0))
+      .setFlipX(opts.right)
+      .setDepth(opts.front ? 5 : 3.75)
+      .setVisible(true);
   }
 
   showSlipper(x: number, y: number, visible = true) {
@@ -292,7 +335,7 @@ export class ActorsView {
       // Like hers, his legs go faster the faster he runs.
       const running = pose === 'run' || pose === 'yell';
       const timeScale = running ? Phaser.Math.Clamp(p.vx / pursuerBaseSpeed(t), 0.4, 1.6) : 1;
-      this.showHusband(x, pose, { flip, h: pos.pursuerY, timeScale });
+      this.showHusband(x, pose, { flip, h: pos.pursuerY, timeScale, red: this.redNow(run, time) });
       // In his fist once he has it up (from the second frame of the snatch on); just before that,
       // where it was; landed on, out of sight under his belly.
       if (caught && how !== 'dog') {
@@ -306,7 +349,17 @@ export class ActorsView {
       }
     }
 
-    // Cậu Vàng: a tail in the bush, then eyes, then the leap; after it, running off (or into the
+    // Cậu Vàng at the husband's side (rounds 7–9). His catch: up on the chicken from behind.
+    const hd = run.hound;
+    if (hd && hd.state !== 'gone') {
+      if (caught && hd.state === 'grab') {
+        this.showHound(chickenX - 16, DOG_ANIMS.catch, { right: true, front: true });
+        anim = 'chicken/down';
+        chickenY = GROUND_Y;
+      } else this.poseHound(run, hd, pos.houndX, t);
+    }
+
+    // Cậu Vàng's ambush: a tail in the bush, then eyes, then the leap; after it, running off (or into the
     // husband: they go down in a heap).
     const d = run.dog;
     if (d) {
@@ -329,4 +382,76 @@ export class ActorsView {
     const timeScale = anim === 'chicken/run' ? Math.max(0.4, Math.abs(c.vx) / t.sprintSpeed) : 1;
     this.showChicken(chickenX, chickenY, anim, { flip: c.vx < -5 && !caught, timeScale, visible });
   }
+
+  /**
+   * Cậu Vàng with the husband: walking in beside him, running after the chicken (bounding over the
+   * husband lying in the road and over the low things), and at round 10's sign skidding to a stop,
+   * turning round and running off the way he came.
+   */
+  private poseHound(run: RunState, h: Hound, x: number, t: Tuning) {
+    const base = pursuerBaseSpeed(t);
+    switch (h.state) {
+      case 'walk':
+        this.showHound(x, DOG_ANIMS.run, { right: true, timeScale: t.walkInSpeed / base });
+        break;
+      case 'join':
+      case 'chase':
+        this.showHound(x, DOG_ANIMS.run, { right: true, h: hopHeight(run, x, t), timeScale: Phaser.Math.Clamp(h.vx / base, 0.4, 1.6) });
+        break;
+      case 'turn':
+        // Braced, still facing the chicken while he skids; then he's turned round.
+        this.showHound(x, 'cauvang/idle', { right: h.t < t.dogTurnTime / 2 });
+        break;
+      case 'flee':
+        this.showHound(x, DOG_ANIMS.run, { right: false, timeScale: 1.2 });
+        break;
+      default:
+        break;
+    }
+  }
+
+  /**
+   * Is the husband red in the face this frame? In the rounds marked "rage" (round 10). Turning red
+   * at the sign during an attempt, he flickers between the two for a moment first.
+   */
+  private redNow(run: RunState, time: number): boolean {
+    const red = currentRound(run).rage;
+    if (run !== this.rageRun) {
+      // A new attempt: one that starts in round 10 starts red, no flicker.
+      this.rageRun = run;
+      this.redAt = null;
+    } else if (red && !this.wasRed) this.redAt = time;
+    this.wasRed = red;
+    if (!red || this.redAt === null || time - this.redAt >= RAGE_FLICKER) return red;
+    return Math.floor((time - this.redAt) / FLICKER_STEP) % 2 === 0;
+  }
+}
+
+/** The same animation, red in the face or not. */
+const sameAnim = (a: string, b: string): boolean => a.replace('husband-red/', 'husband/') === b.replace('husband-red/', 'husband/');
+
+/**
+ * How high Cậu Vàng bounds at `x` (px): an arc over the husband lying in the road and over the low
+ * solid things (stools, pots, parked bikes, holes). Only drawn: he can't trip, like the auntie.
+ */
+function hopHeight(run: RunState, x: number, t: Tuning): number {
+  let h = 0;
+  const over = (x0: number, x1: number, top: number) => {
+    const a = x0 - HOP_RUNUP;
+    const b = x1 + HOP_RUNUP;
+    if (x <= a || x >= b) return;
+    const k = (x - a) / (b - a);
+    h = Math.max(h, (top + HOP_CLEAR) * 4 * k * (1 - k));
+  };
+  const p = run.pursuer;
+  if (p.kind === 'husband' && (p.state === 'slide' || p.state === 'dazed' || p.state === 'getup')) {
+    const b = bellyBox(p, t);
+    over(b.x, b.x + b.w, b.h);
+  }
+  for (const o of run.obstacles) {
+    if (o.box.x > x + HOP_RUNUP) break;
+    if (o.timed || !isSolid(o) || o.box.y > 0 || o.box.h > HOP_MAX) continue;
+    over(o.box.x, o.box.x + o.box.w, o.box.h);
+  }
+  return h;
 }

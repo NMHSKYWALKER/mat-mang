@@ -142,6 +142,10 @@ const GROUPS: Array<[string, Slider[]]> = [
       ['dogBodyH', 4, 60, 1],
       ['dogBodyW', 4, 60, 1],
       ['dogCrashDazed', 0, 10, 0.1, 'husband down after the crash (s)'],
+      ['dogLead', 0, 120, 1, 'rounds 7–9: ahead of the husband (px)'],
+      ['dogMakeWay', 0, 300, 5, 'husband drops back behind him (px/s)'],
+      ['dogJoinBehind', 0, 400, 5, 'runs in from this far back (px)'],
+      ['dogTurnTime', 0.05, 2, 0.01, 'round 10 sign: skid and turn (s)'],
     ],
   ],
   [
@@ -360,7 +364,7 @@ export function createDebugPanel(game: Phaser.Game): GUI {
     const r = session.run;
     const gap = r ? runGap(r, tuning) : null;
     state.gap = gap === null ? '–' : `${gap.toFixed(2)} s · ${gapInHits(gap, tuning).toFixed(2)} hits (1 hit = ${hitCost(tuning).toFixed(2)} s)`;
-    state.pursuer = r ? `${r.pursuer.kind} ${r.pursuer.state} · ${r.pursuer.vx.toFixed(0)} px/s${r.dog ? ` · dog ${r.dog.state}` : ''}` : '–';
+    state.pursuer = r ? `${r.pursuer.kind} ${r.pursuer.state} · ${r.pursuer.vx.toFixed(0)} px/s${r.hound ? ` · Vàng ${r.hound.state}` : ''}${r.dog ? ` · dog ${r.dog.state}` : ''}` : '–';
     const c = r?.chicken;
     state.chicken = c
       ? `${c.vx.toFixed(0)} px/s · ${c.stumbleT > 0 ? 'stumbling' : c.grounded ? (c.ducking ? 'duck' : 'ground') : c.flutterT > 0 ? 'flutter' : 'air'}`

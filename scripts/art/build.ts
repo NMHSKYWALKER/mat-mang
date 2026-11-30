@@ -43,8 +43,12 @@ export async function loadSheets(root = process.cwd()): Promise<SheetDef[]> {
   for (const f of files) {
     const full = path.join(artDir, f);
     const sheet = parseSheet(await readFile(full, 'utf8'), path.relative(root, full), globalPalette);
-    if (sheets.some((s) => s.name === sheet.name)) throw new Error(`${f}: sheet name "${sheet.name}" is already used`);
-    sheets.push(sheet);
+    // A sheet, then its recoloured copies ("husband-red": the same frames with the skin redder).
+    const copies = (sheet.recolours ?? []).map((r) => ({ ...sheet, name: `${sheet.name}-${r.name}`, palette: new Map([...sheet.palette, ...r.colours]), recolours: undefined }));
+    for (const s of [sheet, ...copies]) {
+      if (sheets.some((other) => other.name === s.name)) throw new Error(`${f}: sheet name "${s.name}" is already used`);
+      sheets.push(s);
+    }
   }
   return sheets;
 }
