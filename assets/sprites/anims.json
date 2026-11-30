@@ -1161,6 +1161,322 @@
    "repeat": -1
   },
   {
+   "key": "husband-red/idle",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband-red/idle1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/idle1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/idle2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/idle2"
+    }
+   ],
+   "frameRate": 3,
+   "repeat": -1
+  },
+  {
+   "key": "husband-red/walk",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband-red/walk1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/walk2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/walk3"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/walk4"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/walk5"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/walk6"
+    }
+   ],
+   "frameRate": 8,
+   "repeat": -1
+  },
+  {
+   "key": "husband-red/burp",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband-red/drink1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/drink2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/drink2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/drink2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/burp1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/burp2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/burp2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/burp1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/idle1"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": 0
+  },
+  {
+   "key": "husband-red/run",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband-red/run1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/run2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/run3"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/run4"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/run5"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/run6"
+    }
+   ],
+   "frameRate": 15,
+   "repeat": -1
+  },
+  {
+   "key": "husband-red/yell",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband-red/yell1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/yell2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/yell3"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/yell4"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/yell5"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/yell6"
+    }
+   ],
+   "frameRate": 15,
+   "repeat": -1
+  },
+  {
+   "key": "husband-red/crouch",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband-red/crouch1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/crouch2"
+    }
+   ],
+   "frameRate": 12,
+   "repeat": -1
+  },
+  {
+   "key": "husband-red/dash",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband-red/dash1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/dash2"
+    }
+   ],
+   "frameRate": 12,
+   "repeat": -1
+  },
+  {
+   "key": "husband-red/dive",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband-red/dive1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/dive2"
+    }
+   ],
+   "frameRate": 5,
+   "repeat": 0
+  },
+  {
+   "key": "husband-red/slide",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband-red/slide1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/slide2"
+    }
+   ],
+   "frameRate": 12,
+   "repeat": -1
+  },
+  {
+   "key": "husband-red/down",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband-red/down1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/down2"
+    }
+   ],
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "husband-red/pin",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband-red/pin1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/pin2"
+    }
+   ],
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "husband-red/getup",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband-red/getup1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/getup2"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/getup3"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": 0
+  },
+  {
+   "key": "husband-red/grab",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband-red/grab1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/grab1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/grab2"
+    }
+   ],
+   "frameRate": 10,
+   "repeat": 0
+  },
+  {
+   "key": "husband-red/hold",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "husband-red/hold1"
+    },
+    {
+     "key": "sprites",
+     "frame": "husband-red/hold2"
+    }
+   ],
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
    "key": "slipper/spin",
    "type": "frame",
    "frames": [

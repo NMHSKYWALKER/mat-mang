@@ -7,10 +7,11 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="description" content="A chicken, an auntie with a slipper, and no internet." />
+    <meta name="author" content="Hien Nguyen" />
     <link rel="icon" href="data:," />
     <title>Mất Mạng</title>
-    <script type="module" crossorigin src="./assets/index-DjyTOTLr.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BVtYGLqJ.css">
+    <script type="module" crossorigin src="./assets/index-DLdF7oKG.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C1oaS9NV.css">
   </head>
   <body>
     <div id="app">
@@ -18,8 +19,9 @@
 
       <div id="touch" aria-hidden="true">
         <div id="pad" class="zone">
-          <div class="pad-btn" data-dir="left">◀</div>
-          <div class="pad-btn" data-dir="right">▶</div>
+          <!-- Pixel art from src/input/pad-art.ts, painted by style.css. No text: nothing to select. -->
+          <div class="pad-btn" data-dir="left"></div>
+          <div class="pad-btn" data-dir="right"></div>
         </div>
         <div id="act" class="zone">
           <div class="act-hint">TAP: JUMP<br />SWIPE ↓: DUCK</div>
@@ -54,7 +56,7 @@
             <span id="start-details" hidden><button id="details-btn" class="details" type="button">Details</button></span>
           </p>
           <div class="foot">
-            <p id="start-credit" class="version">Music: “Matsuri-bayashi” (祭り囃子) by <a href="https://shw.in/" target="_blank" rel="noopener">SHW</a></p>
+            <p id="start-credit" class="version">Game by Hien Nguyen · Music: “Matsuri-bayashi” (祭り囃子) by <a href="https://shw.in/" target="_blank" rel="noopener">SHW</a></p>
             <p id="start-version" class="version"></p>
           </div>
         </div>
@@ -71,10 +73,12 @@
           <ul id="menu-dishes"></ul>
           <p id="menu-stats" class="menu-stats"></p>
           <h2>Settings</h2>
+          <div id="menu-volume" class="volume"></div>
           <p><button id="assist-switch" class="switch" type="button" aria-pressed="false">Assist: off</button></p>
           <p class="menu-note">The game at 85% speed, longer warnings before the husband's lunge, and lost ground comes back sooner. Dishes still count. Not in Hell mode.</p>
           <p><button id="shake-switch" class="switch" type="button" aria-pressed="true">Screen shake: on</button></p>
           <h2>Credits</h2>
+          <p class="menu-note">Game by Hien Nguyen</p>
           <p class="menu-note">Music: “Matsuri-bayashi” (祭り囃子) by <a href="https://shw.in/" target="_blank" rel="noopener">SHW</a></p>
           <p class="menu-delete">
             <button id="delete-save" class="switch" type="button">Delete save</button>
@@ -93,6 +97,7 @@
         <div class="pause-card">
           <p id="pause-title">PAUSED</p>
           <p id="pause-hint" class="small"></p>
+          <div id="pause-volume" class="volume"></div>
           <p id="pause-buttons" class="small">
             <button id="pause-go" class="switch" type="button">Continue</button>
             <span aria-hidden="true">·</span>
