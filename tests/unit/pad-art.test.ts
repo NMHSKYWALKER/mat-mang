@@ -12,7 +12,7 @@ describe('pixel ◀ ▶ buttons', () => {
     expect(PAD_ART.left.map((r) => [...r].reverse().join(''))).toEqual(PAD_ART.right);
     const arrow = PAD_ART.right.flatMap((r, y) => [...r].map((c, x) => (c === 'T' ? [x, y] : null))).filter(Boolean);
     expect(arrow.length).toBeGreaterThan(0);
-    for (const [x, y] of arrow as number[][]) expect(PAD_ART.rightOn[y]![x]).toBe('.');
+    for (const [x, y] of arrow as [number, number][]) expect(PAD_ART.rightOn[y]![x]).toBe('.');
     expect(PAD_ART.rightOn[9]![3]).toBe('#');
   });
   it('makes a CSS url', () => {
