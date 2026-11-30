@@ -21,7 +21,8 @@ document.body.classList.toggle('touch', session.touch);
 document.body.classList.toggle('ios', isIOS);
 
 const game = new Phaser.Game({
-  type: Phaser.AUTO,
+  // ?canvas forces the canvas renderer (the fallback without WebGL), for testing.
+  type: params.has('canvas') ? Phaser.CANVAS : Phaser.AUTO,
   parent: 'game',
   backgroundColor: COLORS.paper,
   // Crisp pixels: no smoothing, positions rounded to whole pixels.

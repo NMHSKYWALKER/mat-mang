@@ -22,6 +22,8 @@ export interface TestHooks {
     phase: string;
     round: number;
     night: boolean;
+    /** How far night has fallen on screen (0–1; in between during the slipper's dissolve). */
+    nightFall: number;
     pursuerKind: string;
     pursuer: string;
     dog: string | null;
@@ -89,6 +91,7 @@ interface ChaseLike extends Phaser.Scene {
   assisted?: boolean;
   hud?: { cardShown: string | null; edgeOn: boolean };
   music?: { current: string | null; isMuffled: boolean };
+  stage?: { night: number };
 }
 
 export function installTestHooks(game: Phaser.Game): void {
@@ -113,6 +116,7 @@ export function installTestHooks(game: Phaser.Game): void {
         phase: r.phase,
         round: roundNumber(r),
         night: isNight(r),
+        nightFall: s.stage?.night ?? 0,
         pursuerKind: currentRound(r).pursuer,
         pursuer: r.pursuer.state,
         dog: r.dog?.state ?? null,

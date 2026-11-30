@@ -316,6 +316,57 @@ test('night: the street inverts, the characters keep their colours', async ({ pa
   expect(errors).toEqual([]);
 });
 
+/** Pixels of a patch of the canvas (as shown on screen) that are neither near the day paper nor near the night sky. */
+async function midGreyShare(page: Page, fx: number, fy: number, size = 40) {
+  const box = (await page.locator('#game canvas').boundingBox())!;
+  const shot = await page.screenshot({ clip: { x: box.x + box.width * fx, y: box.y + box.height * fy, width: size, height: size } });
+  const png = PNG.sync.read(shot);
+  let mid = 0;
+  let light = 0;
+  let dark = 0;
+  for (let i = 0; i < png.data.length; i += 4) {
+    const v = (png.data[i]! + png.data[i + 1]! + png.data[i + 2]!) / 3;
+    if (v > 200) light++;
+    else if (v < 40) dark++;
+    else mid++;
+  }
+  const n = png.data.length / 4;
+  return { mid: mid / n, light: light / n, dark: dark / n };
+}
+
+for (const renderer of ['webgl', 'canvas'] as const) {
+  test(`night falls as a pixel dissolve, never a mid-grey crossfade (${renderer})`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-1366', 'one engine is enough');
+    test.setTimeout(60_000);
+    const errors = watchErrors(page);
+    await page.goto(renderer === 'canvas' ? '/?round=1&canvas' : '/?round=1');
+    await page.waitForFunction(() => window.__mm?.ready() === true);
+    expect(await page.evaluate(() => window.__mm!.renderer())).toBe(renderer);
+    await page.keyboard.press('Space');
+    await expect.poll(async () => (await run(page)).flow).toBe('play');
+    await page.evaluate(() => window.__mm!.skipTo(0)); // SKIP_TO_SLIPPER
+    await expect.poll(async () => (await run(page)).cutscene).toBe('slipper');
+    // Slow the cutscene down, catch the fade near halfway, and hold it there.
+    await page.evaluate(() => window.__mm!.setDebug({ timeScale: 0.1 }));
+    await expect.poll(async () => (await run(page)).nightFall, { timeout: 40_000, intervals: [20] }).toBeGreaterThan(0.4);
+    await page.evaluate(() => window.__mm!.setDebug({ timeScale: 0 }));
+    const fall = (await run(page)).nightFall;
+    expect(fall).toBeLessThan(0.7);
+    await page.waitForTimeout(100);
+    await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-8a-night-dissolve-${renderer}.png` });
+    // The sky (left of the round's banner): each pixel is either still day or already night.
+    const sky = await midGreyShare(page, 0.2, 0.12);
+    expect(sky.mid).toBeLessThan(0.05);
+    expect(sky.light).toBeGreaterThan(0.2);
+    expect(sky.dark).toBeGreaterThan(0.2);
+    // And once it's done, the sky is night all over (not plain white: the old canvas bug).
+    await page.evaluate(() => window.__mm!.setDebug({ timeScale: 4 }));
+    await expect.poll(async () => (await run(page)).nightFall, { timeout: 20_000 }).toBe(1);
+    expect((await midGreyShare(page, 0.2, 0.12)).dark).toBeGreaterThan(0.95);
+    expect(errors).toEqual([]);
+  });
+}
+
 test('round 4: the auntie warns, then throws a slipper; standing up, it hits (the chicken’s hit, a stumble)', async ({ page }, testInfo) => {
   test.skip(!ONE_PER_ENGINE.includes(testInfo.project.name), 'one run per engine is enough');
   test.setTimeout(90_000);

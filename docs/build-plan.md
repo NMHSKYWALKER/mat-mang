@@ -130,7 +130,7 @@ The doc's two embedded diagrams (game flow and build roadmap) didn't come throug
   - The production build plays.
 - Known, not done:
   - Checkpoints and "already seen" cutscenes reset when the page reloads. Phase 5 saves them. (Saved since c02008b.)
-  - Halfway through the night fade the street is briefly mid-grey, because the inversion crossfades. Have a look. (Phase 3's pixel dissolve is the fix; not built yet.)
+  - Halfway through the night fade the street is briefly mid-grey, because the inversion crossfades. Have a look. (Fixed 2026-11-30 by Phase 3's pixel dissolve.)
   - VT323's hook above (Ả, Ủ) is small. It reads at card sizes, but check "CHÚ BẢY" and "CỦA" on the phone. (Gone from the canvas: the pixel font replaced it, 327a186.)
 - Still open from Phase 1: Gap regrowth A or B, and the touch layout. (Both settled on 2026-11-29: see below.)
 - Gate: the five checks under "Gate: what to check" below.
@@ -416,7 +416,8 @@ You asked for a plan for every phase after Phase 2. They follow the Phase 2 plan
 ### Built alongside the art (me)
 
 - **(my call) The night switch becomes a pixel dissolve.** Now the inversion crossfades, which turns the street mid-grey halfway (the Phase 2 log). Instead, pixels flip from day to night in a fixed dither pattern over about a second. WebGL does it with a small shader, and the canvas fallback steps through the same pattern.
-  - **Known bug, to fix here (reported 2026-11-29, not yet looked into):** without WebGL (the canvas renderer), night now draws the world plain white. The difference-blend rectangle in `src/view/stage.ts` doesn't seem to blend. The Phase 2 log checked this path, so something since then has broken it. A browser test on the canvas renderer at night will keep it from coming back.
+  - **Built 2026-11-30.** Each pixel flips on its own in an 8×8 ordered-dither (Bayer) pattern, over the slipper's 1.2 s fade (64 steps). It's a mask over the world, white where a pixel has turned: WebGL inverts under it with a custom blend (no shader needed), the canvas renderer with the "difference" blend, so both draw the same frames (`src/view/stage.ts`).
+  - **Canvas bug fixed (reported 2026-11-29):** night drew the world plain white without WebGL. Phaser tests for the newer canvas blend modes asynchronously and builds the renderer's table before the test finishes, so "difference" fell back to plain drawing. The stage now sets it directly. `?canvas` forces the canvas renderer, and a browser test holds the fade halfway on both renderers (no mid-grey pixels) and checks the finished night is dark.
 - **The font builder** turns the drawn letters into a Phaser bitmap font.
 - **The husband's warning is the "Hự!" bubble,** up exactly as long as the crouch (your no-voices call, 2026-11-29). The red "!" is gone. A 0.38 s crouch at night on a phone is easy to miss, so if it doesn't read at the gate, the "!" can come back, drawn in his sheet.
 - **The cutscenes keep their timing.** If a real animation runs longer than its slot (the burp, say), the script moves with it.
