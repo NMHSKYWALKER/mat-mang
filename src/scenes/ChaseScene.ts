@@ -189,7 +189,7 @@ export class ChaseScene extends Phaser.Scene {
   /** The round's banner and the pursuer's entrance line, as an attempt starts. */
   private announce() {
     const r = currentRound(this.run);
-    this.hud.banner(roundNumber(this.run), r.address, this.clock);
+    this.hud.banner(roundNumber(this.run), this.clock);
     this.say(r.pursuer === 'auntie' ? 'auntie-battle-cry' : 'husband-burp');
     // By day every attempt opens with the Drop's sting; by night the husband just walks in.
     this.music.cue(r.pursuer === 'auntie' ? 'day-attempt' : 'night-attempt');
@@ -320,7 +320,7 @@ export class ChaseScene extends Phaser.Scene {
     if (ev.newRound !== null) {
       this.checkpoint = this.run.first + ev.newRound;
       this.saveCheckpoint();
-      this.hud.banner(roundNumber(this.run), currentRound(this.run).address, this.clock);
+      this.hud.banner(roundNumber(this.run), this.clock);
       this.sfx('checkpoint');
       rlog(`checkpoint: round ${roundNumber(this.run)} · ${this.run.stats.time.toFixed(1)} s · hits ${this.run.stats.hits}`);
     }
@@ -374,7 +374,7 @@ export class ChaseScene extends Phaser.Scene {
       this.flow = 'play';
       this.stepper.reset();
       this.resetPrev();
-      this.hud.banner(roundNumber(this.run), currentRound(this.run).address, this.clock);
+      this.hud.banner(roundNumber(this.run), this.clock);
       this.deafUntil = this.clock + START_DEAF;
       this.music.cue('night-falls');
     } else {

@@ -1,7 +1,7 @@
 // The street, in the grey world's art (art/*.art, installed from the approved set by
 // scripts/art/world/install.ts): clouds by day, stars and the moon by night, tube houses at half
-// parallax, the ground, a street sign at the start of every round (the alley addresses get deeper
-// each round), the bushes, every obstacle in each of its states, the round-end strips, and the
+// parallax, the ground, a street sign at the start of every round (showing the
+// round's number), the bushes, every obstacle in each of its states, the round-end strips, and the
 // mouth of the alley at the finish of round 10, with its glow.
 //
 // All of it is on the world layer, which the world camera inverts at night (stage.ts), except
@@ -10,7 +10,7 @@
 import Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, GROUND_Y } from '../config.ts';
 import { KINDS, type Obstacle } from '../sim/obstacles.ts';
-import { roundEnd, type RunState } from '../sim/run.ts';
+import { roundEnd, roundNumber, type RunState } from '../sim/run.ts';
 import type { Stage } from './stage.ts';
 import { lineWidth, pixelText, place } from './text.ts';
 
@@ -20,7 +20,7 @@ export const GLOW_TEXTURE = 'finish-glow';
 const BALCONY_Y = 118;
 /** The street sign's plate: its bottom edge, px above the ground (the post is this tall). */
 const SIGN_Y = 62;
-/** The plate around the address: 3 px of outline and rim, then 16 px for the text. */
+/** The plate around the number: 3 px of outline and rim, then 16 px for the text. */
 const SIGN_RIM = 3;
 const SIGN_INNER = 16;
 /** The mouth of the alley sheet reaches this far past the finish line (art/mouth.art). */
@@ -147,14 +147,14 @@ export class WorldView {
     stage.front.add([this.glow, this.beam]);
   }
 
-  /** The street signs, one per round start, made once per attempt. */
+  /** The street signs, one per round start showing that round's number, made once per attempt. */
   private ensureSigns(run: RunState) {
     if (this.signsFor === run) return;
     this.signsFor = run;
     for (const s of this.signs) s.text.destroy();
     this.signs = run.starts.map((x, i) => {
       // Inside the plate's rim: 3 px above the capitals (room for the marks), 4 below.
-      const text = place(pixelText(this.scene, run.rounds[i]!.address, COLORS.paper), x, sy(SIGN_Y) - SIGN_RIM - SIGN_INNER + 3, 'center').setDepth(DEPTH.signText);
+      const text = place(pixelText(this.scene, String(roundNumber(run, i)), COLORS.paper), x, sy(SIGN_Y) - SIGN_RIM - SIGN_INNER + 3, 'center').setDepth(DEPTH.signText);
       this.stage.world.add(text);
       return { x, text };
     });
@@ -224,9 +224,9 @@ export class WorldView {
   }
 
   /**
-   * Each round's street sign: a post, and a plate sized to the address. Drawn the way the approved
+   * Each round's street sign: a post, and a plate sized to the number. Drawn the way the approved
    * sign is (art/drafts/world-b-v2-sign.art): a dark plate with a light rim inside a 2 px outline,
-   * corners cut, the address in paper.
+   * corners cut, the number in paper.
    */
   private drawSigns(scrollX: number) {
     const g = this.signG.clear();

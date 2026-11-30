@@ -38,8 +38,8 @@ const CARD = {
   iconGap: 5,
   hintGap: 6,
 };
-/** The round banner, right-aligned in the top right: "ROUND n" at 2×, the address under it. */
-const BANNER = { right: GAME_WIDTH - 8, top: 24, subGap: 6 };
+/** The round banner, right-aligned in the top right: "ROUND n" at 2×. */
+const BANNER = { right: GAME_WIDTH - 8, top: 24 };
 /** It blinks three times (like the dino's score at every 100), holds, then fades in steps: [s, alpha]. */
 const BANNER_STEPS: ReadonlyArray<readonly [number, number]> = [
   [0.12, 1], [0.12, 0], [0.12, 1], [0.12, 0], [0.12, 1], [0.12, 0], [1.6, 1], [0.06, 0.66], [0.06, 0.33],
@@ -131,7 +131,6 @@ export class Hud {
   private readonly cardIcon: Phaser.GameObjects.Image;
   private readonly cardHint: Phaser.GameObjects.BitmapText;
   private readonly bannerTitle: Phaser.GameObjects.BitmapText;
-  private readonly bannerSub: Phaser.GameObjects.BitmapText;
   private readonly boss: Phaser.GameObjects.Container;
   private readonly bossName: Phaser.GameObjects.BitmapText;
   private readonly bossTitle: Phaser.GameObjects.BitmapText;
@@ -171,7 +170,6 @@ export class Hud {
 
     // Top right, leaving the top left to the auntie's speech bubble as she drops from the sky.
     this.bannerTitle = pixelText(scene, '', ink, 2).setScrollFactor(0).setDepth(12).setAlpha(0);
-    this.bannerSub = pixelText(scene, '', ink).setScrollFactor(0).setDepth(12).setAlpha(0);
 
     this.bossName = pixelText(scene, '', ink, 3, 1);
     this.bossTitle = pixelText(scene, BOSS.title, ink, 1, 2);
@@ -189,7 +187,6 @@ export class Hud {
       this.edge,
       this.card,
       this.bannerTitle,
-      this.bannerSub,
       this.boss,
       this.hint,
       this.debugHud,
@@ -256,9 +253,8 @@ export class Hud {
   }
 
   /** The round's banner in the top right (on entering it, or restarting from its sign). */
-  banner(round: number, address: string, time: number) {
+  banner(round: number, time: number) {
     place(this.bannerTitle.setText(`${UI_TEXT.round} ${round}`), BANNER.right, BANNER.top, 'right');
-    place(this.bannerSub.setText(address), BANNER.right, BANNER.top + capHeight(this.bannerSub.scene) * 2 + BANNER.subGap, 'right');
     this.bannerAt = time;
   }
 
@@ -309,7 +305,6 @@ export class Hud {
     // The banner blinks, holds, then fades out. The boss card is ink too.
     const a = bannerAlpha(opts.time - this.bannerAt);
     setColour(this.bannerTitle, pal.ink).setAlpha(a);
-    setColour(this.bannerSub, pal.ink).setAlpha(a);
     setColour(this.bossName, pal.ink);
     setColour(this.bossTitle, pal.ink);
 
