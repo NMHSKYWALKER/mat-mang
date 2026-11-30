@@ -1,0 +1,16 @@
+// Chequered strip at the end of a round (top row on the ground line)
+// Installed from art/drafts/world-b-v2-roundend.art by scripts/art/world/install.ts (npm run art:world:install).
+// Edit the drawing code and reinstall, not this file.
+sheet roundend
+size 12 5
+pivot 6 0
+palette
+  Q #7b7b7b
+  S #c6c6c6
+
+frame idle
+DDDDDDDDDDDD
+DDDWWWDDDWWW
+DDDWWWDDDWWW
+WWWDDDWWWDDD
+WWWDDDWWWDDD

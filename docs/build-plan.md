@@ -145,6 +145,22 @@ The doc's two embedded diagrams (game flow and build roadmap) didn't come throug
   - At night, the page around the canvas (the strips beside it on wide phones) and the buttons invert with the street. Before, the buttons were dark outlines on a black street.
 - **No voices: speech bubbles instead.** Every character line shows as text in a bubble over the speaker's head (`src/view/bubbles.ts`; the wording is in `src/view/speech-lines.ts`). The crouch's red "!" is gone: "Hự!" is the warning now, up exactly as long as the crouch. The round banner moved down a little to leave the top edge to the auntie's bubble as she drops. The voice MP3s and their placeholders, the recording sheet and `npm run audio:placeholders` are gone. `npm run audio` now does music only.
 
+**Phase 3: pixel art. In progress (log updated 2026-11-30).**
+- Committed, each after its review in the art session:
+  - Cậu Vàng (12d3ff9) and the husband (4d04a85), with every animation the game plays.
+  - The grey world, drawn as one set (1535d1c): drafts only at that point.
+  - The pixel font "Bảng hiệu" and the "Game over" death cards (327a186). All text in the canvas uses the font. VT323 stays in the HTML page only.
+- The grey world is in the game, approved and committed 2026-11-30. Details under the art queue’s item 4 below.
+- Still to do:
+  - the dishes' own 3-draft review (the cards use a first pass)
+  - the pixel ◀ ▶ buttons
+  - the pixel-dissolve night switch
+  - the canvas-renderer night bug: without WebGL the street is plain white at night
+  - the last placeholders: `src/view/placeholders.ts` still holds the unused husband, dog and dish drawings, and `dogHead`, `PC` and the `Dish` type are still imported from it
+  - screenshots of every round by day and by night, at every screen size, reviewed
+  - your call on the nest (in colour for now)
+- Gate: not held yet.
+
 **Published 2026-11-29, ahead of Phases 4–6.**
 - The repo is public with its whole history: github.com/NMHSKYWALKER/mat-mang. The game is live at https://nmhskywalker.github.io/mat-mang/.
 - The site is the `gh-pages` branch: a built `dist/`, pushed by hand. The Actions workflow (`.github/workflows/pages.yml`) stays local and uncommitted, because the gh token lacks the `workflow` scope. So the live game only changes when a new build is pushed.
@@ -289,10 +305,17 @@ You asked for a plan for every phase after Phase 2. They follow the Phase 2 plan
    - (my call) The dino's moon and stars at night.
    - (my call) The finish line becomes the mouth of the alley, glowing, where it opens onto the big road: the road the chicken crosses next.
    - For the game: checked inverted as well. The review page already shows grey art inverted for night.
+   - **Installed 2026-11-30 (items 3–5), as one set:** style B "Hẻm" with A's ground, from `art/drafts/world-b-v2-*.art`, by `npm run art:world:install` (the drafts stay the source). The bush is the Cậu Vàng session's (style B frames). `src/view/world.ts` and `ending.ts` draw it all from the atlas now; the code-drawn street, bushes, truck and nest are gone.
+     - Rounds that widen an obstacle (potholes up to 84 px, wires 60, one clothesline 70) get their own drawing at that width, made by the same drawing code (`set.ts` reads the widths from the round files): the pothole stretches, wide wires get a third drop, the long line carries two more pieces of washing. Approved with the rest.
+     - The street sign's plate is drawn in code in the approved sign's style (dark plate, light rim, 2 px outline), sized to the address, because the pixel font is taller than the drawn plate.
+     - The moon sits in the top-left sky, drifting slowly over a night's run: top right is the round banner and the death count.
+     - The atlas grew to 1024×1168 (the build now picks the narrowest of 512/1024/2048 that fits under 2048 px high).
+     - `tests/unit/world-art.test.ts` holds the sheets to the hitboxes. Two small gaps in the approved art, judged fair: the washing's bottom edge starts up to 4 px inside its box (the shirt narrows under its sleeves; the chicken's beak reaches past its own hitbox), and the falling pot is 13 px wide on a 14 px box (its full-grown shadow, the warning, covers the box).
 5. **The ending**
    - The road at dawn seen from the kerb, the truck, the nest with its eggs. The chicken's walk and head turns are already approved.
    - (my call) The road and the truck are grey, as your colour rule says. The rising sun glows as softly as the finish line did: hope, just before the truck.
    - **Your call:** under the rule the nest and eggs are grey too. I'd make them the one exception and draw them in colour, because they're the chicken's family.
+     - Installed in colour for now (`NEST_FRAME` in `src/view/ending.ts`; `'nest/grey'` switches it). Still your call.
 6. **The pixel font**
    - Letters, digits and punctuation, plus the Vietnamese marks drawn once. A builder composes all 134 accented letters from them (the Phase 0 plan), stacked marks like Ấ and Ậ included.
    - For the game: it replaces VT323 inside the game: the street signs, the round banner, the boss card and the death cards. In the Phase 2 screenshots VT323 has soft grey edges next to the crisp sprites, and its hook above (Ả, Ủ) is small. The offline page keeps the system font, like the real page.

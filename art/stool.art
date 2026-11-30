@@ -1,0 +1,51 @@
+// Plastic stool (hitbox 14×11): idle, hit (flipped), wreck
+// Installed from art/drafts/world-b-v2-stool.art by scripts/art/world/install.ts (npm run art:world:install).
+// Edit the drawing code and reinstall, not this file.
+sheet stool
+size 16 12
+pivot 1 12
+palette
+  Q #7b7b7b
+  S #c6c6c6
+
+frame idle
+.DDDDDDDDDDDDDD.
+DMMMMMMMMMMMMMMD
+DDDDDDDDDDDDDDDD
+.DQDQQDQQDQQDQD.
+.DMQQQQQQQQQQQD.
+.DMQQDDDDDDQQDD.
+.DMQD......DQDD.
+.DMD........DDD.
+.DMD........DDD.
+.DMD........DDD.
+DQMD........DDDD
+DDDD........DDDD
+
+frame hit
+DDDD........DDDD
+DQMD........DDDD
+.DMD........DDD.
+.DMD........DDD.
+.DMD........DDD.
+.DMQD......DQDD.
+.DMQQDDDDDDQQDD.
+.DMQQQQQQQQQQQD.
+.DQDQQDQQDQQDQD.
+DDDDDDDDDDDDDDDD
+DMMMMMMMMMMMMMMD
+.DDDDDDDDDDDDDD.
+
+frame wreck
+................
+................
+................
+................
+................
+................
+................
+..D.........D...
+..DD..DDDDD.DD..
+.DMQDDMMMMQDDDD.
+DDDDD.DDDDDD.DD.
+DD.DDDD..DDD.DDD

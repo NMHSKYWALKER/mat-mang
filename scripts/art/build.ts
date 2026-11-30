@@ -18,6 +18,8 @@ export const ART_DIR = 'art';
 export const OUT_DIR = path.join('public', 'assets', 'sprites');
 export const PREVIEW_DIR = 'art-preview';
 export const ATLAS_KEY = 'sprites';
+/** Every phone GPU in use takes a texture this big (px each way); bigger ones are not a given. */
+export const MAX_ATLAS = 2048;
 
 export interface BuildOptions {
   root?: string;
@@ -67,7 +69,9 @@ export async function buildArt(opts: BuildOptions = {}): Promise<BuildResult> {
   const sheets = await loadSheets(root);
 
   const items = sheets.flatMap((s) => s.frames.map((f) => ({ id: `${s.name}/${f.name}`, width: s.width, height: s.height, sheet: s, frame: f })));
-  const packed = packShelves(items);
+  // The narrowest atlas that stays within MAX_ATLAS both ways.
+  const packed = [512, 1024, MAX_ATLAS].map((w) => packShelves(items, w)).find((p) => p.height <= MAX_ATLAS);
+  if (!packed) throw new Error(`the frames don't fit a ${MAX_ATLAS}×${MAX_ATLAS} atlas`);
   const byId = new Map(items.map((it) => [it.id, it]));
 
   const png = new PNG({ width: packed.width, height: packed.height });

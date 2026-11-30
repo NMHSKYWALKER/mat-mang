@@ -1,0 +1,31 @@
+// Moon (drawn dark: it shows up light at night)
+// Installed from art/drafts/world-b-v2-moon.art by scripts/art/world/install.ts (npm run art:world:install).
+// Edit the drawing code and reinstall, not this file.
+sheet moon
+size 20 20
+pivot 0 0
+palette
+  Q #7b7b7b
+  S #c6c6c6
+
+frame idle
+.......DDDDDD.......
+.....DDDDDDDDDD.....
+...DDDDDDDDDDDDDD...
+..DDDDDDDDDDMMMDDD..
+..DDDDDDDDDDMMMDDD..
+.DDDDMMDDDDDMMMDDDD.
+.DDDMMMMDDDDDDDDDDD.
+DDDDMMMMDDDDDDDDDDDD
+DDDDDMMDDDDDDDDDDDDD
+DDDDDDDDDDDDDDDDDDDD
+DDDDDDDDDDDDDDDDDDDD
+DDDDDDDDDDDDMMMDDDDD
+DDDDDDDDDDDMMMMMDDDD
+.DDDDDDDDDDMMMMMDDD.
+.DDDDDDDDDDDMMMDDDD.
+..DDDDDDDDDDDDDDDD..
+..DDDDDDDDDDDDDDDD..
+...DDDDDDDDDDDDDD...
+.....DDDDDDDDDD.....
+.......DDDDDD.......

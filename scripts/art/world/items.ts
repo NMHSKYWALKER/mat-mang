@@ -82,8 +82,8 @@ export function pot(state: 'idle' | 'hit' | 'wreck'): Grid {
 // ── wires ───────────────────────────────────────────────────────────────────
 
 /** Idle (with a little sway), or hit: the bundle shoved up where the chicken ran into it. */
-export function wires(state: 'idle' | 'sway1' | 'sway2' | 'hit'): Grid {
-  const g = wiresIdle();
+export function wires(state: 'idle' | 'sway1' | 'sway2' | 'hit', w = 34): Grid {
+  const g = wiresIdle(w);
   if (state === 'idle') return g;
   const B = 187;
   const out = new Grid(g.w, g.h);
@@ -92,8 +92,10 @@ export function wires(state: 'idle' | 'sway1' | 'sway2' | 'hit'): Grid {
   for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
     const ch = g.get(x, y);
     if (ch === T) continue;
-    const loose = y > B - 24 && y < B - 4;
-    out.set(loose && x > 9 && x < 32 ? x + dx : x, y, ch);
+    // (A wide one's middle drop, see draw.ts, stays put.)
+    const midDrop = w - 34 >= 16 && Math.abs(x - (32 + Math.round((w - 34) / 2))) <= 1;
+    const loose = y > B - 24 && y < B - 4 && !midDrop;
+    out.set(loose && x > 9 && x < w - 2 ? x + dx : x, y, ch);
   }
   if (state !== 'hit') return out;
   // The bundle bent up in the middle; a spark at the junction box.
@@ -116,12 +118,13 @@ export function wires(state: 'idle' | 'sway1' | 'sway2' | 'hit'): Grid {
  * the line tied up to balconies above the screen at both ends. Pivot (4, 190): the hitbox is
  * columns 4–55.
  */
-export function clothesline(state: 'idle' | 'sway1' | 'sway2' | 'hit'): Grid {
-  const g = new Grid(60, 190);
+export function clothesline(state: 'idle' | 'sway1' | 'sway2' | 'hit', w = 52): Grid {
+  const g = new Grid(w + 8, 190);
   const B = 189;
   const L = B - 31; // the line's height at the ends
+  const span = w + 3;
   const sag = state === 'hit' ? 4 : 2;
-  const lineY = (x: number) => Math.round(L + sag * 4 * ((x - 2) / 55) * (1 - (x - 2) / 55));
+  const lineY = (x: number) => Math.round(L + sag * 4 * ((x - 2) / span) * (1 - (x - 2) / span));
   const sw = state === 'sway1' ? 1 : state === 'sway2' ? -1 : 0;
   /** Hangs an item from the line at column x, its bottom on row B; the lower part swings. */
   const hang = (item: Grid, x: number) => {
@@ -163,12 +166,29 @@ export function clothesline(state: 'idle' | 'sway1' | 'sway2' | 'hit'): Grid {
   hang(towel, 23);
   hang(pants, 34);
   hang(cloth, 47);
+  // The pegs: two on each piece but the shirt (it's on a hanger).
+  const pegs = [24, 31, 35, 45, 48, 55];
+  // A longer line (some rounds have one) carries more washing after these, one pixel apart; the
+  // last piece moves left to end on the hitbox's last column, so the bottom edge covers all of it.
+  const right = 4 + w - 1;
+  const more: Array<[Grid, [number, number]]> = [
+    [towel, [1, 8]],
+    [cloth, [1, 8]],
+    [pants, [1, 11]],
+  ];
+  for (let x = 57, i = 0; x - 2 < right; i++) {
+    const [item, [p0, p1]] = more[i % more.length]!;
+    const at = Math.min(x, right - item.w + 1);
+    hang(item, at);
+    pegs.push(at + p0, at + p1);
+    x = at + item.w + 1;
+  }
   // The line over everything, tied off at both ends to cords going up out of the screen.
-  g.map((ch, x, y) => (y < lineY(x) && y > L - 8 && x > 3 && x < 56 && ch !== 'k' ? T : undefined));
-  g.sag(2, L, 57, L, sag, 'k');
-  g.line(0, 0, 2, L, 'k').line(59, 0, 57, L, 'k');
-  g.rect(1, L - 1, 2, 2, 'k').rect(57, L - 1, 2, 2, 'k');
-  for (const x of [24, 31, 35, 45, 48, 55]) g.vline(x, lineY(x) - 1, lineY(x) + 1, 'k');
+  g.map((ch, x, y) => (y < lineY(x) && y > L - 8 && x > 3 && x < w + 4 && ch !== 'k' ? T : undefined));
+  g.sag(2, L, w + 5, L, sag, 'k');
+  g.line(0, 0, 2, L, 'k').line(w + 7, 0, w + 5, L, 'k');
+  g.rect(1, L - 1, 2, 2, 'k').rect(w + 5, L - 1, 2, 2, 'k');
+  for (const x of pegs) g.vline(x, lineY(x) - 1, lineY(x) + 1, 'k');
   return g;
 }
 
@@ -179,32 +199,34 @@ export function clothesline(state: 'idle' | 'sway1' | 'sway2' | 'hit'): Grid {
  * rainwater. 46×14, pivot (1, 7): rows 0–6 are above the ground (splashes, broken edges), row 7
  * is the ground line, the bowl goes down from it. Painted as it is (no outline).
  */
-export function pothole(state: 'idle' | 'hit' | 'wreck'): Grid {
-  const g = new Grid(46, 14);
+export function pothole(state: 'idle' | 'hit' | 'wreck', w = 44): Grid {
+  const g = new Grid(w + 2, 14);
   const Y = 7;
+  /** Spreads an x drawn for the approved 44-px hole across a wider one. */
+  const sx = (x: number) => Math.round((x * w) / 44);
   // The gap in the line (paper, so the ground's line and specks don't show through).
-  g.rect(2, Y, 42, 6, 'l');
-  g.hline(0, 1, Y, 'k').hline(44, 45, Y, 'k');
+  g.rect(2, Y, w - 2, 6, 'l');
+  g.hline(0, 1, Y, 'k').hline(w, w + 1, Y, 'k');
   // The bowl: down from each edge, a ragged bottom.
-  g.line(2, Y, 5, Y + 4, 'k').line(43, Y, 40, Y + 4, 'k');
-  for (let x = 5; x <= 40; x++) g.set(x, Y + 5 - (x % 7 === 3 ? 1 : 0), 'k');
+  g.line(2, Y, 5, Y + 4, 'k').line(w - 1, Y, w - 4, Y + 4, 'k');
+  for (let x = 5; x <= w - 4; x++) g.set(x, Y + 5 - (x % 7 === 3 ? 1 : 0), 'k');
   g.map((ch, _x, y) => (y > Y + 5 && ch === 'l' ? T : undefined));
   // Broken asphalt on the lips.
-  g.stamp(0, Y - 2, ['.kk.', 'kbk.']).stamp(42, Y - 2, ['.kk.', '.kbk']);
-  g.set(7, Y - 1, 'k').set(38, Y - 1, 'k');
+  g.stamp(0, Y - 2, ['.kk.', 'kbk.']).stamp(w - 2, Y - 2, ['.kk.', '.kbk']);
+  g.set(7, Y - 1, 'k').set(w - 6, Y - 1, 'k');
   if (state === 'wreck') {
     // The water's gone (it's all over the husband): a muddy bottom, splats around the hole.
-    g.hline(6, 39, Y + 4, 'm');
-    for (const [x, y] of [[4, Y - 3], [12, Y - 5], [24, Y - 6], [33, Y - 4], [41, Y - 3], [18, Y - 3]] as const) g.rect(x, y, 2, 1, 'm');
+    g.hline(6, w - 5, Y + 4, 'm');
+    for (const [x, y] of [[4, Y - 3], [12, Y - 5], [24, Y - 6], [33, Y - 4], [41, Y - 3], [18, Y - 3]] as const) g.rect(sx(x), y, 2, 1, 'm');
     return g;
   }
   // Rainwater with a glint.
-  g.hline(5, 40, Y + 3, 'h').hline(6, 39, Y + 4, 'h');
-  for (const x of [11, 12, 26, 27, 28]) g.set(x, Y + 3, 'g');
+  g.hline(5, w - 4, Y + 3, 'h').hline(6, w - 5, Y + 4, 'h');
+  for (const x of [sx(11), sx(11) + 1, sx(26), sx(26) + 1, sx(26) + 2]) g.set(x, Y + 3, 'g');
   if (state === 'hit') {
     // A splash: drops thrown up and out.
-    for (const [x, y] of [[8, Y - 4], [10, Y - 6], [14, Y - 5], [17, Y - 7], [22, Y - 5], [28, Y - 6], [31, Y - 4], [36, Y - 6], [39, Y - 3]] as const) g.set(x, y, 'h').set(x, y + 1, 'h');
-    g.hline(6, 39, Y + 3, 'l');
+    for (const [x, y] of [[8, Y - 4], [10, Y - 6], [14, Y - 5], [17, Y - 7], [22, Y - 5], [28, Y - 6], [31, Y - 4], [36, Y - 6], [39, Y - 3]] as const) g.set(sx(x), y, 'h').set(sx(x), y + 1, 'h');
+    g.hline(6, w - 5, Y + 3, 'l');
   }
   return g;
 }

@@ -48,23 +48,29 @@ export function parked(): Grid {
  * Electric wires: a twisted bundle hanging flat at duck height, loose cables and a coil above it,
  * and the drops from the poles above the screen. 42×188, the bundle's bottom on the last row.
  */
-export function wires(): Grid {
-  const g = new Grid(42, 188);
+/**
+ * `w` is the hitbox's width (34 as approved; some rounds string wider ones). Wider wires get
+ * longer slack and one more drop in the middle; the coil and the junction box stay on the left.
+ */
+export function wires(w = 34): Grid {
+  const g = new Grid(w + 8, 188);
   const B = 187;
+  const e = w - 34; // how much wider than the approved drawing
   // The drops, from above the screen down into the tangle.
   g.line(7, 0, 9, B - 5, 'k');
-  g.line(33, 0, 31, B - 6, 'k');
-  g.line(37, 0, 35, B - 8, 'k');
+  g.line(33 + e, 0, 31 + e, B - 6, 'k');
+  g.line(37 + e, 0, 35 + e, B - 8, 'k');
+  if (e >= 16) g.line(32 + Math.round(e / 2) - 2, 0, 32 + Math.round(e / 2), B - 6, 'k');
   // Loose cables, slack between the drops, and ends curling off the sides.
-  g.sag(1, B - 14, 40, B - 18, 8, 'k');
-  g.sag(2, B - 21, 39, B - 12, 6, 'k');
+  g.sag(1, B - 14, 40 + e, B - 18, 8 + Math.round(e / 8), 'k');
+  g.sag(2, B - 21, 39 + e, B - 12, 6 + Math.round(e / 8), 'k');
   // A coil of spare cable hung over the bundle.
   g.ring(14, B - 16, 10, 11, 'k').ring(15, B - 15, 9, 10, 'k');
   // A junction box.
   g.rect(24, B - 10, 6, 6, 'b').hline(25, 28, B - 9, 'h').set(27, B - 7, 'k');
   // The bundle: flat along the bottom across the whole hitbox, twisted like rope.
-  for (let x = 1; x < 41; x++) {
-    const top = x < 4 || x > 37 ? B - 5 : B - 4;
+  for (let x = 1; x < 41 + e; x++) {
+    const top = x < 4 || x > 37 + e ? B - 5 : B - 4;
     for (let y = top; y <= B; y++) g.set(x, y, (x + (B - y)) % 4 === 0 ? 'c' : y === top + 1 ? 'h' : 'b');
   }
   return g;

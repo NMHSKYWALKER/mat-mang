@@ -1,64 +1,57 @@
-// The street in grey boxes: a skyline at half parallax, the ground, obstacles, bushes, the street
-// sign at the start of every round (the alley addresses get deeper each round), and the glowing
-// finish line at the end of round 10. The ground and skyline are textures baked once and
-// scrolled; everything else is redrawn each frame (only what's on screen).
+// The street, in the grey world's art (art/*.art, installed from the approved set by
+// scripts/art/world/install.ts): clouds by day, stars and the moon by night, tube houses at half
+// parallax, the ground, a street sign at the start of every round (the alley addresses get deeper
+// each round), the bushes, every obstacle in each of its states, the round-end strips, and the
+// mouth of the alley at the finish of round 10, with its glow.
 //
 // All of it is on the world layer, which the world camera inverts at night (stage.ts), except
 // the finish glow: light stays light, so it's on the front layer.
 
 import Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, GROUND_Y } from '../config.ts';
-import type { Obstacle } from '../sim/obstacles.ts';
+import { KINDS, type Obstacle } from '../sim/obstacles.ts';
 import { roundEnd, type RunState } from '../sim/run.ts';
-import { drawBush } from './placeholders.ts';
 import type { Stage } from './stage.ts';
 import { lineWidth, pixelText, place } from './text.ts';
 
-const GROUND_TILE = 'ground-tile';
-const SKYLINE_TILE = 'skyline-tile';
+const ATLAS = 'sprites';
 export const GLOW_TEXTURE = 'finish-glow';
-const SKYLINE_H = 70;
-/** Height of the balconies the flower pots fall from (px above the ground). */
+/** Height of the balconies the flower pots fall from (px above the ground): art/balcony.art's rail. */
 const BALCONY_Y = 118;
-/** The plate of a street sign (px above the ground, its bottom edge). */
+/** The street sign's plate: its bottom edge, px above the ground (the post is this tall). */
 const SIGN_Y = 62;
+/** The plate around the address: 3 px of outline and rim, then 16 px for the text. */
+const SIGN_RIM = 3;
+const SIGN_INNER = 16;
+/** The mouth of the alley sheet reaches this far past the finish line (art/mouth.art). */
+const MOUTH_PAST = 16;
 
-/** Small deterministic random numbers, so the street looks the same every time. */
-function rng(seed: number) {
-  return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-}
+/** Draw order on the world layer (the paper is at −100). */
+const DEPTH = {
+  sky: 0,
+  houses: 0.5,
+  ground: 1,
+  /** House fronts at full scroll: the gate, the balcony, the alley's mouth. */
+  facade: 1.2,
+  sign: 1.5,
+  signText: 1.6,
+  bush: 1.8,
+  roundEnd: 1.9,
+  obstacle: 2,
+  /** What sits in front of its own obstacle (the falling pot over its shadow). */
+  front: 2.1,
+} as const;
 
-function bakeTextures(scene: Phaser.Scene) {
-  if (scene.textures.exists(GROUND_TILE)) return;
-  const g = scene.make.graphics({}, false);
+/** The clouds by day (x, top), at a fifth of the scroll, wrapping every 700 px. */
+const CLOUDS = [
+  [120, 34],
+  [330, 18],
+  [560, 44],
+  [790, 26],
+] as const;
 
-  // Ground: the line plus dino-style specks under it.
-  const rand = rng(7);
-  g.fillStyle(COLORS.ink).fillRect(0, 0, 256, 1);
-  for (let x = 0; x < 256; x += 3 + Math.floor(rand() * 9)) {
-    g.fillStyle(rand() < 0.5 ? COLORS.ink : COLORS.mid).fillRect(x, 3 + Math.floor(rand() * 8), 1 + Math.floor(rand() * 3), 1);
-  }
-  g.generateTexture(GROUND_TILE, 256, 16);
-  g.clear();
-
-  // Skyline: alley house fronts, light grey, with windows and balconies.
-  const r2 = rng(42);
-  let x = 0;
-  while (x < 320) {
-    const w = Math.min(320 - x, 34 + Math.floor(r2() * 30));
-    const h = 36 + Math.floor(r2() * (SKYLINE_H - 36));
-    const top = SKYLINE_H - h;
-    g.fillStyle(COLORS.light).fillRect(x, top, w - 2, h);
-    g.fillStyle(COLORS.paper);
-    for (let wy = top + 6; wy < SKYLINE_H - 14; wy += 14) {
-      for (let wx = x + 5; wx < x + w - 9; wx += 11) g.fillRect(wx, wy, 5, 6);
-    }
-    if (r2() < 0.6) g.fillStyle(COLORS.mid).fillRect(x + 3, top + 18, w - 8, 1); // balcony rail
-    x += w;
-  }
-  g.generateTexture(SKYLINE_TILE, 320, SKYLINE_H);
-  g.destroy();
-
+function bakeGlow(scene: Phaser.Scene) {
+  if (scene.textures.exists(GLOW_TEXTURE)) return;
   // The finish line's glow: the one soft, blurry thing in the game.
   const size = 256;
   const canvas = document.createElement('canvas');
@@ -76,29 +69,78 @@ function bakeTextures(scene: Phaser.Scene) {
 
 const sy = (y: number) => GROUND_Y - y; // world height → screen y
 
+/** Images handed out afresh every frame: whatever's on screen takes one, the rest hide. */
+class ImagePool {
+  private readonly scene: Phaser.Scene;
+  private readonly layer: Phaser.GameObjects.Layer;
+  private readonly items: Phaser.GameObjects.Image[] = [];
+  private used = 0;
+
+  constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
+    this.scene = scene;
+    this.layer = layer;
+  }
+
+  begin() {
+    this.used = 0;
+  }
+
+  /** Shows `frame` with its pivot (from the art) at x, y. */
+  put(frame: string, x: number, y: number, depth: number) {
+    let im = this.items[this.used];
+    if (!im) {
+      im = this.scene.add.image(0, 0, ATLAS, frame);
+      this.layer.add(im);
+      this.items.push(im);
+    }
+    this.used++;
+    // setFrame takes the frame's pivot as the origin.
+    if (im.frame.name !== frame) im.setFrame(frame);
+    im.setPosition(Math.round(x), Math.round(y)).setDepth(depth).setVisible(true);
+  }
+
+  end() {
+    for (let i = this.used; i < this.items.length; i++) this.items[i]!.setVisible(false);
+  }
+}
+
 export class WorldView {
   private readonly scene: Phaser.Scene;
   private readonly stage: Stage;
+  private readonly clouds: Phaser.GameObjects.Image[];
+  private readonly stars: Phaser.GameObjects.TileSprite;
+  private readonly moon: Phaser.GameObjects.Image;
+  private readonly houses: Phaser.GameObjects.TileSprite;
   private readonly ground: Phaser.GameObjects.TileSprite;
-  private readonly skyline: Phaser.GameObjects.TileSprite;
-  private readonly g: Phaser.GameObjects.Graphics;
+  private readonly signG: Phaser.GameObjects.Graphics;
+  private readonly pool: ImagePool;
   /** The glow on the horizon in round 10, then over the finish line (front layer). */
   readonly glow: Phaser.GameObjects.Image;
   private readonly beam: Phaser.GameObjects.Rectangle;
   private signs: Array<{ x: number; text: Phaser.GameObjects.BitmapText }> = [];
   private signsFor: RunState | null = null;
+  /** The sheet each obstacle width is drawn from (`pothole-w60` for a 60-px pothole), cached. */
+  private readonly sheets = new Map<string, string>();
   /** Extra glow during the ending (0–1): it swells until the screen is white. */
   swell = 0;
 
   constructor(scene: Phaser.Scene, stage: Stage) {
     this.scene = scene;
     this.stage = stage;
-    bakeTextures(scene);
-    this.skyline = scene.add.tileSprite(0, GROUND_Y - SKYLINE_H + 1, GAME_WIDTH, SKYLINE_H, SKYLINE_TILE).setOrigin(0, 0).setScrollFactor(0).setDepth(0);
-    this.ground = scene.add.tileSprite(0, GROUND_Y, GAME_WIDTH, 16, GROUND_TILE).setOrigin(0, 0).setScrollFactor(0).setDepth(1);
-    const below = scene.add.rectangle(0, GROUND_Y + 16, GAME_WIDTH, GAME_HEIGHT - GROUND_Y - 16, COLORS.light).setOrigin(0, 0).setScrollFactor(0).setDepth(1);
-    this.g = scene.add.graphics().setDepth(2);
-    stage.world.add([this.skyline, this.ground, below, this.g]);
+    bakeGlow(scene);
+    const fixed = <T extends Phaser.GameObjects.Components.ScrollFactor & Phaser.GameObjects.Components.Depth>(o: T, depth: number) => {
+      o.setScrollFactor(0).setDepth(depth);
+      return o;
+    };
+    this.clouds = CLOUDS.map(() => fixed(scene.add.image(0, 0, ATLAS, 'cloud/idle').setOrigin(0, 0), DEPTH.sky));
+    this.stars = fixed(scene.add.tileSprite(0, 6, GAME_WIDTH, 60, ATLAS, 'stars/idle').setOrigin(0, 0), DEPTH.sky);
+    this.moon = fixed(scene.add.image(0, 18, ATLAS, 'moon/idle').setOrigin(0, 0), DEPTH.sky);
+    this.houses = fixed(scene.add.tileSprite(0, GROUND_Y, GAME_WIDTH, 150, ATLAS, 'houses/strip').setOrigin(0, 1), DEPTH.houses);
+    // The ground tile's row 2 is the ground line; it reaches the bottom of the screen.
+    this.ground = fixed(scene.add.tileSprite(0, GROUND_Y - 2, GAME_WIDTH, GAME_HEIGHT - GROUND_Y + 2, ATLAS, 'ground/tile').setOrigin(0, 0), DEPTH.ground);
+    this.signG = scene.add.graphics().setDepth(DEPTH.sign);
+    stage.world.add([...this.clouds, this.stars, this.moon, this.houses, this.ground, this.signG]);
+    this.pool = new ImagePool(scene, stage.world);
 
     this.glow = scene.add.image(0, GROUND_Y - 30, GLOW_TEXTURE).setScrollFactor(0).setDepth(1).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     this.beam = scene.add.rectangle(0, 0, 3, GROUND_Y, 0xfff6d8).setOrigin(0.5, 0).setScrollFactor(0).setDepth(1).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
@@ -111,8 +153,8 @@ export class WorldView {
     this.signsFor = run;
     for (const s of this.signs) s.text.destroy();
     this.signs = run.starts.map((x, i) => {
-      // On the plate (16 px tall): 3 px above the capitals, 4 below.
-      const text = place(pixelText(this.scene, run.rounds[i]!.address, 0xf7f7f7), x, sy(SIGN_Y) - 13, 'center').setDepth(3);
+      // Inside the plate's rim: 3 px above the capitals (room for the marks), 4 below.
+      const text = place(pixelText(this.scene, run.rounds[i]!.address, COLORS.paper), x, sy(SIGN_Y) - SIGN_RIM - SIGN_INNER + 3, 'center').setDepth(DEPTH.signText);
       this.stage.world.add(text);
       return { x, text };
     });
@@ -120,45 +162,174 @@ export class WorldView {
 
   update(run: RunState, scrollX: number, time: number) {
     this.ensureSigns(run);
-    this.ground.tilePositionX = scrollX;
-    this.skyline.tilePositionX = Math.round(scrollX * 0.5);
-    const g = this.g.clear();
-    const left = scrollX - 60;
-    const right = scrollX + GAME_WIDTH + 60;
+    const left = scrollX - 90;
+    const right = scrollX + GAME_WIDTH + 90;
+    const last = run.rounds.length - 1;
+    /** The finish line, if this attempt runs to the end of round 10. */
+    const finish = run.first + last === 9 ? roundEnd(run, last) : null;
 
-    // Street signs (the round's checkpoint) with the address on a plate.
-    for (const s of this.signs) {
-      const w = lineWidth(s.text) + 10;
-      const plate = s.text.x - 5; // whole pixels, around the text
-      const on = plate + w > scrollX - 10 && plate < scrollX + GAME_WIDTH + 10;
-      s.text.setVisible(on);
-      if (!on) continue;
-      g.fillStyle(COLORS.ink).fillRect(s.x - 1, sy(SIGN_Y), 2, SIGN_Y);
-      g.fillRect(plate - 1, sy(SIGN_Y) - 17, w + 2, 18);
-      g.fillStyle(COLORS.mid).fillRect(plate, sy(SIGN_Y) - 16, w, 16);
-    }
+    this.updateSky(run, scrollX);
+    this.houses.tilePositionX = Math.round(scrollX * 0.5);
+    // Past the alley's mouth there are no more houses: that's the big road.
+    const housesW = finish === null ? GAME_WIDTH : Phaser.Math.Clamp(Math.round(finish - scrollX) + MOUTH_PAST, 0, GAME_WIDTH);
+    this.houses.setVisible(housesW > 0);
+    if (housesW > 0 && housesW !== this.houses.width) this.houses.setSize(housesW, this.houses.height);
+    this.ground.tilePositionX = Math.round(scrollX);
+
+    this.drawSigns(scrollX);
+    const pool = this.pool;
+    pool.begin();
 
     // Bushes (decoys) and the one Cậu Vàng hides in: it rustles once he's been called.
-    for (const p of run.props) if (p.x > left && p.x < right) drawBush(g, p.x, GROUND_Y);
+    for (const p of run.props) if (p.x > left && p.x < right) pool.put('bush/idle', p.x, GROUND_Y, DEPTH.bush);
     const d = run.dog;
-    if (d && d.bushX > left && d.bushX < right) {
-      const wobble = d.state === 'rustle' ? Math.round(Math.sin(time * 40) * 1.5) : 0;
-      drawBush(g, d.bushX, GROUND_Y, wobble);
-    }
+    if (d && d.bushX > left && d.bushX < right) pool.put(d.state === 'rustle' ? this.animFrame('bush/rustle', time) : 'bush/idle', d.bushX, GROUND_Y, DEPTH.bush);
 
     for (const o of run.obstacles) {
       if (o.box.x + o.box.w < left) continue;
       if (o.box.x > right) break;
-      drawObstacle(g, o, time);
+      this.drawObstacle(o, time);
     }
 
-    // A chequered line across the road at every round's end but the last.
-    for (let i = 0; i < run.rounds.length - 1; i++) {
+    // A chequered strip across the lane at every round's end but the last.
+    for (let i = 0; i < last; i++) {
       const x = roundEnd(run, i);
-      if (x > left && x < right) for (let k = 0; k < 4; k++) g.fillStyle(k % 2 ? COLORS.mid : COLORS.ink).fillRect(x - 4 + k * 2, GROUND_Y + 1, 2, 2);
+      if (x > left && x < right) pool.put('roundend/idle', x, GROUND_Y, DEPTH.roundEnd);
     }
+    // The last one is the mouth of the alley: the corner house, its HẺM sign, a street lamp.
+    if (finish !== null && finish > left && finish < right + 100) pool.put('mouth/idle', finish, GROUND_Y, DEPTH.facade);
+    pool.end();
 
     this.updateGlow(run, scrollX, time);
+  }
+
+  /** Clouds by day; stars and the moon by night (drawn dark, so the inversion lights them). */
+  private updateSky(run: RunState, scrollX: number) {
+    const night = Phaser.Math.Clamp(this.stage.night, 0, 1);
+    this.clouds.forEach((c, i) => {
+      const [x, y] = CLOUDS[i]!;
+      const sx = x - Math.round(scrollX * 0.2);
+      c.setPosition((((sx % 700) + 700) % 700) - 100, y)
+        .setAlpha(1 - night)
+        .setVisible(night < 1);
+    });
+    this.stars.tilePositionX = Math.round(scrollX * 0.1);
+    this.stars.setAlpha(night).setVisible(night > 0);
+    // The moon drifts slowly left across a whole night's run, in the top-left sky: the round
+    // banner and the death count are top right, a dish's name top centre.
+    this.moon
+      .setX(70 - Math.round((scrollX - run.starts[0]!) * 0.002))
+      .setAlpha(night)
+      .setVisible(night > 0);
+  }
+
+  /**
+   * Each round's street sign: a post, and a plate sized to the address. Drawn the way the approved
+   * sign is (art/drafts/world-b-v2-sign.art): a dark plate with a light rim inside a 2 px outline,
+   * corners cut, the address in paper.
+   */
+  private drawSigns(scrollX: number) {
+    const g = this.signG.clear();
+    for (const s of this.signs) {
+      const w = lineWidth(s.text) + 10 + 2 * SIGN_RIM;
+      const h = SIGN_INNER + 2 * SIGN_RIM;
+      const x = s.text.x - 5 - SIGN_RIM; // whole pixels, around the text
+      const y = sy(SIGN_Y) - h;
+      const on = x + w > scrollX - 10 && x < scrollX + GAME_WIDTH + 10;
+      s.text.setVisible(on);
+      if (!on) continue;
+      g.fillStyle(COLORS.mid).fillRect(s.x - 1, sy(SIGN_Y), 1, SIGN_Y);
+      g.fillStyle(COLORS.ink).fillRect(s.x, sy(SIGN_Y), 1, SIGN_Y);
+      g.fillRect(x + 1, y, w - 2, h).fillRect(x, y + 1, w, h - 2);
+      g.fillStyle(COLORS.light).fillRect(x + 2, y + 2, w - 4, h - 4);
+      g.fillStyle(COLORS.ink).fillRect(x + 3, y + 3, w - 6, h - 6);
+    }
+  }
+
+  /** The frame an animation (from art/*.art) shows `t` seconds in, looping. */
+  private animFrame(key: string, t: number): string {
+    const a = this.scene.anims.get(key);
+    if (!a) return `${key.split('/')[0]}/idle`;
+    const i = Math.floor(t * a.frameRate) % a.frames.length;
+    return String(a.frames[Math.max(0, i)]!.textureFrame);
+  }
+
+  /** Its sheet: a wider-than-usual pothole, wires or washing has its own drawing. */
+  private sheetFor(o: Obstacle): string {
+    if (o.box.w === KINDS[o.kind].w) return o.kind;
+    const key = `${o.kind}-w${o.box.w}`;
+    let sheet = this.sheets.get(key);
+    if (sheet === undefined) {
+      const frames = this.scene.textures.get(ATLAS);
+      sheet = frames.has(`${key}/idle`) || frames.has(`${key}/inside`) ? key : o.kind;
+      this.sheets.set(key, sheet);
+    }
+    return sheet;
+  }
+
+  private drawObstacle(o: Obstacle, time: number) {
+    const put = (frame: string, x: number, y: number, depth: number = DEPTH.obstacle) => this.pool.put(frame, x, y, depth);
+    const s = this.sheetFor(o);
+    const { x, y, w, h } = o.box;
+    const base = sy(y);
+    switch (o.kind) {
+      case 'stool':
+      case 'pot':
+      case 'parked':
+      case 'pothole':
+        // "hit": the chicken ran into it; "wreck": the husband slid into it.
+        put(`${s}/${o.smashed ? 'wreck' : o.hit ? 'hit' : 'idle'}`, x, base);
+        return;
+      case 'wires':
+      case 'clothesline':
+        // The husband slides under these: they're never wrecked.
+        put(o.hit ? `${s}/hit` : this.animFrame(`${s}/sway`, time + x * 0.01), x, base);
+        return;
+      case 'moto': {
+        // The house's folding gate opens (the warning), then the bike backs out into the lane.
+        const tm = o.timed!;
+        const k = tm.state === 'warn' ? tm.t / tm.warn : 0;
+        const gate = o.smashed || tm.state === 'block' || tm.state === 'gone' ? 'open' : tm.state === 'idle' ? 'closed' : k < 0.3 ? 'open1' : k < 0.6 ? 'open2' : 'open';
+        put(`gate/${gate}`, x, GROUND_Y, DEPTH.facade);
+        if (o.smashed) put(`${s}/wreck`, x, base);
+        else if (tm.state === 'block' || (o.hit && tm.state !== 'gone')) put(`${s}/${o.hit ? 'hit' : 'out'}`, x, base);
+        else if (tm.state === 'warn' && k > 0.35) put(`${s}/inside`, x, base);
+        return;
+      }
+      case 'cart': {
+        // In the lane until its vendor pushes it off (it rocks), then back against the wall.
+        const tm = o.timed!;
+        const frame = o.smashed ? 'wreck' : tm.state === 'gone' ? 'gone' : o.hit ? 'hit' : tm.state === 'block' ? null : 'idle';
+        put(frame ? `${s}/${frame}` : this.animFrame(`${s}/push`, time), x, base);
+        return;
+      }
+      case 'fallpot': {
+        // A pot on a balcony: it wobbles while its shadow on the road grows, falls through
+        // chicken height and smashes.
+        const tm = o.timed!;
+        const cx = x + Math.round(w / 2);
+        put('balcony/idle', x, GROUND_Y, DEPTH.facade);
+        if (o.smashed || o.hit || tm.state === 'gone') {
+          put(`${s}/shards`, cx, GROUND_Y);
+          return;
+        }
+        let potY = BALCONY_Y; // its bottom, px above the ground
+        let frame = `${s}/idle`;
+        if (tm.state === 'warn') {
+          const k = tm.t / tm.warn;
+          put(`fallpot-shadow/s${Math.min(4, 1 + Math.floor(k * 4))}`, cx, GROUND_Y);
+          const fall = Math.max(0, (k - 0.45) / 0.55); // wobbles first, then drops
+          potY = BALCONY_Y - (BALCONY_Y - h) * fall * fall;
+          frame = fall > 0 ? `${s}/fall` : this.animFrame(`${s}/wobble`, time);
+        } else if (tm.state === 'block') {
+          put('fallpot-shadow/s4', cx, GROUND_Y);
+          potY = h * (1 - tm.t / tm.block);
+          frame = `${s}/fall`;
+        }
+        put(frame, cx, sy(Math.round(potY)), DEPTH.front);
+        return;
+      }
+    }
   }
 
   /**
@@ -187,165 +358,4 @@ export class WorldView {
       .setVisible(screenX > -10 && screenX < GAME_WIDTH + 10)
       .setAlpha(0.45 + 0.25 * Math.sin(time * 5));
   }
-}
-
-function drawObstacle(g: Phaser.GameObjects.Graphics, o: Obstacle, time: number) {
-  const { x, y, w, h } = o.box;
-  if (o.smashed) {
-    drawDebris(g, o);
-    return;
-  }
-  const ink = o.hit ? COLORS.mid : COLORS.ink;
-  switch (o.kind) {
-    case 'stool': {
-      // A plastic stool: seat and two legs.
-      g.fillStyle(ink).fillRect(x, sy(h), w, 3);
-      g.fillRect(x + 1, sy(h) + 3, 2, h - 3).fillRect(x + w - 3, sy(h) + 3, 2, h - 3);
-      g.fillRect(x + 3, sy(h * 0.45), w - 6, 1);
-      break;
-    }
-    case 'pot': {
-      // A pot with a leafy plant.
-      const potH = Math.round(h * 0.45);
-      g.fillStyle(ink).fillRect(x + 1, sy(potH), w - 2, potH).fillRect(x, sy(potH), w, 2);
-      g.fillTriangle(x + w / 2, sy(h), x + 1, sy(potH) - 1, x + w - 1, sy(potH) - 1);
-      g.fillStyle(COLORS.paper).fillRect(x + w / 2 - 1, sy(h) + 6, 1, h - potH - 7);
-      break;
-    }
-    case 'wires': {
-      // A tangle of electric wires sagging between two cables that hang from above, low enough
-      // to duck under. (The hitbox reaches the top of the screen: you can't jump over it.)
-      const bottom = sy(y);
-      g.lineStyle(1, COLORS.mid).lineBetween(x + 3, 0, x + 3, bottom - 8).lineBetween(x + w - 4, 0, x + w - 4, bottom - 10);
-      g.fillStyle(o.hit ? COLORS.light : COLORS.mid).fillRect(x + 1, bottom - 9, w - 2, 6);
-      g.lineStyle(1, ink);
-      for (let i = 0; i < 3; i++) {
-        const yy = bottom - 1 - i * 3;
-        g.beginPath().moveTo(x - 4, yy - 5 + i);
-        g.lineTo(x + w * 0.45, yy).lineTo(x + w + 4, yy - 4 - i).strokePath();
-      }
-      break;
-    }
-    case 'clothesline': {
-      // Washing on a line across the alley: shirts and a towel hanging down to duck height.
-      const bottom = sy(y);
-      const line = bottom - 26;
-      g.lineStyle(1, COLORS.mid).lineBetween(x - 6, 0, x - 6, line).lineBetween(x + w + 6, 0, x + w + 6, line);
-      g.lineStyle(1, ink).lineBetween(x - 6, line, x + w + 6, line + 1);
-      const sway = Math.round(Math.sin(time * 2 + x) * 1);
-      g.fillStyle(ink);
-      // A shirt (with sleeves), a towel, a pair of shorts.
-      g.fillRect(x + sway, line + 1, 16, 4).fillRect(x + 3 + sway, line + 5, 10, 21);
-      g.fillStyle(o.hit ? COLORS.light : COLORS.mid).fillRect(x + 19 + sway, line + 1, 12, 25);
-      g.fillStyle(ink).fillRect(x + 34 + sway, line + 1, 16, 8).fillRect(x + 34 + sway, line + 9, 6, 12).fillRect(x + 44 + sway, line + 9, 6, 12);
-      break;
-    }
-    case 'pothole': {
-      // A hole in the road: it cuts the ground line.
-      g.fillStyle(COLORS.paper).fillRect(x, GROUND_Y, w, 1);
-      g.fillStyle(ink).fillRect(x, GROUND_Y, 1, 4).fillRect(x + w - 1, GROUND_Y, 1, 4).fillRect(x + 1, GROUND_Y + 3, w - 2, 2);
-      g.fillStyle(COLORS.mid).fillRect(x + 1, GROUND_Y + 1, w - 2, 2);
-      break;
-    }
-    case 'parked': {
-      // A parked motorbike, side on: too long and too tall for a short hop.
-      g.fillStyle(ink).fillCircle(x + 7, sy(6), 6).fillCircle(x + w - 7, sy(6), 6);
-      g.fillStyle(COLORS.paper).fillCircle(x + 7, sy(6), 2).fillCircle(x + w - 7, sy(6), 2);
-      g.fillStyle(ink).fillRect(x + 8, sy(14), w - 16, 7);
-      g.fillRect(x + 10, sy(h), 14, 4); // seat
-      g.fillRect(x + w - 10, sy(h + 2), 2, 9).fillRect(x + w - 13, sy(h + 2), 7, 2); // handlebar
-      g.fillStyle(COLORS.mid).fillRect(x + 4, sy(12), 5, 2); // exhaust
-      break;
-    }
-    case 'moto': {
-      // A gate in the wall; the motorbike backs out of it into the lane.
-      const tm = o.timed!;
-      g.lineStyle(1, COLORS.mid).strokeRect(x - 3, sy(h + 8), w + 6, h + 8);
-      if (tm.state === 'warn') {
-        const k = tm.t / tm.warn; // backing out: slides in from the gate
-        const blink = Math.floor(time * 10) % 2 === 0;
-        g.fillStyle(COLORS.mid, 0.5 + 0.5 * k).fillRect(x, sy(h) - 8 + 8 * k, w, h);
-        if (blink) g.fillStyle(COLORS.ink).fillRect(x + w / 2 - 1, sy(h + 22), 3, 8).fillRect(x + w / 2 - 1, sy(h + 12), 3, 3);
-      } else if (tm.state === 'block' || (o.hit && tm.state !== 'gone')) {
-        g.fillStyle(ink).fillRect(x + 2, sy(h), w - 4, h - 8);
-        g.fillCircle(x + 7, sy(6), 6).fillCircle(x + w - 7, sy(6), 6);
-        g.fillStyle(COLORS.paper).fillCircle(x + 7, sy(6), 2).fillCircle(x + w - 7, sy(6), 2);
-        g.fillRect(x + 4, sy(h) + 4, 5, 3); // tail light
-      }
-      break;
-    }
-    case 'cart': {
-      // A food cart in the lane. Come close and its owner starts pushing it off (it shakes), and
-      // then it's gone, rolled back against the wall.
-      const tm = o.timed!;
-      if (tm.state === 'gone') {
-        drawCart(g, x, sy(0) - 14, w, h - 14, COLORS.light, COLORS.light);
-        break;
-      }
-      const moving = tm.state === 'block';
-      const k = moving ? tm.t / tm.block : 0;
-      const shake = moving ? Math.round(Math.sin(time * 50)) : 0;
-      const lift = moving && k > 0.75 ? Math.round(((k - 0.75) / 0.25) * 12) : 0;
-      drawCart(g, x + shake, sy(0) - lift, w, h, ink, COLORS.mid);
-      if (moving && Math.floor(time * 8) % 2 === 0) {
-        // The owner's arms pushing (a hint that it's going).
-        g.fillStyle(COLORS.ink).fillRect(x + w + 1, sy(24) - lift, 6, 2).fillRect(x + w + 6, sy(30) - lift, 2, 8);
-      }
-      break;
-    }
-    case 'fallpot': {
-      // A pot on a balcony. When you come close it tips: its shadow on the road grows while it
-      // falls, it drops through chicken height, and smashes on the ground.
-      const tm = o.timed!;
-      const cx = x + w / 2;
-      // A tall house front behind, with the balcony the pot sits on.
-      g.fillStyle(COLORS.light).fillRect(cx - 26, sy(BALCONY_Y + 34), 52, BALCONY_Y + 34);
-      g.fillStyle(COLORS.paper).fillRect(cx - 8, sy(BALCONY_Y + 26), 16, 20).fillRect(cx - 19, sy(60), 9, 10).fillRect(cx + 10, sy(60), 9, 10);
-      g.fillStyle(COLORS.mid).fillRect(cx - 16, sy(BALCONY_Y), 32, 2); // the balcony ledge
-      g.fillRect(cx - 16, sy(BALCONY_Y) - 9, 1, 9).fillRect(cx + 15, sy(BALCONY_Y) - 9, 1, 9).fillRect(cx - 16, sy(BALCONY_Y) - 9, 32, 1);
-      if (tm.state === 'gone') {
-        // Pieces and soil on the ground.
-        g.fillStyle(ink).fillRect(cx - 9, sy(2), 5, 2).fillRect(cx + 3, sy(3), 4, 3).fillRect(cx - 2, sy(1), 3, 1);
-        g.fillStyle(COLORS.mid).fillRect(cx - 6, sy(1), 12, 1);
-        break;
-      }
-      let potY = BALCONY_Y; // its bottom, px above the ground
-      if (tm.state === 'warn') {
-        const k = tm.t / tm.warn;
-        // The shadow: grows and darkens.
-        g.fillStyle(COLORS.ink, 0.25 + 0.45 * k).fillEllipse(cx, GROUND_Y + 1, 6 + 16 * k, 3 + 2 * k);
-        const fall = Math.max(0, (k - 0.45) / 0.55); // wobbles first, then drops
-        potY = BALCONY_Y - (BALCONY_Y - h) * fall * fall;
-        if (fall === 0) potY += Math.round(Math.sin(time * 40)) * 0.5;
-      } else if (tm.state === 'block') {
-        g.fillStyle(COLORS.ink, 0.7).fillEllipse(cx, GROUND_Y + 1, 22, 5);
-        potY = h * (1 - tm.t / tm.block);
-      }
-      drawSmallPot(g, cx, sy(potY), ink);
-      break;
-    }
-  }
-}
-
-function drawCart(g: Phaser.GameObjects.Graphics, x: number, bottom: number, w: number, h: number, ink: number, glass: number) {
-  // Wheels, the cabinet, a glass case on top, the umbrella pole.
-  g.fillStyle(ink).fillCircle(x + 6, bottom - 4, 4).fillCircle(x + w - 6, bottom - 4, 4);
-  g.fillRect(x, bottom - 26, w, 18);
-  g.fillStyle(glass).fillRect(x + 2, bottom - 38, w - 4, 12);
-  g.fillStyle(ink).fillRect(x + 1, bottom - 39, w - 2, 1).fillRect(x + w / 2, bottom - h, 1, h - 39);
-  g.fillRect(x - 4, bottom - h, w + 8, 3);
-}
-
-function drawSmallPot(g: Phaser.GameObjects.Graphics, cx: number, bottom: number, ink: number) {
-  g.fillStyle(ink).fillRect(cx - 5, bottom - 8, 10, 8).fillRect(cx - 6, bottom - 9, 12, 2);
-  g.fillTriangle(cx, bottom - 20, cx - 6, bottom - 9, cx + 6, bottom - 9);
-}
-
-/** What's left of an obstacle the husband slid into. */
-function drawDebris(g: Phaser.GameObjects.Graphics, o: Obstacle) {
-  const { x, w } = o.box;
-  g.fillStyle(COLORS.ink);
-  if (o.kind === 'wires' || o.kind === 'clothesline') return; // he slid under those
-  g.fillRect(x - 2, sy(2), 5, 2).fillRect(x + w / 2, sy(3), 6, 3).fillRect(x + w + 3, sy(2), 4, 2);
-  g.fillStyle(COLORS.mid).fillRect(x, sy(1), w + 6, 1);
 }

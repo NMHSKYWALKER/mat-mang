@@ -21,6 +21,7 @@
     "art:drafts": "node scripts/art/drafts.ts",
     "art:world": "node scripts/art/world/set.ts && node scripts/art/world/review-set.ts",
     "art:world:styles": "node scripts/art/world/gen.ts && node scripts/art/world/review.ts",
+    "art:world:install": "node scripts/art/world/install.ts && node scripts/build-art.ts",
     "art:cards": "node scripts/art/cards.ts",
     "audio": "node scripts/build-audio.ts"
   },

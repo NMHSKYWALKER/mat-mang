@@ -1,5 +1,5 @@
 // Stand-ins drawn in code for everything that has no pixel art yet (Phase 3 replaces them): the
-// husband, Cậu Vàng, bushes, the truck, the nest of eggs and the three dishes on the death cards.
+// husband, Cậu Vàng and the three dishes on the death cards.
 // Simple boxes with just enough shape to read: his belly and green bottle, the dog's tail and
 // glinting eyes. Each function draws at the feet (x, y) in whatever coordinates `g` uses.
 
@@ -271,42 +271,6 @@ export function drawDog(g: G, x: number, y: number, pose: DogPose, time: number,
       return;
     }
   }
-}
-
-/** A bush on the kerb (world scenery: grey, inverted at night). Decoys and the real one match. */
-export function drawBush(g: G, x: number, y: number, wobble = 0) {
-  g.fillStyle(COLORS.ink);
-  g.fillCircle(x - 11 + wobble, y - 9, 10).fillCircle(x + wobble, y - 15, 12).fillCircle(x + 11 + wobble, y - 9, 10);
-  g.fillRect(x - 20, y - 6, 40, 6);
-  g.fillStyle(COLORS.mid);
-  g.fillCircle(x - 11 + wobble, y - 9, 8).fillCircle(x + wobble, y - 15, 10).fillCircle(x + 11 + wobble, y - 9, 8);
-  g.fillRect(x - 18, y - 5, 36, 5);
-  g.fillStyle(COLORS.light);
-  g.fillRect(x - 6 + wobble, y - 21, 3, 2).fillRect(x + 6 + wobble, y - 14, 2, 2).fillRect(x - 14 + wobble, y - 11, 2, 2);
-}
-
-/** The truck, coming from the left (front on the right). About 150×74 px. */
-export function drawTruck(g: G, x: number, y: number) {
-  // Cargo box, cab, wheels, a headlight.
-  g.fillStyle(0x6d6d6d).fillRect(x - 150, y - 74, 104, 62);
-  g.fillStyle(0x5a5a5a).fillRect(x - 150, y - 74, 104, 4);
-  g.fillStyle(0x8a8a8a).fillRect(x - 44, y - 56, 40, 44);
-  g.fillStyle(0x8a8a8a).fillRect(x - 44, y - 56, 34, 4);
-  g.fillStyle(0xbfd3e0).fillRect(x - 30, y - 50, 18, 14); // windscreen
-  g.fillStyle(0x4a4a4a).fillRect(x - 150, y - 14, 146, 4);
-  g.fillStyle(PC.glint).fillRect(x - 8, y - 28, 6, 6);
-  g.fillStyle(0x222222);
-  for (const wx of [-132, -100, -26]) g.fillCircle(x + wx, y - 8, 9);
-  g.fillStyle(0x999999);
-  for (const wx of [-132, -100, -26]) g.fillCircle(x + wx, y - 8, 3);
-}
-
-/** The nest with the eggs, on the far kerb. */
-export function drawNest(g: G, x: number, y: number) {
-  g.fillStyle(PC.egg).fillEllipse(x - 6, y - 8, 9, 11).fillEllipse(x + 4, y - 9, 9, 12).fillEllipse(x - 1, y - 11, 8, 10);
-  g.fillStyle(PC.nest).fillEllipse(x, y - 4, 30, 10);
-  g.fillStyle(0x6a4220);
-  for (let i = -12; i <= 10; i += 5) g.fillRect(x + i, y - 6 + (i & 1), 4, 1);
 }
 
 export type Dish = 'luoc' | 'nuong' | 'vang';
