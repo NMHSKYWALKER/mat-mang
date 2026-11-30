@@ -205,6 +205,42 @@
    "repeat": -1
   },
   {
+   "key": "bush/still",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "bush/idle"
+    }
+   ],
+   "frameRate": 1,
+   "repeat": -1
+  },
+  {
+   "key": "bush/rustle",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "bush/rustle1"
+    },
+    {
+     "key": "sprites",
+     "frame": "bush/rustle2"
+    },
+    {
+     "key": "sprites",
+     "frame": "bush/rustle3"
+    },
+    {
+     "key": "sprites",
+     "frame": "bush/rustle4"
+    }
+   ],
+   "frameRate": 12,
+   "repeat": -1
+  },
+  {
    "key": "card-dish/luoc",
    "type": "frame",
    "frames": [
@@ -250,6 +286,22 @@
     }
    ],
    "frameRate": 4,
+   "repeat": -1
+  },
+  {
+   "key": "cart/push",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "cart/push1"
+    },
+    {
+     "key": "sprites",
+     "frame": "cart/push2"
+    }
+   ],
+   "frameRate": 10,
    "repeat": -1
   },
   {
@@ -721,6 +773,78 @@
    "repeat": -1
   },
   {
+   "key": "clothesline-w70/sway",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "clothesline-w70/idle"
+    },
+    {
+     "key": "sprites",
+     "frame": "clothesline-w70/sway1"
+    },
+    {
+     "key": "sprites",
+     "frame": "clothesline-w70/idle"
+    },
+    {
+     "key": "sprites",
+     "frame": "clothesline-w70/sway2"
+    }
+   ],
+   "frameRate": 2.5,
+   "repeat": -1
+  },
+  {
+   "key": "clothesline/sway",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "clothesline/idle"
+    },
+    {
+     "key": "sprites",
+     "frame": "clothesline/sway1"
+    },
+    {
+     "key": "sprites",
+     "frame": "clothesline/idle"
+    },
+    {
+     "key": "sprites",
+     "frame": "clothesline/sway2"
+    }
+   ],
+   "frameRate": 2.5,
+   "repeat": -1
+  },
+  {
+   "key": "fallpot/wobble",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "fallpot/wobble1"
+    },
+    {
+     "key": "sprites",
+     "frame": "fallpot/idle"
+    },
+    {
+     "key": "sprites",
+     "frame": "fallpot/wobble2"
+    },
+    {
+     "key": "sprites",
+     "frame": "fallpot/idle"
+    }
+   ],
+   "frameRate": 14,
+   "repeat": -1
+  },
+  {
    "key": "husband/idle",
    "type": "frame",
    "frames": [
@@ -1074,6 +1198,54 @@
     }
    ],
    "frameRate": 16,
+   "repeat": -1
+  },
+  {
+   "key": "wires-w60/sway",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "wires-w60/idle"
+    },
+    {
+     "key": "sprites",
+     "frame": "wires-w60/sway1"
+    },
+    {
+     "key": "sprites",
+     "frame": "wires-w60/idle"
+    },
+    {
+     "key": "sprites",
+     "frame": "wires-w60/sway2"
+    }
+   ],
+   "frameRate": 3,
+   "repeat": -1
+  },
+  {
+   "key": "wires/sway",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "sprites",
+     "frame": "wires/idle"
+    },
+    {
+     "key": "sprites",
+     "frame": "wires/sway1"
+    },
+    {
+     "key": "sprites",
+     "frame": "wires/idle"
+    },
+    {
+     "key": "sprites",
+     "frame": "wires/sway2"
+    }
+   ],
+   "frameRate": 3,
    "repeat": -1
   }
  ]
