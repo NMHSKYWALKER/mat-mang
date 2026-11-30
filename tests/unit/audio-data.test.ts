@@ -70,7 +70,7 @@ describe('music data', () => {
         expect(e.loopEnd!, m.id).toBeLessThan(e.duration);
       } else {
         expect(e.loopStart, m.id).toBeUndefined();
-        expect(e.duration, m.id).toBeCloseTo(m.to - m.from, 3);
+        expect(e.duration, m.id).toBeCloseTo(Math.max(m.to - m.from, m.overlay ? m.overlay.at + m.overlay.to - m.overlay.from : 0), 3);
       }
     }
   });

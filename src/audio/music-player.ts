@@ -8,7 +8,7 @@
 // Everything is a no-op without Web Audio or without the clips, so the game runs with no music.
 
 import Phaser from 'phaser';
-import { MUSIC_SLOTS } from './music.ts';
+import { MUSIC_SLOTS, slotStartOffset } from './music.ts';
 import { MUSIC_CUES, type LoopId, type MusicMoment, type StingId } from './music-cues.ts';
 import { logPlay, musicKey } from './sound.ts';
 
@@ -65,7 +65,7 @@ export class MusicPlayer {
     for (const c of MUSIC_CUES[moment]) {
       switch (c.do) {
         case 'loop':
-          this.playLoop(c.id, { restart: c.restart, after: c.afterSting && c.afterSting === lastSting.id ? lastSting.length : 0 });
+          this.playLoop(c.id, { restart: c.restart, after: c.afterSting && c.afterSting === lastSting.id ? lastSting.length : 0, fadeIn: c.fadeIn });
           break;
         case 'sting':
           lastSting = { id: c.id, length: this.sting(c.id) };
@@ -100,20 +100,22 @@ export class MusicPlayer {
   /**
    * Plays a loop. If it's already the one playing, it carries on where it is (a restart after a
    * death doesn't start the track over); `restart` starts it from the top anyway.
-   * `after` (s) holds it silent that long first, then fades it in.
+   * `after` (s) holds it silent that long first, then fades it in (over `fadeIn` s if given).
+   * A fresh start begins at the slot's `startAt` (src/audio/music.ts).
    */
-  private playLoop(id: LoopId, opts: { after?: number; restart?: boolean } = {}) {
+  private playLoop(id: LoopId, opts: { after?: number; restart?: boolean; fadeIn?: number } = {}) {
     const ctx = this.ctx;
     if (!ctx) return;
     const now = ctx.currentTime;
     const after = opts.after ?? 0;
     const volume = slotVolume(id);
+    const rise = opts.fadeIn ?? FADE;
     if (this.loop?.id === id && !opts.restart) {
       const g = this.loop.gain.gain;
       if (after > 0) {
         fadeTo(g, now, 0, FADE); // out under the sting…
         g.setValueAtTime(0, now + after);
-        g.linearRampToValueAtTime(volume, now + after + FADE); // …and back once it's over
+        g.linearRampToValueAtTime(volume, now + after + rise); // …and back once it's over
       } else {
         fadeTo(g, now, volume, FADE);
       }
@@ -126,14 +128,14 @@ export class MusicPlayer {
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0, now);
     gain.gain.setValueAtTime(0, now + after);
-    gain.gain.linearRampToValueAtTime(volume, now + after + (after ? FADE : 0.02));
+    gain.gain.linearRampToValueAtTime(volume, now + after + (after ? rise : 0.02));
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
     source.loopStart = entry.loopStart ?? 0;
     source.loopEnd = entry.loopEnd ?? buffer.duration;
     source.connect(gain).connect(this.bus!);
-    source.start(now + after, source.loopStart);
+    source.start(now + after, source.loopStart + slotStartOffset(id));
     this.loop = { id, source, gain };
     log(id);
   }

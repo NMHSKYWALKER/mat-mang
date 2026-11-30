@@ -68,7 +68,7 @@ describe('the music cues', () => {
   it('the Drop plays its sting first, and holds the day chase back until it is over', () => {
     expect(MUSIC_CUES['day-attempt']).toEqual([
       { do: 'sting', id: 'drop' },
-      { do: 'loop', id: 'chase', afterSting: 'drop' },
+      { do: 'loop', id: 'chase', afterSting: 'drop', fadeIn: 5 },
     ]);
   });
 

@@ -2,26 +2,26 @@
   "music": {
     "menu": {
       "file": "music/menu.mp3",
-      "cut": "22e85e25aec3",
+      "cut": "a166d1b2ebec",
       "duration": 14.567098,
       "loopStart": 0.25,
       "loopEnd": 14.317098
     },
     "drop": {
       "file": "music/drop.mp3",
-      "cut": "f30c716a035b",
-      "duration": 3
+      "cut": "2a0973b864fb",
+      "duration": 3.504989
     },
     "chase": {
       "file": "music/chase.mp3",
-      "cut": "c44e63d18c59",
+      "cut": "763fce475131",
       "duration": 143.434785,
       "loopStart": 0.25,
       "loopEnd": 143.184785
     },
     "finish-line": {
       "file": "music/finish-line.mp3",
-      "cut": "143d885c4842",
+      "cut": "fbb055c83bac",
       "duration": 5.026599
     }
   }

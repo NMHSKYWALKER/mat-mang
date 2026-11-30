@@ -39,9 +39,13 @@ export interface MusicSlot {
   loop: boolean;
   /** Loops: crossfade at the seam, s (the end fades into the audio just before `from`). */
   seam?: number;
+  /** Loops: where a fresh start begins, s into the source (between `from` and `to`; `from` if not given). Wraps round to `from` as usual. */
+  startAt?: number;
   /** One-shots: fades, s. */
   fadeIn?: number;
   fadeOut?: number;
+  /** One-shots: another region of the source mixed in on top, starting `at` s into the clip (the clip runs on until it ends), with its own fades. */
+  overlay?: { from: number; to: number; at: number; fadeIn?: number; fadeOut?: number };
   /** 0–1 for the player (Phase 4), on top of the build's loudness level. */
   volume: number;
 }
@@ -64,12 +68,17 @@ export const MUSIC_SLOTS: readonly MusicSlot[] = [
     id: 'drop',
     label: 'The Drop',
     when: 'The auntie falls from the sky at the start of a day round (rounds 1–5).',
-    asked: '0:39.50–0:42.50',
+    asked: '0:39.50–0:42.50, plus a thud as she lands',
     from: 39.5,
     to: 42.5,
     loop: false,
     fadeIn: 0.01,
     fadeOut: 0.25, // the held tone ends at ~42.3 s
+    // The thud as she lands (the user, 2026-11-30): the big drum that ends this opening in the
+    // source (0:43.52, after a near-silent gap), rung out for about a second and laid over the
+    // sting at 2.52 s, so it hits with the sting's cymbal as she lands (dropTime 2.4 s; the user
+    // heard 3.0 s as 0.48 s late). Its tail rings on into the chase.
+    overlay: { from: 43.515, to: 44.5, at: 2.52, fadeIn: 0.002, fadeOut: 0.4 },
     volume: 0.8,
   },
   {
@@ -85,6 +94,9 @@ export const MUSIC_SLOTS: readonly MusicSlot[] = [
     to: 2 * CHASE_REPEAT,
     loop: true,
     seam: 0.3,
+    // The user (2026-11-30): the pass opens at full tilt, too abrupt straight after the Drop.
+    // Start from the quieter stretch at 0:28.1 instead (the same spot in this, the second pass).
+    startAt: CHASE_REPEAT + 28.1,
     volume: 0.85, // as loud as the old day and night loops were (−18.4 LUFS built, theirs −17.4 and −16.1 at 0.7)
   },
   {
@@ -100,3 +112,12 @@ export const MUSIC_SLOTS: readonly MusicSlot[] = [
     volume: 0.8,
   },
 ];
+
+/** A loop's fresh start, s after its loopStart (the slot's `startAt`; 0 if none). */
+export function slotStartOffset(id: string): number {
+  const m = MUSIC_SLOTS.find((s) => s.id === id);
+  const at = m?.startAt;
+  if (!m?.loop || at === undefined) return 0;
+  const offset = at - m.from;
+  return offset > 0 && offset < m.to - m.from ? offset : 0;
+}

@@ -30,8 +30,8 @@ export type MusicMoment =
   | 'truck';
 
 export type MusicCommand =
-  /** Play a loop. Already playing: it carries on (unless `restart`). `afterSting`: hold it back until that sting is over. */
-  | { do: 'loop'; id: LoopId; restart?: boolean; afterSting?: StingId }
+  /** Play a loop. Already playing: it carries on (unless `restart`). `afterSting`: hold it back until that sting is over. `fadeIn`: how long it takes to come up, s. */
+  | { do: 'loop'; id: LoopId; restart?: boolean; afterSting?: StingId; fadeIn?: number }
   | { do: 'sting'; id: StingId }
   /** Stop the loop (stings ring on). */
   | { do: 'stop-loop'; fade: number }
@@ -43,7 +43,8 @@ export const MUSIC_CUES: Record<MusicMoment, readonly MusicCommand[]> = {
   offline: [{ do: 'loop', id: 'menu' }],
   'day-attempt': [
     { do: 'sting', id: 'drop' },
-    { do: 'loop', id: 'chase', afterSting: 'drop' },
+    // The user (2026-11-30): the chase fades up over about 5 s after the Drop.
+    { do: 'loop', id: 'chase', afterSting: 'drop', fadeIn: 5 },
   ],
   'night-attempt': [{ do: 'loop', id: 'chase' }],
   caught: [{ do: 'muffle', on: true }],

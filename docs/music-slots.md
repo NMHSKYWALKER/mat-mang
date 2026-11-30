@@ -5,8 +5,8 @@ The music is cut from two tracks in `Music audio/` (they stay on this Mac; only 
 | Slot (file name) | Where it plays | You asked for | Cut (s into its track) | Loops? |
 | --- | --- | --- | --- | --- |
 | `menu` | The fake "No internet" page and the Thực đơn (menu) page. | 0:11.00–0:25.00 | 10.933–25.000 | yes, 1.2 s crossfade at the seam |
-| `drop` | The Drop: the auntie falls from the sky at the start of each day round. | 0:39.50–0:42.50 | 39.500–42.500 | no |
-| `chase` | All ten rounds: the auntie by day, the husband (and Cậu Vàng) by night. | `uchinari_138.mp3`, looped | 142.935–285.870 of `uchinari_138.mp3` (one 2:23 pass) | yes, 0.3 s crossfade at the seam |
+| `drop` | The Drop: the auntie falls from the sky at the start of each day round. | 0:39.50–0:42.50, plus the thud as she lands | 39.500–42.500, with the big drum at 43.515–44.500 laid on top at 2.52 s (the thud as she lands) | no |
+| `chase` | All ten rounds: the auntie by day, the husband (and Cậu Vàng) by night. | `uchinari_138.mp3`, looped | 142.935–285.870 of `uchinari_138.mp3` (one 2:23 pass) | yes, 0.3 s crossfade at the seam; starts at 0:28.1 of the pass (quieter), not its loud opening |
 | `finish-line` | Crossing the glowing finish line. | 4:22–4:27 | 261.973–267.000 | no |
 
 The road crossing after the finish line has **no music on purpose**: silence until the truck. The husband's walk-in has no sting of its own; his boss card has a sound effect instead, a drunk fanfare (hear it on `/sounds.html`).
@@ -16,7 +16,7 @@ The road crossing after the finish line has **no music on purpose**: silence unt
 The player is `src/audio/music-player.ts`. What plays when is one table, `src/audio/music-cues.ts`: the chase scene names the moment (the Drop, a death, the bonk…) and the player does what the table says.
 
 - **Offline page:** the menu theme. Browsers hold sound back until the first tap or click, so on a first visit it starts with that tap. Pressing play straight away goes right on into the Drop. After the truck, the offline page plays it again.
-- **Each day attempt (rounds 1–5):** the Drop's sting as she falls, then the chase loop fades in when the sting ends.
+- **Each day attempt (rounds 1–5):** the Drop's sting as she falls, a big drum as she lands (2.52 s in, the drum that ends this opening in the track), then the chase loop fades in over 5 s when the sting ends, from the quieter stretch at 0:28.1 (`startAt` in `src/audio/music.ts`). Every fresh start of the loop (night falling too) begins there; it wraps round to the pass's start as usual.
 - **A death:** the music goes muffled and quieter under the card, and opens up again on the restart. The loop carries on where it was instead of starting over.
 - **The slipper:** the music stops dead on the bonk. The cutscene is silent apart from the husband's entrance (his boss card). The chase loop starts from the top when night falls, and carries on through night retries (the husband's walk-in has no sting).
 - **The finish line:** the loop stops, and the sting plays out in full over the white-out (it replaces the old chime). Then nothing: the truck comes in silence.

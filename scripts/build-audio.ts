@@ -106,10 +106,22 @@ function cutLoop(pcm: Float32Array, m: MusicSlot): { audio: Float32Array; loopSt
 }
 
 function cutOneShot(pcm: Float32Array, m: MusicSlot): Float32Array {
-  const audio = frames(pcm, at(m.from), at(m.to));
+  const first = cutRegion(pcm, m.from, m.to, m.fadeIn ?? 0.005, m.fadeOut ?? 0.05);
+  if (!m.overlay) return first;
+  const o = m.overlay;
+  const over = cutRegion(pcm, o.from, o.to, o.fadeIn ?? 0.005, o.fadeOut ?? 0.05);
+  const start = at(o.at) * 2;
+  const audio = new Float32Array(Math.max(first.length, start + over.length));
+  audio.set(first, 0);
+  for (let i = 0; i < over.length; i++) audio[start + i]! += over[i]!;
+  return audio;
+}
+
+function cutRegion(pcm: Float32Array, from: number, to: number, fadeIn: number, fadeOut: number): Float32Array {
+  const audio = frames(pcm, at(from), at(to));
   const n = audio.length / 2;
-  const fi = at(m.fadeIn ?? 0.005);
-  const fo = at(m.fadeOut ?? 0.05);
+  const fi = at(fadeIn);
+  const fo = at(fadeOut);
   for (let i = 0; i < n; i++) {
     let g = 1;
     if (i < fi) g = Math.sin(((i + 0.5) / fi) * (Math.PI / 2));
@@ -149,7 +161,7 @@ mkdirSync(path.join(OUT, 'music'), { recursive: true });
 const stampOf = (src: string) => `${statSync(src).size}:${statSync(src).mtimeMs}`;
 const cutHash = (m: MusicSlot) =>
   createHash('sha1')
-    .update(JSON.stringify([stampOf(sourceOf(m)), MARGIN, TARGET_LUFS, m.from, m.to, m.loop, m.seam, m.fadeIn, m.fadeOut]))
+    .update(JSON.stringify([stampOf(sourceOf(m)), MARGIN, TARGET_LUFS, m.from, m.to, m.loop, m.seam, m.fadeIn, m.fadeOut, m.overlay]))
     .digest('hex')
     .slice(0, 12);
 
@@ -191,7 +203,7 @@ for (const m of MUSIC_SLOTS) {
     const audio = cutOneShot(pcm, m);
     encode(audio, gain, out);
     entry = { file, cut: cutHash(m), duration: round(audio.length / 2 / RATE) };
-    console.log(`music: ${m.id} ← ${m.from.toFixed(3)}–${m.to.toFixed(3)} s`);
+    console.log(`music: ${m.id} ← ${m.from.toFixed(3)}–${m.to.toFixed(3)} s${m.overlay ? ` + ${m.overlay.from.toFixed(3)}–${m.overlay.to.toFixed(3)} s at ${m.overlay.at} s` : ''}`);
   }
   next.music[m.id] = entry;
 }
