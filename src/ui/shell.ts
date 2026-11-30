@@ -1,7 +1,8 @@
 // The HTML around the canvas: the fake offline page (the start screen, and where the truck sends
-// you back to), the rotate card, the touch zones.
+// you back to) with its Sound and Music switches, M to mute, the rotate card, the touch zones.
 import Phaser from 'phaser';
 import { OFFLINE_EVENT, READY_EVENT, START_EVENT, input, session } from '../app.ts';
+import { mixer, type AudioSwitches } from '../audio/mixer.ts';
 import { attachKeyboard } from '../input/keyboard.ts';
 import { attachTouch } from '../input/touch.ts';
 import { enterFullscreenLandscape, isIOS } from '../platform.ts';
@@ -90,8 +91,12 @@ export function setupShell(game: Phaser.Game): void {
 
   // pointerup (not pointerdown): mobile browsers only allow fullscreen from a completed tap.
   start.addEventListener('pointerup', begin);
+  // The credit's link opens shw.in in a new tab; it isn't a start tap.
+  for (const a of start.querySelectorAll('a')) a.addEventListener('pointerup', (e) => e.stopPropagation());
   window.addEventListener('keydown', (e) => {
     if (!session.offline || (e.code !== 'Space' && e.code !== 'Enter')) return;
+    // Space on a focused switch flips it instead; Enter on the credit's link follows it.
+    if (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement) return;
     e.preventDefault();
     begin();
   });
@@ -105,4 +110,49 @@ export function setupShell(game: Phaser.Game): void {
   });
 
   document.addEventListener('fullscreenchange', () => game.scale.refresh());
+
+  setupSwitches();
+}
+
+/** How long the M toast stays up, ms. */
+const TOAST_MS = 1200;
+
+/** The offline page's Sound and Music switches, and M to mute (any time). */
+function setupSwitches() {
+  const buttons: Array<[HTMLButtonElement, keyof AudioSwitches, string]> = [
+    [el<HTMLButtonElement>('sound-switch'), 'sound', 'Sound'],
+    [el<HTMLButtonElement>('music-switch'), 'music', 'Music'],
+  ];
+  const show = (s: AudioSwitches) => {
+    for (const [b, which, label] of buttons) {
+      b.textContent = `${label}: ${s[which] ? 'on' : 'off'}`;
+      b.setAttribute('aria-pressed', String(s[which]));
+    }
+  };
+  show(mixer.switches);
+  mixer.onChange(show);
+  for (const [b, which] of buttons) {
+    // A switch isn't a start tap: the page under it starts the game on pointerup.
+    b.addEventListener('pointerup', (e) => e.stopPropagation());
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      mixer.set(which, !mixer.switches[which]);
+      // Clicked (not tabbed to): let go of focus, so Space plays rather than flipping it back.
+      if (e.detail > 0) b.blur();
+    });
+  }
+
+  const toast = el('toast');
+  let hideAt = 0;
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'KeyM' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return; // typing in ?debug
+    const muted = mixer.toggleMute();
+    toast.textContent = muted ? 'MUTED · M' : 'SOUND ON';
+    toast.hidden = false;
+    const at = (hideAt = performance.now() + TOAST_MS);
+    setTimeout(() => {
+      if (hideAt === at) toast.hidden = true;
+    }, TOAST_MS);
+  });
 }

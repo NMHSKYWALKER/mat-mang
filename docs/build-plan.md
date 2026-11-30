@@ -129,13 +129,13 @@ The doc's two embedded diagrams (game flow and build roadmap) didn't come throug
   - Without WebGL (the canvas renderer), night uses a difference blend instead of the inversion filter. Checked from the slipper through the ending.
   - The production build plays.
 - Known, not done:
-  - Checkpoints and "already seen" cutscenes reset when the page reloads. Phase 5 saves them.
-  - Halfway through the night fade the street is briefly mid-grey, because the inversion crossfades. Have a look.
-  - VT323's hook above (Ả, Ủ) is small. It reads at card sizes, but check "CHÚ BẢY" and "CỦA" on the phone.
-- Still open from Phase 1: Gap regrowth A or B, and the touch layout.
+  - Checkpoints and "already seen" cutscenes reset when the page reloads. Phase 5 saves them. (Saved since c02008b.)
+  - Halfway through the night fade the street is briefly mid-grey, because the inversion crossfades. Have a look. (Phase 3's pixel dissolve is the fix; not built yet.)
+  - VT323's hook above (Ả, Ủ) is small. It reads at card sizes, but check "CHÚ BẢY" and "CỦA" on the phone. (Gone from the canvas: the pixel font replaced it, 327a186.)
+- Still open from Phase 1: Gap regrowth A or B, and the touch layout. (Both settled on 2026-11-29: see below.)
 - Gate: the five checks under "Gate: what to check" below.
 
-**After Phase 2: your calls on 2026-11-29. Not committed yet.**
+**After Phase 2: your calls on 2026-11-29. Committed with the speech bubbles (ca48bdc).**
 - **Gap regrowth B** is now the default: after 2 s without a hit, the Gap grows back at 0.05 s per second, up to 1.5 hits. A stays switchable in `?debug` → Test.
 - **The touch layout** (you asked me to pick, as no one has tuned it with thumbs yet; numbers in `src/input/touch-layout.ts`):
   - ◀ ▶ are bigger, 18% of the screen height (about 74 px on a Pixel 7, was 62).
@@ -144,6 +144,24 @@ The doc's two embedded diagrams (game flow and build roadmap) didn't come throug
   - The tap-or-swipe wait stays at 80 ms. Shorter would make jumps quicker, but swipes might turn into hops, and that wants real thumbs.
   - At night, the page around the canvas (the strips beside it on wide phones) and the buttons invert with the street. Before, the buttons were dark outlines on a black street.
 - **No voices: speech bubbles instead.** Every character line shows as text in a bubble over the speaker's head (`src/view/bubbles.ts`; the wording is in `src/view/speech-lines.ts`). The crouch's red "!" is gone: "Hự!" is the warning now, up exactly as long as the crouch. The round banner moved down a little to leave the top edge to the auntie's bubble as she drops. The voice MP3s and their placeholders, the recording sheet and `npm run audio:placeholders` are gone. `npm run audio` now does music only.
+
+**Published 2026-11-29, ahead of Phases 4–6.**
+- The repo is public with its whole history: github.com/NMHSKYWALKER/mat-mang. The game is live at https://nmhskywalker.github.io/mat-mang/.
+- The site is the `gh-pages` branch: a built `dist/`, pushed by hand. The Actions workflow (`.github/workflows/pages.yml`) stays local and uncommitted, because the gh token lacks the `workflow` scope. So the live game only changes when a new build is pushed.
+- A lean slice of Phase 5 went with it (c02008b): the save file (`src/save.ts`, versioned: your checkpoint, the cutscenes you've seen, the dish counts and clears). The offline page's HTML gained a death-count line, "Last seen at … · Start over", a version line, and a pause button and card, but no code shows them yet: they're hidden, and nothing pauses the game. The rest of Phases 5 and 6 waits.
+- You confirmed the music is licensed. Its credit still has to be written (Phase 6).
+
+**Phase 4: sound. Built 2026-11-30, then cut back the same day at your call. Approved and committed 2026-11-30.**
+- **Your calls (2026-11-30, after the first build):** "The only sound effect should be coming from the chicken. The music is enough." A sound for the husband's entrance, in three drafts. The menu theme, the Drop's sting and the finish line's sting stay; the ten rounds play `uchinari_138.mp3`, looped. The credit: Music: “Matsuri-bayashi” (祭り囃子) by SHW (https://shw.in/).
+- What the game plays now:
+  - **The chicken's six effects** (`src/audio/sfx-data.ts`): jump, flutter, hit, caught, checkpoint, and the finish chime for when there's no music. Square-wave blips like the dino's.
+  - **The husband's entrance**, as his boss card comes up in the silence after the bonk: a drunk fanfare for the King of Drinking. Brassy notes climb as his name types out, the top note lands on his title and sags off key, then a hiccup. You picked it (draft B) from three. Listen on `/sounds.html` (alone, or over a copy of the card), or in the game: `?debug` → Test → skip to "the slipper (his entrance)".
+  - **The music** (`src/audio/music-cues.ts`): the menu theme on the offline page; by day the Drop's sting, then the chase loop; the music stops dead on the bonk; the chase loop starts again from the top when night falls; the finish line's sting; silence to the truck. The chase loop is one 2:23 pass of `uchinari_138.mp3`, which plays the same passage three times over (the whole 7:08 file would take about 150 MB of a phone's memory). Details in `docs/music-slots.md`.
+  - **The credit** is on the offline page, under the switches ("SHW" links to shw.in; tapping it doesn't start the game), and in the README.
+- Gone: her footsteps, the obstacles' warnings (engine, creak, squeak), his crouch, whoosh, slam and smash, the bush's rustle, the auntie's landing, the slipper's whoosh and bonk, and the truck's horn (ZzFX and recorded). The truck now comes in silence. The recorded horn's download is still in `audio-src/sfx/` if you want it back. The "Đứng lại!" levels and his chase lines stay: they're bubbles, not sound.
+- Kept from the first build: the limiter, the Sound and Music switches (saved; Sound now means the chicken), M to mute, sound coming back after a call, a lock or an app switch (and on the next tap on an iPhone), and the "Đứng lại!" sliders in `?debug` → Gap cues.
+- Checked: 167 unit tests (new: only the chicken's effects and his entrance exist and are played; the entrance is over before the card and its top note lands on his title; the chase loop is exactly one pass; the credit is on the page, in the docs and in the README) and 62 browser tests on every screen setup (new: only the chicken's effects through round 5 and round 10, his entrance after the bonk and before the chase starts, nothing at all from the white-out to the truck, the skip to the slipper). The chase loop's seam was measured: no dip, bump or click.
+- Still to do on a phone: listen to the mix on its speaker (`npm run dev:lan`, then open the Network URL).
 
 ## Phase 2 plan: the full run in grey boxes (drafted 2026-11-29)
 
@@ -234,7 +252,7 @@ You asked for a plan for every phase after Phase 2. They follow the Phase 2 plan
 
 - Your Phase 2 gate, then I commit Phase 2. The art session should start from a committed base, so two sessions never edit uncommitted work at the same time. (Done: 9541ea7.)
 - Phase 1's two leftovers are settled (2026-11-29): Gap regrowth B, and a touch layout I picked. The Phase 6 playtests can still move the layout.
-- **Your call:** Phase 3 is mostly waiting for art reviews. Meanwhile I could build Phase 4's sound code, which lives mostly in `src/audio/`, away from the art session's files. Otherwise it's one phase at a time, as before.
+- **Your call:** Phase 3 is mostly waiting for art reviews. Meanwhile I could build Phase 4's sound code, which lives mostly in `src/audio/`, away from the art session's files. Otherwise it's one phase at a time, as before. (In the end the music player was built on 2026-11-30, while the art reviews went on.)
 
 ## Phase 3 plan: pixel art
 
@@ -289,7 +307,7 @@ You asked for a plan for every phase after Phase 2. They follow the Phase 2 plan
 - **(my call) The night switch becomes a pixel dissolve.** Now the inversion crossfades, which turns the street mid-grey halfway (the Phase 2 log). Instead, pixels flip from day to night in a fixed dither pattern over about a second. WebGL does it with a small shader, and the canvas fallback steps through the same pattern.
   - **Known bug, to fix here (reported 2026-11-29, not yet looked into):** without WebGL (the canvas renderer), night now draws the world plain white. The difference-blend rectangle in `src/view/stage.ts` doesn't seem to blend. The Phase 2 log checked this path, so something since then has broken it. A browser test on the canvas renderer at night will keep it from coming back.
 - **The font builder** turns the drawn letters into a Phaser bitmap font.
-- **(my call) The husband's red "!" stays,** drawn in his sheet. A 0.38 s crouch at night on a phone is easy to miss without it. If the crouch reads on its own at the gate, it goes.
+- **The husband's warning is the "Hự!" bubble,** up exactly as long as the crouch (your no-voices call, 2026-11-29). The red "!" is gone. A 0.38 s crouch at night on a phone is easy to miss, so if it doesn't read at the gate, the "!" can come back, drawn in his sheet.
 - **The cutscenes keep their timing.** If a real animation runs longer than its slot (the burp, say), the script moves with it.
 - **The placeholders go** as their art lands. The grey boxes stay as the `?debug` hitbox view.
 
@@ -315,6 +333,8 @@ Each asset gets its own review in the art session. The phase gate is the whole r
 4. Text: are the street signs, the boss card and the dish names easy to read on the phone, Vietnamese marks included?
 
 ## Phase 4 plan: sound
+
+**As built (2026-11-30), this plan was cut back at your call: only the chicken makes sounds, plus the husband's entrance fanfare; no footsteps or warning sounds; the rounds loop `uchinari_138.mp3`. The Phase log has what the game does now.**
 
 **Goal:** you can hear how close the pursuer is, every threat warns you by sound as well as by sight, and the music (if you've picked any) cuts at the right moments. The characters stay silent: their lines are speech bubbles (your call, 2026-11-29). Then the road goes silent until the horn.
 
@@ -349,15 +369,16 @@ The design's fair-death rule says every threat shows **or sounds** a warning. Ea
 
 ### Music
 
-- **A small music player** for the six slots in `docs/music-slots.md`. Empty slots stay silent, so this works with any number of tracks, including none.
-- **(my call) The cuts:**
-  - The music stops dead on the slipper's bonk.
-  - The boss card plays its sting.
-  - Round 10 switches to the finale.
-  - The glow brings the finish-line sting, then nothing.
+- **A small music player** for the five slots in `docs/music-slots.md`: menu, drop, day-chase, night-chase and finish-line, all cut from your one track (the `finale` and `boss-card` slots are gone). Empty slots stay silent. **Built 2026-11-30, not committed yet.**
+- **The cuts, as built:**
+  - The offline page plays the menu theme (from the first tap, as browsers hold sound back until then).
+  - Every day attempt opens with the Drop's sting, then the day chase fades in.
   - On a death, the music goes muffled under the card and comes back on the restart, without starting the track over.
-- Loop points for tracks with an intro, and a credits list for CC BY tracks.
-- **Your call:** if you'd rather not hunt for tracks, I can write short chiptune loops with ZzFXM (a tiny tracker made for ZzFX), so the music matches the effects.
+  - The music stops dead on the slipper's bonk. The night chase starts with the night; the husband's walk-in and boss card have no sting.
+  - The finish line stops the loop, and its sting plays out over the white-out instead of the chime. Then nothing until the horn.
+  - After the truck, the offline page plays the menu theme again.
+- The loops use the loop points the audio build writes. The track's credit goes in the credits (Phase 6).
+- Settled: you picked a track, so no ZzFXM loops.
 
 ### Switches and phones
 
@@ -474,6 +495,8 @@ Playing as a chick, random obstacle sections, and leaderboards (a leaderboard ne
 
 ### Before anything goes public (your calls)
 
+**It went public on 2026-11-29** (see the Phase log): the repo with its whole history, and the live link. The name and the credits are still open.
+
 - **The name.** "Mất Mạng" is still the working title. The design doc's other ideas are *Gà Luộc*, *Why Did the Chicken Cross the Road?* and *Offline & Fowl*. The name goes on the page title, the home-screen icon, the repo and the link preview.
 - **What goes public.** The whole git history becomes public with the repo: the design doc (with its byline), this build plan, the art drafts, and the placeholder voice files Phases 0–2 committed (macOS speech, removed since). The reference photos already stay on this Mac. Tell me if anything else should stay private. Before the first push is the easy time to take it out of the history.
 - **The repo.** I create it and push only when you say so. GitHub Pages needs a public repo on a free account.
@@ -511,10 +534,12 @@ Playing as a chick, random obstacle sections, and leaderboards (a leaderboard ne
 ### Comfort and access
 
 - Nothing flashes more than three times a second: the night dissolve, the white-out, the edge glow.
-- Every warning works without colour: the "!" and the glow's pulse, not just red.
+- Every warning works without colour: the "Hự!" bubble and the glow's pulse, not just red.
 - Every page works with the keyboard alone.
 
 ### Deploy
+
+**For now:** a build is pushed to the `gh-pages` branch by hand. The workflow below is written (`.github/workflows/pages.yml`) but kept local until the gh token has the `workflow` scope.
 
 - A GitHub Actions workflow runs on every push to main: type-check, unit tests, the Chromium browser tests, the build, then the deploy to GitHub Pages. A failing test stops the deploy.
 - The link looks like `https://<your-name>.github.io/<repo>/`. The build already runs from a subfolder.
@@ -579,11 +604,11 @@ Analytics and leaderboards (both need a server, and the playtest log covers what
 
 ## What I need from you
 
-- **Phase 0:** a USB cable and two minutes to turn on USB debugging on the Android phone. Optionally `! gh auth login`.
+- **Phase 0:** a USB cable and two minutes to turn on USB debugging on the Android phone. Optionally `! gh auth login`. (Done another way: no spare cable, so the phone tests run over Wi-Fi with `npm run dev:lan`.)
 - **Phase 3:** the art reviews in the art session, and two calls: reviewing the grey assets in sets, and the nest and eggs in colour.
-- **Phase 4:** your music picks (or ZzFXM loops from me), the husband's chase lines if you want them, and whether footsteps stay.
+- **Phase 4:** done 2026-11-30. Your music picks (the menu theme and the stings from one track, the rounds from `uchinari_138.mp3`), the husband's chase lines (my suggestions), footsteps (no: only the chicken makes sounds) and the entrance fanfare (draft B).
 - **Phase 5:** the helmet's ending, and whether you want the share card.
-- **Phase 6:** the name, the credits, what stays private, the go-ahead to create the repo and push, and testers: about five per round of changes, two rounds.
+- **Phase 6:** the name, the credits, what stays private, the go-ahead to create the repo and push (done 2026-11-29), and testers: about five per round of changes, two rounds.
 
 ## Sources
 

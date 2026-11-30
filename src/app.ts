@@ -44,8 +44,10 @@ export const READY_EVENT = 'mm-ready';
 export const RESTART_EVENT = 'mm-restart';
 /** The game is over (the truck): the scene asks the shell to show the offline page again. */
 export const OFFLINE_EVENT = 'mm-offline';
-/** Debug: jump to a round (1–10), or to the ending (11). */
+/** Debug: jump to a round (1–10), the slipper cutscene (SKIP_TO_SLIPPER), or the ending (11). */
 export const SKIP_TO_EVENT = 'mm-skip-to';
+/** The skip-to value for the slipper cutscene: the end of the day, to see (and hear) the husband's entrance. */
+export const SKIP_TO_SLIPPER = 0;
 /** Debug: skip the cutscene that's playing. */
 export const SKIP_CUTSCENE_EVENT = 'mm-skip-cutscene';
 /** Debug: show a speech bubble line over its speaker (src/view/speech-lines.ts). */

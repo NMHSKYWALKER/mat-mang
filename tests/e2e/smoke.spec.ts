@@ -184,8 +184,13 @@ test('standing still gets you caught, and any input goes again', async ({ page }
   test.skip(portrait, 'portrait shows the rotate card instead');
   const errors = watchErrors(page);
   await load(page);
+  // The offline page has its theme.
+  expect(await page.evaluate(() => window.__mm!.music())).toEqual({ loop: 'menu', muffled: false });
   if (touch) await page.tap('#start');
   else await page.keyboard.press('Space');
+  // The Drop: its sting, with the day chase held back under it.
+  await expect.poll(() => page.evaluate(() => window.__mm!.sounds())).toContain('music/drop');
+  expect(await page.evaluate(() => window.__mm!.music())).toEqual({ loop: 'chase', muffled: false });
 
   // Do nothing: her shadow grows, she lands on the chicken. (The Drop is 2.4 s of game time, but
   // headless WebKit on a busy machine can run the game well below real time, hence the long wait.)
@@ -193,6 +198,8 @@ test('standing still gets you caught, and any input goes again', async ({ page }
   // The dish you became: boiled chicken, for the auntie.
   await expect.poll(async () => (await run(page)).card).toBe('luoc');
   expect(await page.evaluate(() => window.__mm!.sounds())).toContain('sfx/caught');
+  // The music goes muffled under the card.
+  expect(await page.evaluate(() => window.__mm!.music())).toEqual({ loop: 'chase', muffled: true });
   await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-4-caught.png` });
 
   // Any new press restarts the round with the Drop, well under a second after the card. (God
@@ -208,6 +215,10 @@ test('standing still gets you caught, and any input goes again', async ({ page }
   await expect.poll(async () => (await run(page)).card).toBe(null);
   expect(await run(page)).toMatchObject({ deaths: 1, hits: 0, round: 1, flow: 'play', phase: 'play' });
   expect(['drop', 'landed', 'chase']).toContain((await run(page)).pursuer);
+  // It opens up again, and the day chase carries on rather than starting over: another Drop sting, the same loop.
+  expect(await page.evaluate(() => window.__mm!.music())).toEqual({ loop: 'chase', muffled: false });
+  const music = (await page.evaluate(() => window.__mm!.sounds())).filter((k) => k.startsWith('music/'));
+  expect(music).toEqual(['music/menu', 'music/drop', 'music/chase', 'music/drop']);
   expect(errors).toEqual([]);
 });
 
@@ -244,6 +255,9 @@ test('?debug: the panel stays on screen after the start tap, and the touch layou
 
 /** Desktop Chrome, desktop Safari and one phone: enough for the long runs. */
 const ONE_PER_ENGINE = ['desktop-1366', 'safari-1366', 'pixel7-landscape'];
+/** Every sound effect the game may play besides the husband's entrance: only the chicken's. */
+const CHICKEN_SFX = ['sfx/jump', 'sfx/flutter', 'sfx/hit', 'sfx/caught', 'sfx/checkpoint', 'sfx/finish'];
+const notTheChickens = (sounds: string[]) => sounds.filter((k) => k.startsWith('sfx/') && !CHICKEN_SFX.includes(k));
 
 async function startAt(page: Page, round: number, touch: boolean) {
   await page.goto(`/?round=${round}`);
@@ -313,10 +327,35 @@ test('the slipper: end of round 5, night falls, the husband walks in', async ({ 
   // Not skippable the first time: it plays to the end, then the night chase starts on the spot.
   await expect.poll(async () => (await run(page)).flow, { timeout: 30_000 }).toBe('play');
   expect(await run(page)).toMatchObject({ round: 6, night: true, pursuerKind: 'husband', checkpoint: 6, deaths: 0 });
-  expect(await page.evaluate(() => window.__mm!.sounds())).toContain('sfx/bonk');
+  const sounds = await page.evaluate(() => window.__mm!.sounds());
+  // The music stops dead on the bonk; in the silence, the husband's entrance plays over his boss
+  // card; the chase starts from the top with the night.
+  const stop = sounds.lastIndexOf('music/stop');
+  const entrance = sounds.indexOf('sfx/entrance');
+  expect(stop).toBeGreaterThan(-1);
+  expect(entrance).toBeGreaterThan(stop);
+  expect(sounds.slice(entrance)).toContain('music/chase');
+  expect(await page.evaluate(() => window.__mm!.music())).toEqual({ loop: 'chase', muffled: false });
   const said = await page.evaluate(() => window.__mm!.said());
-  for (const line of ['auntie-ong-oi', 'husband-burp']) expect(said).toContain(line);
+  for (const line of ['auntie-dung-lai-1', 'auntie-ong-oi', 'husband-burp']) expect(said).toContain(line);
+  // All through round 5, only the chicken made sounds (no warnings, footsteps or slipper), then his entrance.
+  expect(sounds).toContain('sfx/jump');
+  expect(notTheChickens(sounds)).toEqual(['sfx/entrance']);
   await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-8-night-falls.png` });
+  expect(errors).toEqual([]);
+});
+
+test('?debug skip to the slipper: the husband’s entrance plays over his boss card', async ({ page }, testInfo) => {
+  test.skip(!ONE_PER_ENGINE.includes(testInfo.project.name), 'one run per engine is enough');
+  test.setTimeout(60_000);
+  const errors = watchErrors(page);
+  const { touch } = setup(testInfo);
+  await startAt(page, 1, touch);
+  await page.evaluate(() => window.__mm!.skipTo(0)); // SKIP_TO_SLIPPER
+  await expect.poll(async () => (await run(page)).cutscene).toBe('slipper');
+  await expect.poll(() => page.evaluate(() => window.__mm!.sounds()), { timeout: 20_000 }).toContain('sfx/entrance');
+  await expect.poll(async () => (await run(page)).flow, { timeout: 20_000 }).toBe('play');
+  expect(await run(page)).toMatchObject({ round: 6, night: true, pursuerKind: 'husband' });
   expect(errors).toEqual([]);
 });
 
@@ -356,11 +395,31 @@ test('round 10 to the truck, and back to the offline page', async ({ page }, tes
   // Cậu Vàng ducked, then the finish line and the ending.
   await expect.poll(async () => (await run(page)).cutscene, { timeout: 40_000 }).toBe('ending');
   expect(await run(page)).toMatchObject({ hits: 0, deaths: 0, dog: 'gone' });
-  await expect.poll(() => page.evaluate(() => window.__mm!.sounds()), { timeout: 30_000 }).toContain('sfx/horn');
+  // Only the chicken made sounds: the motorbike, the cart, the pot, his crouches and lunges, the
+  // bush and the dog are all silent (seen, and in bubbles).
+  const chase = await page.evaluate(() => window.__mm!.sounds());
+  expect(chase).toContain('sfx/jump');
+  expect(notTheChickens(chase)).toEqual([]);
+  // His lines started when he broke into a run.
+  expect(await page.evaluate(() => window.__mm!.said())).toContain('husband-chase-1');
+  // The white-out: from here to the truck, nothing at all.
+  await expect.poll(() => page.evaluate(() => window.__mm!.sounds()), { timeout: 20_000 }).toContain('cue/white-out');
+  const saidAtWhite = (await page.evaluate(() => window.__mm!.said())).length;
+  await expect.poll(() => page.evaluate(() => window.__mm!.sounds()), { timeout: 30_000 }).toContain('cue/truck');
+  const sounds = await page.evaluate(() => window.__mm!.sounds());
+  expect(sounds.slice(sounds.indexOf('cue/white-out') + 1, sounds.indexOf('cue/truck'))).toEqual([]);
+  expect((await page.evaluate(() => window.__mm!.said())).length).toBe(saidAtWhite);
+  // No horn: the truck comes in silence.
+  expect(notTheChickens(sounds)).toEqual([]);
+  // The finish line's sting (instead of the chime), and no loop from there to the truck.
+  expect(sounds).toContain('music/finish-line');
+  expect(sounds).not.toContain('sfx/finish');
+  expect(sounds.slice(sounds.indexOf('music/finish-line') + 1).filter((k) => k.startsWith('music/'))).toEqual([]);
   // Nobody has a voice: their lines are speech bubbles.
   expect((await page.evaluate(() => window.__mm!.sounds())).filter((k) => k.startsWith('voice/'))).toEqual([]);
   await expect.poll(() => page.evaluate(() => window.__mm!.offline()), { timeout: 30_000 }).toEqual({ shown: true, code: 'ERR_CHICKEN_RESET' });
   expect(await run(page)).toMatchObject({ flow: 'offline', round: 1, clears: 1 });
+  expect(await page.evaluate(() => window.__mm!.music())).toEqual({ loop: 'menu', muffled: false });
   await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-12-offline-again.png` });
 
   // And again: the page starts round 1.
@@ -369,5 +428,110 @@ test('round 10 to the truck, and back to the offline page', async ({ page }, tes
   else await page.keyboard.press('Space');
   await expect.poll(async () => (await run(page)).flow).toBe('play');
   expect(await run(page)).toMatchObject({ round: 1, night: false, pursuerKind: 'auntie' });
+  expect(errors).toEqual([]);
+});
+
+test('the offline page: Sound and Music switches, kept after a reload; M mutes', async ({ page }, testInfo) => {
+  const { touch, portrait } = setup(testInfo);
+  test.skip(portrait, 'portrait shows the rotate card instead');
+  const errors = watchErrors(page);
+  await load(page);
+  const audio = () => page.evaluate(() => window.__mm!.audio());
+  await expect(page.locator('#sound-switch')).toHaveText('Sound: on');
+  await expect(page.locator('#music-switch')).toHaveText('Music: on');
+  // M is for keyboards: the hint isn't on phones.
+  await expect(page.locator('#start-switches .keys-only')).toBeVisible({ visible: !touch });
+
+  // Flipping a switch doesn't start the game (the whole page is a start button).
+  if (touch) await page.tap('#music-switch');
+  else await page.click('#music-switch');
+  await expect(page.locator('#music-switch')).toHaveText('Music: off');
+  await expect(page.locator('#music-switch')).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => window.__mm!.offline().shown)).toBe(true);
+  expect(await audio()).toMatchObject({ sound: true, music: false });
+  await page.screenshot({ path: `${SCREENS}/${testInfo.project.name}-0-switches.png` });
+
+  // Saved in the browser.
+  await page.reload();
+  await page.waitForFunction(() => window.__mm?.ready() === true);
+  await expect(page.locator('#music-switch')).toHaveText('Music: off');
+  expect(await audio()).toMatchObject({ sound: true, music: false });
+
+  if (!touch) {
+    // M turns everything off, and back on to how it was.
+    await page.keyboard.press('KeyM');
+    expect(await audio()).toMatchObject({ sound: false, music: false });
+    await expect(page.locator('#toast')).toHaveText('MUTED · M');
+    await expect(page.locator('#sound-switch')).toHaveText('Sound: off');
+    await page.keyboard.press('KeyM');
+    expect(await audio()).toMatchObject({ sound: true, music: false });
+    await expect(page.locator('#toast')).toHaveText('SOUND ON');
+    // A clicked switch lets go of focus: Space plays instead of flipping it back.
+    await page.click('#music-switch');
+    await expect(page.locator('#music-switch')).toHaveText('Music: on');
+    await page.keyboard.press('Space');
+    await expect.poll(() => page.evaluate(() => window.__mm!.started())).toBe(true);
+    await expect(page.locator('#music-switch')).toHaveText('Music: on');
+    // M works mid-game too.
+    await page.keyboard.press('KeyM');
+    expect(await audio()).toMatchObject({ sound: false, music: false });
+  } else {
+    await page.tap('#music-switch');
+    await expect(page.locator('#music-switch')).toHaveText('Music: on');
+    await page.tap('#start');
+    await expect.poll(() => page.evaluate(() => window.__mm!.started())).toBe(true);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('sound comes back after an app switch, and after an iPhone-style interruption on the next tap', async ({ page }, testInfo) => {
+  test.skip(!ONE_PER_ENGINE.includes(testInfo.project.name), 'one run per engine is enough');
+  const errors = watchErrors(page);
+  const { touch } = setup(testInfo);
+  await startAt(page, 1, touch);
+  await page.evaluate(() => window.__mm!.setDebug({ god: true }));
+  const state = () => page.evaluate(() => window.__mm!.audio().state);
+  await expect.poll(state).toBe('running');
+
+  // The page goes to the background (another app, the lock screen): the audio stops with it,
+  // and comes back by itself when the page does (Android and desktop). A hidden page gets no
+  // frames, so the game loop sleeps too.
+  const setVisible = (visible: boolean) =>
+    page.evaluate((visible) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (visible ? 'visible' : 'hidden') });
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => !visible });
+      const loop = window.__mm!.game.loop;
+      if (!visible) loop.sleep();
+      document.dispatchEvent(new Event('visibilitychange'));
+      if (visible) loop.wake();
+    }, visible);
+  await setVisible(false);
+  await expect.poll(state).toBe('suspended');
+  await setVisible(true);
+  await expect.poll(state).toBe('running');
+  expect((await page.evaluate(() => window.__mm!.audio())).resumes).toContain('visible');
+
+  // An iPhone after a call: the audio is stopped and refuses to start again outside a tap.
+  await page.evaluate(() => {
+    const ctx = (window.__mm!.game.sound as unknown as { context: AudioContext }).context;
+    const resume = ctx.resume.bind(ctx);
+    const GESTURES = ['keydown', 'pointerdown', 'pointerup', 'touchend', 'mousedown'];
+    ctx.resume = () => {
+      const e = window.event;
+      return e && e.isTrusted && GESTURES.includes(e.type) ? resume() : Promise.resolve();
+    };
+    return ctx.suspend();
+  });
+  await setVisible(false);
+  await setVisible(true);
+  await page.waitForTimeout(300);
+  expect(await state()).toBe('suspended');
+  // The next tap (or key) brings it back.
+  if (touch) {
+    const vp = page.viewportSize()!;
+    await page.touchscreen.tap(vp.width * 0.8, vp.height * 0.4);
+  } else await page.keyboard.press('ArrowRight');
+  await expect.poll(state).toBe('running');
+  expect((await page.evaluate(() => window.__mm!.audio())).resumes).toContain('tap');
   expect(errors).toEqual([]);
 });

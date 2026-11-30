@@ -11,6 +11,7 @@ import { BootScene } from './scenes/BootScene.ts';
 import { PreloadScene } from './scenes/PreloadScene.ts';
 import { ChaseScene } from './scenes/ChaseScene.ts';
 import { setupShell } from './ui/shell.ts';
+import { mixer } from './audio/mixer.ts';
 import { installRemoteLog } from './debug/remote-log.ts';
 
 if (import.meta.env.DEV) installRemoteLog();
@@ -38,6 +39,8 @@ const game = new Phaser.Game({
   scene: [BootScene, PreloadScene, ChaseScene],
 });
 
+// The effects and music buses, the limiter, the switches (before any sound is made).
+mixer.attach(game);
 setupShell(game);
 
 if (params.has('debug')) {

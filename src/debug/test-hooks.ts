@@ -1,6 +1,7 @@
 // window.__mm: hooks for the Playwright tests (dev server, or ?test in a build).
 import Phaser from 'phaser';
 import { SKIP_CUTSCENE_EVENT, SKIP_TO_EVENT, debug, input, session } from '../app.ts';
+import { mixer } from '../audio/mixer.ts';
 import { playLog } from '../audio/sound.ts';
 import { gapInHits } from '../sim/gap.ts';
 import { currentRound, isNight, roundNumber, roundProgress, runGap } from '../sim/run.ts';
@@ -46,6 +47,10 @@ export interface TestHooks {
   skipCutscene: () => void;
   input: () => ReturnType<typeof input.peek>;
   sounds: () => string[];
+  /** The music loop playing (or held back under a sting), and whether it's muffled. */
+  music: () => { loop: string | null; muffled: boolean };
+  /** The switches, the audio context's state, and why it was last resumed (newest last). */
+  audio: () => { sound: boolean; music: boolean; state: string; resumes: string[] };
   /** Speech bubble lines shown, newest last. */
   said: () => string[];
   audioState: () => string;
@@ -64,6 +69,7 @@ interface ChaseLike extends Phaser.Scene {
   checkpoint: number;
   cutscene: { name: string } | null;
   hud?: { cardShown: string | null; edgeOn: boolean };
+  music?: { current: string | null; isMuffled: boolean };
 }
 
 export function installTestHooks(game: Phaser.Game): void {
@@ -111,6 +117,8 @@ export function installTestHooks(game: Phaser.Game): void {
     skipCutscene: () => game.events.emit(SKIP_CUTSCENE_EVENT),
     input: () => input.peek(),
     sounds: () => [...playLog],
+    music: () => ({ loop: scene()?.music?.current ?? null, muffled: scene()?.music?.isMuffled ?? false }),
+    audio: () => ({ ...mixer.switches, state: mixer.state, resumes: [...mixer.resumes] }),
     said: () => [...saidLog],
     audioState: () => (game.sound instanceof Phaser.Sound.WebAudioSoundManager ? game.sound.context.state : 'html5'),
     renderer: () => (game.renderer.type === Phaser.WEBGL ? 'webgl' : 'canvas'),

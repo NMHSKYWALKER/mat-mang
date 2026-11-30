@@ -40,9 +40,18 @@
           <p id="start-resume" class="small" hidden>Last seen at <span id="start-address"></span> · <button id="start-over" type="button">Start over</button></p>
           <p id="start-prompt">LOADING…</p>
           <p id="start-help" class="small"></p>
+          <p id="start-switches" class="small">
+            <button id="sound-switch" class="switch" type="button" aria-pressed="true">Sound: on</button>
+            <span aria-hidden="true">·</span>
+            <button id="music-switch" class="switch" type="button" aria-pressed="true">Music: on</button>
+            <span class="keys-only">· M to mute</span>
+          </p>
+          <p id="start-credit" class="version">Music: “Matsuri-bayashi” (祭り囃子) by <a href="https://shw.in/" target="_blank" rel="noopener">SHW</a></p>
           <p id="start-version" class="version"></p>
         </div>
       </div>
+
+      <div id="toast" role="status" aria-live="polite" hidden></div>
 
       <button id="pause-btn" type="button" aria-label="Pause" hidden>❚❚</button>
       <div id="pause" hidden>

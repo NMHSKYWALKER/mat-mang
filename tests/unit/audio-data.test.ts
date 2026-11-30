@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MUSIC_BEAT, MUSIC_SLOTS } from '../../src/audio/music.ts';
+import { CHASE_REPEAT, CHASE_SOURCE, MUSIC_BEAT, MUSIC_SLOTS } from '../../src/audio/music.ts';
 import { SPEECH_LINES } from '../../src/view/speech-lines.ts';
 
 describe('speech bubble lines', () => {
@@ -37,11 +37,23 @@ describe('music data', () => {
     }
   });
 
-  it('the chase loops are whole bars, so the beat carries on through the seam', () => {
-    for (const id of ['day-chase', 'night-chase']) {
-      const m = MUSIC_SLOTS.find((s) => s.id === id)!;
-      const bars = (m.to - m.from) / (4 * MUSIC_BEAT);
-      expect(Math.abs(bars - Math.round(bars)), id).toBeLessThan(1e-6);
+  it('the menu theme and the stings come from the first track; one loop of the new track plays in every round', () => {
+    expect(MUSIC_SLOTS.map((m) => m.id).sort()).toEqual(['chase', 'drop', 'finish-line', 'menu']);
+    for (const m of MUSIC_SLOTS) expect(m.source, m.id).toBe(m.id === 'chase' ? CHASE_SOURCE : undefined);
+    expect(MUSIC_BEAT).toBeGreaterThan(0);
+  });
+
+  it('the chase loop is one whole pass of the track’s repeating passage, so the seam joins like the track does', () => {
+    const m = MUSIC_SLOTS.find((s) => s.id === 'chase')!;
+    expect(m.loop).toBe(true);
+    expect(m.to - m.from).toBeCloseTo(CHASE_REPEAT, 6);
+    expect(m.from).toBeCloseTo(CHASE_REPEAT, 6); // the seam fades into the end of the first pass, just before `from`
+  });
+
+  it('the music is credited on the offline page, in the docs and in the README', () => {
+    for (const f of ['index.html', 'docs/music-slots.md', 'README.md']) {
+      const text = readFileSync(f, 'utf8');
+      for (const part of ['Matsuri-bayashi', '祭り囃子', 'SHW', 'https://shw.in/']) expect(text, `${f}: ${part}`).toContain(part);
     }
   });
 

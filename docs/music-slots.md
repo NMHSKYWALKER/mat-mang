@@ -1,24 +1,37 @@
 # Music
 
-All the music is cut from one track, `Music audio/audio [music].mp3` (it stays on this Mac; only the cut clips are published). The cuts are in `src/audio/music.ts`.
+The music is cut from two tracks in `Music audio/` (they stay on this Mac; only the cut clips are published): `audio [music].mp3` for the menu theme and the two stings, and `uchinari_138.mp3` for the rounds (your call, 2026-11-30). The cuts are in `src/audio/music.ts`.
 
-| Slot (file name) | Where it plays | You asked for | Cut (s into the track) | Loops? |
+| Slot (file name) | Where it plays | You asked for | Cut (s into its track) | Loops? |
 | --- | --- | --- | --- | --- |
 | `menu` | The fake "No internet" page and the Thực đơn (menu) page. | 0:11.00–0:25.00 | 10.933–25.000 | yes, 1.2 s crossfade at the seam |
 | `drop` | The Drop: the auntie falls from the sky at the start of each day round. | 0:39.50–0:42.50 | 39.500–42.500 | no |
-| `day-chase` | Rounds 1–5, the auntie chasing you. | 1:40–2:29 | 99.786–149.426 (30 bars) | yes |
-| `night-chase` | Rounds 6–10, the husband chasing you. | 3:51–4:20 | 230.521–260.305 (18 bars) | yes |
+| `chase` | All ten rounds: the auntie by day, the husband (and Cậu Vàng) by night. | `uchinari_138.mp3`, looped | 142.935–285.870 of `uchinari_138.mp3` (one 2:23 pass) | yes, 0.3 s crossfade at the seam |
 | `finish-line` | Crossing the glowing finish line. | 4:22–4:27 | 261.973–267.000 | no |
 
-The road crossing after the finish line has **no music on purpose**: silence until the truck's horn. The husband's walk-in and title card have no sting of their own.
+The road crossing after the finish line has **no music on purpose**: silence until the truck. The husband's walk-in has no sting of its own; his boss card has a sound effect instead, a drunk fanfare (hear it on `/sounds.html`).
+
+## How it plays in the game
+
+The player is `src/audio/music-player.ts`. What plays when is one table, `src/audio/music-cues.ts`: the chase scene names the moment (the Drop, a death, the bonk…) and the player does what the table says.
+
+- **Offline page:** the menu theme. Browsers hold sound back until the first tap or click, so on a first visit it starts with that tap. Pressing play straight away goes right on into the Drop. After the truck, the offline page plays it again.
+- **Each day attempt (rounds 1–5):** the Drop's sting as she falls, then the chase loop fades in when the sting ends.
+- **A death:** the music goes muffled and quieter under the card, and opens up again on the restart. The loop carries on where it was instead of starting over.
+- **The slipper:** the music stops dead on the bonk. The cutscene is silent apart from the husband's entrance (his boss card). The chase loop starts from the top when night falls, and carries on through night retries (the husband's walk-in has no sting).
+- **The finish line:** the loop stops, and the sting plays out in full over the white-out (it replaces the old chime). Then nothing: the truck comes in silence.
+- The offline page's **Music** switch turns it off (and **Sound** the chicken's effects); **M** turns both off and on. They're saved in this browser. The music plays through the same limiter as the effects (`src/audio/mixer.ts`).
+- The page going to the background (another app, the lock screen) stops the music with the game; it comes back with the page, or on the next tap on an iPhone.
 
 ## How the cuts were made
 
-- The track is 145.05 BPM (a bar is 1.655 s). Your loop times were already on bar lines, so the day and night loops are whole bars (30 and 18) and the beat carries on through the jump back.
+- **The chase:** `uchinari_138.mp3` plays one 2:23 passage three times over (7:08 in all), each pass a little different. The loop is one pass, the second (2:22.935–4:45.870). Looping the whole file would take about 150 MB of a phone's memory once decoded, and the other two passes only repeat it. The passes were lined up to the sample at their joins: they're 142.935 s apart.
+- The chase loop's join is in a quiet stretch at the end of the pass. Its last 0.3 s fades into the end of the first pass, which runs straight on into the loop's start, the way the track joins its own passes. It loops cleanly: no dip, bump or click at the join.
+- The first track is 145.05 BPM (a bar is 1.655 s). The old day and night loops were whole bars of it.
 - Each cut sits a few ms before the drum hit at that point, so no hit is clipped at the start or played twice at the seam.
 - The menu loop ends mid-beat (0:25) and starts on a quiet held note (0:11), so it can't join invisibly. A 1.2 s crossfade turns the jump into a soft reset instead.
 - The finish line starts 27 ms before 4:22, where its opening hit begins. It fades out over its last 0.6 s, because the last hit would otherwise ring on until 4:30.
-- Every clip gets the same gain (the whole track brought to −18 LUFS), so the sections keep the levels they have in the track.
+- Every clip from a track gets the same gain (the whole track brought to −18 LUFS), so the sections keep the levels they have in the track. The chase loop plays at 0.85, as loud as the old day and night loops were.
 - Loop files carry 0.25 s of wrap-around audio on each side, and the manifest gives the loop points inside the file. That keeps the seam clean in every browser, whatever padding the MP3 decoder adds.
 
 ## Listening
@@ -29,6 +42,12 @@ The road crossing after the finish line has **no music on purpose**: silence unt
 
 Edit `from`/`to` (and `seam` or the fades) in `src/audio/music.ts`, then run `npm run audio`. Only the changed clips are rebuilt. `npm run audio -- --force` rebuilds them all.
 
-## Licences
+## Credits and licences
 
-The game will be on a public website, so the track has to be one you're allowed to publish there: your own or a friend's music, or a track licensed **CC0** or **CC BY** (CC BY needs a credit, which I'll add). Not songs from Spotify or YouTube, TikTok sounds, or anything "no copyright intended". Write down where the track came from and its licence for the credits.
+The music's credit, as you gave it (2026-11-30). It's on the offline page (under the Sound and Music switches) and in the README:
+
+> Music: “Matsuri-bayashi” (祭り囃子) by SHW (https://shw.in/)
+
+If `audio [music].mp3` (the menu theme and the two stings) is a different piece, it needs its own line.
+
+The game is on a public website, so every track has to be one you're allowed to publish there.

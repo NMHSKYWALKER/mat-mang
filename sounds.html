@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Mất Mạng · sound review</title>
+    <style>
+      html, body { margin: 0; background: #f7f7f7; color: #535353; font: 20px 'VT323', monospace; }
+      main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+      h1 { font-size: 32px; font-weight: normal; margin: 0 0 4px; }
+      h2 { font-size: 26px; font-weight: normal; margin: 28px 0 4px; border-top: 2px solid #535353; padding-top: 10px; }
+      .hint { margin: 0 0 16px; color: #8a8a8a; line-height: 1.15; }
+      .controls { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+      .fx { display: grid; grid-template-columns: 9em 1fr auto; gap: 4px 12px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid #e0e0e0; }
+      .fx .name { color: #303030; }
+      .fx .what { color: #8a8a8a; line-height: 1.1; }
+      .fx .what small { display: block; color: #a0a0a0; }
+      .fx.playing .name { text-decoration: underline; }
+      button { font: inherit; color: #535353; background: #fff; border: 2px solid #535353; padding: 2px 12px; cursor: pointer; }
+      button:hover { background: #535353; color: #f7f7f7; }
+      label { cursor: pointer; }
+      .fx .buttons { display: flex; gap: 6px; }
+      .card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 120px; margin: 0 0 8px; background: #202124; color: #f7f7f7; visibility: hidden; }
+      .card.on { visibility: visible; }
+      .card .boss-name { font-size: 48px; letter-spacing: 4px; white-space: pre; }
+      .card .boss-title { font-size: 26px; letter-spacing: 3px; min-height: 1em; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>SOUND REVIEW</h1>
+      <p class="hint">Only the chicken makes sounds; the music does the rest. The one exception is the husband’s
+        entrance, a fanfare over his boss card. Every effect plays at the game’s volume, through its limiter, and is made in
+        code (src/audio/sfx-data.ts). “Phone speaker” cuts the bass the way a phone’s little speaker does.</p>
+      <div class="controls">
+        <label><input type="checkbox" id="phone" /> Phone speaker</label>
+        <button id="all">▶ Play the chicken’s</button>
+      </div>
+      <div id="sections"></div>
+    </main>
+    <script type="module" src="/src/debug/sound-review.ts"></script>
+  </body>
+</html>

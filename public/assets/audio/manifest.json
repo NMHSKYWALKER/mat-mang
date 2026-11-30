@@ -12,19 +12,12 @@
       "cut": "f30c716a035b",
       "duration": 3
     },
-    "day-chase": {
-      "file": "music/day-chase.mp3",
-      "cut": "23c9b023f952",
-      "duration": 50.139206,
+    "chase": {
+      "file": "music/chase.mp3",
+      "cut": "c44e63d18c59",
+      "duration": 143.434785,
       "loopStart": 0.25,
-      "loopEnd": 49.889206
-    },
-    "night-chase": {
-      "file": "music/night-chase.mp3",
-      "cut": "69322c30b4ea",
-      "duration": 30.283515,
-      "loopStart": 0.25,
-      "loopEnd": 30.033515
+      "loopEnd": 143.184785
     },
     "finish-line": {
       "file": "music/finish-line.mp3",

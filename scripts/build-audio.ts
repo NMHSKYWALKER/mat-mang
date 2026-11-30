@@ -1,12 +1,12 @@
 // npm run audio [-- --force]
-// Cuts the game's music out of one track (MUSIC_SOURCE in src/audio/music.ts) and converts it to
-// MP3 (plays in every browser, Safari included). The characters have no voices: their lines are
-// speech bubbles (src/view/speech-lines.ts).
+// Cuts the game's music out of its source tracks (MUSIC_SOURCE, or a slot's own `source`, in
+// src/audio/music.ts) and converts it to MP3 (plays in every browser, Safari included). The
+// characters have no voices: their lines are speech bubbles (src/view/speech-lines.ts).
 //
-//   MUSIC_SOURCE → public/assets/audio/music/<slot id>.mp3 + public/assets/audio/manifest.json
+//   source tracks → public/assets/audio/music/<slot id>.mp3 + public/assets/audio/manifest.json
 //
-// Loudness: one gain for every clip, taken from the whole track, so the clips keep the levels the
-// track has between its sections.
+// Loudness: one gain per source track, taken from the whole track, so the clips keep the levels
+// the track has between its sections. Clips of slots that no longer exist are deleted.
 //
 // Loops: an MP3 starts and ends with a few ms of encoder padding, and browsers don't all trim it,
 // so a file that is exactly one loop long clicks or gaps at the seam. Instead each loop file is
@@ -16,7 +16,7 @@
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { MUSIC_SLOTS, MUSIC_SOURCE, type MusicSlot } from '../src/audio/music.ts';
 
@@ -131,10 +131,11 @@ function encode(audio: Float32Array, gain: number, out: string) {
 
 const round = (s: number) => Math.round(s * 1e6) / 1e6;
 
-if (!existsSync(MUSIC_SOURCE)) {
-  console.log(`audio: no source track at "${MUSIC_SOURCE}"; the music already built is kept.`);
-  process.exit(0);
-}
+const sourceOf = (m: MusicSlot) => m.source ?? MUSIC_SOURCE;
+const sources = [...new Set(MUSIC_SLOTS.map(sourceOf))];
+const missing = new Set(sources.filter((src) => !existsSync(src)));
+for (const src of missing) console.log(`audio: no source track at "${src}"; its clips already built are kept.`);
+if (missing.size === sources.length) process.exit(0);
 
 let prev: Manifest = { music: {} };
 try {
@@ -145,47 +146,62 @@ try {
 const next: Manifest = { music: {} };
 mkdirSync(path.join(OUT, 'music'), { recursive: true });
 
-const srcStamp = `${statSync(MUSIC_SOURCE).size}:${statSync(MUSIC_SOURCE).mtimeMs}`;
+const stampOf = (src: string) => `${statSync(src).size}:${statSync(src).mtimeMs}`;
 const cutHash = (m: MusicSlot) =>
   createHash('sha1')
-    .update(JSON.stringify([srcStamp, MARGIN, TARGET_LUFS, m.from, m.to, m.loop, m.seam, m.fadeIn, m.fadeOut]))
+    .update(JSON.stringify([stampOf(sourceOf(m)), MARGIN, TARGET_LUFS, m.from, m.to, m.loop, m.seam, m.fadeIn, m.fadeOut]))
     .digest('hex')
     .slice(0, 12);
 
 const todo = MUSIC_SLOTS.filter((m) => {
+  if (missing.has(sourceOf(m))) return false;
   const out = path.join(OUT, 'music', `${m.id}.mp3`);
   return force || !existsSync(out) || prev.music[m.id]?.cut !== cutHash(m);
 });
 
-let pcm: Float32Array | null = null;
-let gain = 1;
-if (todo.length) {
-  const lufs = loudnessOf(MUSIC_SOURCE);
-  gain = 10 ** ((TARGET_LUFS - lufs) / 20);
-  console.log(`audio: source is ${lufs} LUFS → ${(TARGET_LUFS - lufs).toFixed(1)} dB to reach ${TARGET_LUFS}`);
-  pcm = decode(MUSIC_SOURCE);
+/** Each source decoded once, with the gain that brings it to TARGET_LUFS. */
+const decoded = new Map<string, { pcm: Float32Array; gain: number }>();
+function source(src: string) {
+  let d = decoded.get(src);
+  if (!d) {
+    const lufs = loudnessOf(src);
+    console.log(`audio: "${src}" is ${lufs} LUFS → ${(TARGET_LUFS - lufs).toFixed(1)} dB to reach ${TARGET_LUFS}`);
+    d = { pcm: decode(src), gain: 10 ** ((TARGET_LUFS - lufs) / 20) };
+    decoded.set(src, d);
+  }
+  return d;
 }
 
 for (const m of MUSIC_SLOTS) {
   const file = `music/${m.id}.mp3`;
   const out = path.join(OUT, file);
   if (!todo.includes(m)) {
-    next.music[m.id] = prev.music[m.id]!;
+    if (prev.music[m.id]) next.music[m.id] = prev.music[m.id]!;
+    else console.log(`audio: ${m.id} isn't built (its source is missing).`);
     continue;
   }
+  const { pcm, gain } = source(sourceOf(m));
   let entry: ManifestEntry;
   if (m.loop) {
-    const { audio, loopStart, loopEnd } = cutLoop(pcm!, m);
+    const { audio, loopStart, loopEnd } = cutLoop(pcm, m);
     encode(audio, gain, out);
     entry = { file, cut: cutHash(m), duration: round(audio.length / 2 / RATE), loopStart: round(loopStart), loopEnd: round(loopEnd) };
     console.log(`music: ${m.id} ← ${m.from.toFixed(3)}–${m.to.toFixed(3)} s, loops every ${(loopEnd - loopStart).toFixed(3)} s`);
   } else {
-    const audio = cutOneShot(pcm!, m);
+    const audio = cutOneShot(pcm, m);
     encode(audio, gain, out);
     entry = { file, cut: cutHash(m), duration: round(audio.length / 2 / RATE) };
     console.log(`music: ${m.id} ← ${m.from.toFixed(3)}–${m.to.toFixed(3)} s`);
   }
   next.music[m.id] = entry;
+}
+
+// Clips of slots that no longer exist.
+const kept = new Set(Object.values(next.music).map((e) => path.basename(e.file)));
+for (const f of readdirSync(path.join(OUT, 'music'))) {
+  if (!f.endsWith('.mp3') || kept.has(f)) continue;
+  unlinkSync(path.join(OUT, 'music', f));
+  console.log(`audio: deleted music/${f} (no slot uses it now)`);
 }
 
 writeFileSync(MANIFEST, JSON.stringify(next, null, 2) + '\n');

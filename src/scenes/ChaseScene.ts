@@ -2,7 +2,8 @@
 // Cậu Vàng and the finish line, to the truck and back to the offline page.
 //
 // The simulation (src/sim) runs at a fixed 60 Hz; this scene feeds it input, draws it with the
-// views in src/view, plays sounds for its events, runs the cutscenes (cutscenes.ts), and handles
+// views in src/view, plays the chicken's sounds, shows the Gap's cue ("Đứng lại!" in a bubble),
+// tells the music what moment it is, runs the cutscenes (cutscenes.ts), and handles
 // death → card → restart from the round's sign (the checkpoint).
 //
 // Flow: offline (the fake page is up) → play ⇄ dead; play → cutscene: slipper → play (night);
@@ -10,9 +11,14 @@
 
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config.ts';
-import { OFFLINE_EVENT, READY_EVENT, RESTART_EVENT, SAY_EVENT, SKIP_CUTSCENE_EVENT, SKIP_TO_EVENT, START_EVENT, debug, input, session } from '../app.ts';
+import { OFFLINE_EVENT, READY_EVENT, RESTART_EVENT, SAY_EVENT, SKIP_CUTSCENE_EVENT, SKIP_TO_EVENT, SKIP_TO_SLIPPER, START_EVENT, debug, input, session } from '../app.ts';
+import { LEVEL_LINES, LevelLines, isChasing, levelLine } from '../audio/gap-cues.ts';
+import { mixer } from '../audio/mixer.ts';
+import type { MusicMoment } from '../audio/music-cues.ts';
+import { MusicPlayer, type MusicEntry } from '../audio/music-player.ts';
+import { sfxGain } from '../audio/sfx-data.ts';
 import { sfxKey, type SfxName } from '../audio/sfx.ts';
-import { playSound } from '../audio/sound.ts';
+import { logPlay, playSound } from '../audio/sound.ts';
 import { rlog } from '../debug/remote-log.ts';
 import type { InputFrame } from '../input/input.ts';
 import { params } from '../platform.ts';
@@ -20,7 +26,8 @@ import { ROUND_CHANGED, getCourse } from '../rounds/index.ts';
 import { Autopilot } from '../sim/autopilot.ts';
 import { FixedStep, SIM_DT } from '../sim/fixed-step.ts';
 import { gapInHits } from '../sim/gap.ts';
-import { createRun, currentRound, isNight, roundEnd, roundNumber, roundProgress, stepRun, type RunEvents, type RunState } from '../sim/run.ts';
+import type { PursuerKind } from '../sim/round.ts';
+import { createRun, currentRound, isNight, roundEnd, roundNumber, roundProgress, runGap, stepRun, type RunEvents, type RunState } from '../sim/run.ts';
 import { tuning } from '../sim/tuning.ts';
 import { ActorsView, type ActorPositions } from '../view/actors.ts';
 import { Bubbles } from '../view/bubbles.ts';
@@ -58,6 +65,7 @@ export class ChaseScene extends Phaser.Scene {
   cutscene: Cutscene | null = null;
   hud!: Hud;
   stage!: Stage;
+  music!: MusicPlayer;
   private readonly stepper = new FixedStep();
   private bot = new Autopilot();
   private world!: WorldView;
@@ -75,6 +83,10 @@ export class ChaseScene extends Phaser.Scene {
   private endedAt = 0;
   private deafUntil = 0;
   private debugOn = false;
+  // The Gap's cue (src/audio/gap-cues.ts).
+  private readonly lines = new LevelLines();
+  /** Whose lines have started this attempt (the auntie's landing, the husband breaking into a run). */
+  private linesFor: PursuerKind | null = null;
 
   constructor() {
     super('Chase');
@@ -82,6 +94,8 @@ export class ChaseScene extends Phaser.Scene {
 
   create() {
     this.stage = new Stage(this);
+    const manifest = this.cache.json.get('audio-manifest') as { music?: Record<string, MusicEntry> } | undefined;
+    this.music = new MusicPlayer(this.game, manifest?.music, mixer.musicOut);
     this.world = new WorldView(this, this.stage);
     this.actors = new ActorsView(this, this.stage);
     this.bubbles = new Bubbles(this, this.stage);
@@ -96,6 +110,9 @@ export class ChaseScene extends Phaser.Scene {
     if (Number.isInteger(r) && r >= 1 && r <= getCourse().length) this.checkpoint = r - 1;
     else this.checkpoint = save.checkpoint;
     this.newAttempt();
+    // The offline page's theme. Before the first tap the browser holds audio back, so on a first
+    // visit it starts with that tap (and a press of play goes straight on into the Drop).
+    if (this.flow === 'offline') this.music.cue('offline');
 
     const onStart = () => this.onStart();
     const onRestart = () => this.newAttempt();
@@ -150,6 +167,9 @@ export class ChaseScene extends Phaser.Scene {
     this.camX = chickenFraming(this.run.chicken.x, 0, tuning);
     this.heapK = 0;
     this.bubbles.clear();
+    this.lines.reset();
+    this.linesFor = null;
+    this.music.cue('retry');
     this.flow = session.offline ? 'offline' : 'play';
     if (this.flow === 'play' && announce) this.announce();
   }
@@ -171,6 +191,8 @@ export class ChaseScene extends Phaser.Scene {
     const r = currentRound(this.run);
     this.hud.banner(roundNumber(this.run), r.address, this.clock);
     this.say(r.pursuer === 'auntie' ? 'auntie-battle-cry' : 'husband-burp');
+    // By day every attempt opens with the Drop's sting; by night the husband just walks in.
+    this.music.cue(r.pursuer === 'auntie' ? 'day-attempt' : 'night-attempt');
     this.deafUntil = this.clock + START_DEAF;
   }
 
@@ -180,8 +202,12 @@ export class ChaseScene extends Phaser.Scene {
     this.prev = { cx: c.x, cy: c.y, px: p.x, py: p.y, dx: this.run.dog?.x ?? 0 };
   }
 
-  /** Debug and tests: start from round n (1–10), or play the ending (11). */
+  /** Debug and tests: start from round n (1–10), play the slipper (SKIP_TO_SLIPPER) or the ending (11). */
   skipTo(n: number) {
+    if (n === SKIP_TO_SLIPPER) {
+      this.toSlipper();
+      return;
+    }
     if (n >= getCourse().length + 1) {
       this.toEnding();
       return;
@@ -198,6 +224,25 @@ export class ChaseScene extends Phaser.Scene {
     this.bubbles.clear();
   }
 
+  /** Debug: straight to the slipper, the auntie on the chicken's heels as it crosses the day's last line. */
+  private toSlipper() {
+    if (session.offline) return;
+    const course = getCourse();
+    const last = course.findIndex((r, i) => course[i + 1] !== undefined && course[i + 1]!.pursuer !== r.pursuer);
+    if (last < 0) return;
+    this.checkpoint = last;
+    this.newAttempt(false);
+    const run = this.run;
+    run.chicken.x = roundEnd(run) + 1;
+    run.chicken.vx = tuning.sprintSpeed;
+    run.pursuer.x = run.chicken.x - 150;
+    run.pursuer.vx = tuning.sprintSpeed;
+    run.phase = 'slipper';
+    this.resetPrev();
+    this.camX = chickenFraming(run.chicken.x, 0, tuning);
+    this.startCutscene(new SlipperCutscene(this.cast(), run, tuning, this.camX));
+  }
+
   private toEnding() {
     if (session.offline) return;
     this.checkpoint = getCourse().length - 1;
@@ -206,6 +251,7 @@ export class ChaseScene extends Phaser.Scene {
     run.chicken.x = roundEnd(run) + 1;
     run.chicken.vx = tuning.sprintSpeed;
     run.phase = 'finished';
+    this.music.cue('skip-to-ending');
     this.resetPrev();
     this.camX = chickenFraming(run.chicken.x, 0, tuning);
     this.startCutscene(new EndingCutscene(this.cast(), run, tuning, this.camX));
@@ -228,6 +274,7 @@ export class ChaseScene extends Phaser.Scene {
           this.run.god = debug.god;
           this.onEvents(stepRun(this.run, f, tuning, SIM_DT));
         });
+        if (this.flow === 'play' && this.run.phase === 'play') this.levelLines();
         break;
       case 'dead': {
         const since = this.clock - this.endedAt;
@@ -253,36 +300,23 @@ export class ChaseScene extends Phaser.Scene {
   }
 
   private onEvents(ev: RunEvents) {
-    if (ev.jumped) this.sfx('jump', 0.5);
+    // Only the chicken makes sounds; everyone else is seen (and speaks in bubbles).
+    if (ev.jumped) this.sfx('jump');
     if (ev.fluttered) this.sfx('flutter');
     if (ev.hit) this.sfx('hit');
-    if (ev.timedWarn) this.sfx('warn');
     if (ev.auntieLanded) {
-      this.sfx('land');
-      this.say('auntie-dung-lai-1');
+      this.startLines('auntie'); // "Đứng lại!", calm
       this.stage.shake(0.12, 3);
     }
-    // The husband.
-    // "Hự!" is the lunge's warning: it stays up exactly as long as the crouch.
+    // The husband. "Hự!" is the lunge's warning: it stays up exactly as long as the crouch.
     if (ev.crouched) this.say('husband-grunt', this.run.pursuer.lunge?.warn);
-    if (ev.leapt) this.sfx('whoosh', 0.5);
-    if (ev.slammed) {
-      this.sfx('slam');
-      this.stage.shake(0.12, 2);
-    }
-    if (ev.crashed) {
-      this.sfx('smash');
-      this.stage.shake(0.16, 3);
-    }
+    if (ev.slammed) this.stage.shake(0.12, 2);
+    if (ev.crashed) this.stage.shake(0.16, 3);
     if (ev.downed) this.say('husband-groan');
     // Cậu Vàng.
     if (ev.yelled) this.say('husband-vang-oi');
     if (ev.dogLeapt) this.say('dog-bark', tuning.dogLeapTime);
-    if (ev.bowled) {
-      this.sfx('slam');
-      this.sfx('smash', 0.5);
-      this.stage.shake(0.2, 4);
-    }
+    if (ev.bowled) this.stage.shake(0.2, 4);
     if (ev.newRound !== null) {
       this.checkpoint = this.run.first + ev.newRound;
       this.saveCheckpoint();
@@ -297,6 +331,7 @@ export class ChaseScene extends Phaser.Scene {
       save.dishes[DISHES[this.run.stats.catcher ?? 'auntie'] ?? 'luoc']++;
       writeSave();
       this.sfx('caught');
+      this.music.cue('caught');
       this.stage.shake(0.16, 5);
       const s = this.run.stats;
       const hits = (g: number | null) => (g === null ? '–' : gapInHits(g, tuning).toFixed(2));
@@ -307,7 +342,9 @@ export class ChaseScene extends Phaser.Scene {
     }
     if (ev.slipper) this.startCutscene(new SlipperCutscene(this.cast(), this.run, tuning, this.camX));
     if (ev.finished) {
-      this.sfx('finish');
+      // The finish-line sting replaces the chime (kept for when there's no music).
+      if (!this.music.has('finish-line')) this.sfx('finish');
+      this.music.cue('finish');
       rlog(`FINISH · ${this.run.stats.time.toFixed(1)} s from round ${this.run.first + 1} · deaths ${session.deaths}`);
       this.startCutscene(new EndingCutscene(this.cast(), this.run, tuning, this.camX));
     }
@@ -339,6 +376,7 @@ export class ChaseScene extends Phaser.Scene {
       this.resetPrev();
       this.hud.banner(roundNumber(this.run), currentRound(this.run).address, this.clock);
       this.deafUntil = this.clock + START_DEAF;
+      this.music.cue('night-falls');
     } else {
       // The truck: back to the offline page, and round 1.
       session.clears++;
@@ -348,6 +386,7 @@ export class ChaseScene extends Phaser.Scene {
       this.checkpoint = 0;
       this.newAttempt();
       this.game.events.emit(OFFLINE_EVENT, session.errorCode);
+      this.music.cue('truck');
     }
   }
 
@@ -361,7 +400,10 @@ export class ChaseScene extends Phaser.Scene {
       overlay: this.overlay,
       sfx: (name, volume) => this.sfx(name, volume),
       say: (id) => this.say(id),
+      // Stops the effects; the finish-line sting rings on over the white-out.
       silence: () => this.sound.stopAll(),
+      music: (moment: MusicMoment) => this.music.cue(moment),
+      mark: (name) => logPlay(`cue/${name}`),
     };
   }
 
@@ -412,7 +454,29 @@ export class ChaseScene extends Phaser.Scene {
     this.bubbles.update(this.actors.heads, scrollX, dt * debug.timeScale);
   }
 
-  private sfx(name: SfxName, volume = 0.6) {
+  /** The Gap by bubble, every frame of play (src/audio/gap-cues.ts): her "Đứng lại!" levels, his lines at night. */
+  private levelLines() {
+    const run = this.run;
+    const p = run.pursuer;
+    const gap = runGap(run, tuning);
+    // His lines start when he breaks into a run (hers when she lands, in onEvents).
+    if (p.kind === 'husband' && p.state === 'chase' && this.linesFor !== 'husband') this.startLines('husband');
+    if (this.linesFor !== p.kind || !isChasing(p.state) || gap === null) return;
+    const busy = this.bubbles.saying(p.kind);
+    const canSpeak = busy === null || (LEVEL_LINES[p.kind] as readonly string[]).includes(busy);
+    const level = this.lines.update(gapInHits(gap, tuning), run.stats.time, canSpeak);
+    if (level) this.say(levelLine(p.kind, level));
+  }
+
+  /** The pursuer starts chasing: her level lines begin with the calm one. */
+  private startLines(kind: PursuerKind) {
+    this.linesFor = kind;
+    this.lines.reset();
+    this.say(levelLine(kind, this.lines.start(this.run.stats.time)));
+  }
+
+  /** An effect, at its usual volume (SFX_GAIN) unless given. */
+  private sfx(name: SfxName, volume = sfxGain(name)) {
     playSound(this, sfxKey(name), { volume });
   }
 

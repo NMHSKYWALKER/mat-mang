@@ -18,9 +18,9 @@ Built with Phaser 4, Vite and TypeScript. Needs Node 22.12 or newer.
 | `npm run preview` | Serve the production build locally |
 | `npm run art` | Rebuild the sprite atlas from `art/*.art` (the dev server does this on save) |
 | `npm run art:preview` | Also write enlarged contact sheets to `art-preview/` |
-| `npm run audio` | Cut the game's music out of the source track and convert it to MP3 (needs ffmpeg). Listen at `/music.html` |
+| `npm run audio` | Cut the game's music out of its source tracks and convert it to MP3 (needs ffmpeg). Listen at `/music.html` |
 
-Dev pages: `/` is the game, `/art.html` plays every animation for art review.
+Dev pages: `/` is the game, `/art.html` plays every animation for art review, `/music.html` plays the music clips and `/sounds.html` the sound effects.
 
 ## Where things live
 
@@ -30,7 +30,7 @@ Dev pages: `/` is the game, `/art.html` plays every animation for art review.
 | `src/rounds/` | The 10 rounds as JSON (`round-01.json` … `round-10.json`; `test-round.json` is for the tests). Save one while `npm run dev` runs and the game restarts the current round with it |
 | `src/sim/tuning.ts` | Every tuning number, with its default |
 | `art/` | Pixel art as text grids, one character per pixel (`palette.art` holds the colours) |
-| `Music audio/` | The track all the music is cut from (stays on this Mac). See [`docs/music-slots.md`](docs/music-slots.md) |
+| `Music audio/` | The two tracks the music is cut from (they stay on this Mac). See [`docs/music-slots.md`](docs/music-slots.md) |
 | `public/assets/` | What the game loads (generated sprites, converted MP3s) |
 | `scripts/` | The art and audio pipelines |
 | `tests/` | `unit/` (Vitest) and `e2e/` (Playwright) |
@@ -96,3 +96,9 @@ Each time:
 5. On the phone, open Chrome and go to `http://localhost:5173` (or `http://localhost:5173/?debug`).
 
 Live reload works on the phone too. The phone's errors and a few key events (start, fullscreen, sound, first use of each control) are printed in the terminal running `npm run dev`. To see the phone's full console, click **inspect** under its tab in `chrome://inspect`.
+
+## Credits
+
+Music: “Matsuri-bayashi” (祭り囃子) by SHW (https://shw.in/).
+
+The sound effects are made in code with [ZzFX](https://github.com/KilledByAPixel/ZzFX) (MIT).

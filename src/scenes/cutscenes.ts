@@ -8,10 +8,14 @@
 // spot (beginNight).
 //
 // The ending (past round 10's finish line): the glow swells to white; a road at dawn; the chicken
-// crosses it in silence, stopping to look; just short of its eggs, a horn and the truck. Black,
-// then the offline page.
+// crosses it in silence, stopping to look; just short of its eggs, the truck. Black, then the
+// offline page.
+//
+// Sound: only the chicken makes any (src/audio/sfx-data.ts), and the music. The one exception is
+// the husband's entrance, as his boss card comes up.
 
 import Phaser from 'phaser';
+import type { MusicMoment } from '../audio/music-cues.ts';
 import type { SfxName } from '../audio/sfx.ts';
 import { GROUND_Y } from '../config.ts';
 import { beginNight, type RunState } from '../sim/run.ts';
@@ -36,8 +40,12 @@ export interface Cast {
   sfx(name: SfxName, volume?: number): void;
   /** A line in a speech bubble over its speaker. */
   say(id: LineId): void;
-  /** Stops every sound that's playing. */
+  /** Stops every sound effect that's playing. */
   silence(): void;
+  /** Tells the music what moment it is (src/audio/music-cues.ts). */
+  music(moment: MusicMoment): void;
+  /** Marks a moment in the sound log (the tests check what plays around it). */
+  mark(name: string): void;
 }
 
 export type CutsceneName = 'slipper' | 'ending';
@@ -182,7 +190,6 @@ export class SlipperCutscene extends Cutscene {
     // The flip-flop: from her hand to the chicken's head in an arc, then it bounces off.
     this.cue(SL.release, 'release', () => {
       this.slipper.from = { x: this.ax - 18 + 40, y: GROUND_Y - 64 + 27 };
-      this.cast.sfx('whoosh', 0.5);
     });
     const sl = this.slipper;
     if (time >= SL.release && time < SL.hit) {
@@ -195,7 +202,7 @@ export class SlipperCutscene extends Cutscene {
     this.cue(SL.hit, 'hit', () => {
       sl.vx = -80;
       sl.vy = -170;
-      this.cast.sfx('bonk', 0.9);
+      this.cast.music('bonk'); // the music stops dead on the bonk
       stage.shake(0.15, 3);
     });
     if (time >= SL.hit) {
@@ -226,8 +233,9 @@ export class SlipperCutscene extends Cutscene {
     }
     this.cue(SL.arrive + 0.1, 'burp', () => this.cast.say('husband-burp'));
 
-    // The boss card (it times itself: his name typed out, then his title).
+    // The boss card (it times itself: his name typed out, then his title), and his fanfare.
     hud.bossCard(time - SL.boss);
+    this.cue(SL.boss, 'entrance', () => this.cast.sfx('entrance'));
 
     // The camera: on the chicken, keeping her (then him) in the picture.
     const keep = time < SL.storm ? this.ax : time >= SL.walk ? this.mark : null;
@@ -269,7 +277,7 @@ const EN = {
     [7.2, 9.6, 0.32, 0.72],
     [10.6, 12.4, 0.72, 0.94],
   ] as const,
-  horn: 12.05,
+  look: 12.05, // the chicken freezes and looks back: the truck
   truckFrom: 12.17,
   truckSpeed: 900,
   black: 1.8, // silence in the dark before the offline page
@@ -308,7 +316,11 @@ export class EndingCutscene extends Cutscene {
       world.swell = Phaser.Math.Easing.Quadratic.In(clamp01(time / EN.swell));
       overlay.setFillStyle(0xffffff).setAlpha(clamp01((time - EN.whiteFrom) / (EN.swell - EN.whiteFrom)));
     }
-    this.cue(EN.swell, 'silence', () => this.cast.silence());
+    // White: from here to the truck, nothing new plays (the finish-line sting rings out).
+    this.cue(EN.swell, 'silence', () => {
+      this.cast.silence();
+      this.cast.mark('white-out');
+    });
     this.cue(EN.swap, 'swap', () => {
       this.onRoad = true;
       world.swell = 0;
@@ -322,17 +334,17 @@ export class EndingCutscene extends Cutscene {
     if (this.hitAt === null) overlay.setFillStyle(0xffffff).setAlpha(1 - clamp01((time - EN.reveal) / EN.revealTime));
 
     // The crossing.
-    const { k, walking } = this.along(Math.min(time, EN.horn + 0.1));
+    const { k, walking } = this.along(Math.min(time, EN.look + 0.1));
     const x = Phaser.Math.Linear(ROAD.start.x, ROAD.end.x, k);
     const y = Phaser.Math.Linear(ROAD.start.y, ROAD.end.y, k);
-    if (time < EN.horn + 0.1) road.showChicken(x, y, walking ? 'chicken/walk' : time < EN.walks[0][0] ? 'chicken/idle' : 'chicken/look');
+    if (time < EN.look + 0.1) road.showChicken(x, y, walking ? 'chicken/walk' : time < EN.walks[0][0] ? 'chicken/idle' : 'chicken/look');
     else {
       // Frozen, looking back at it.
       road.chicken.anims.stop();
       road.chicken.setFrame('chicken/look-back');
     }
 
-    this.cue(EN.horn, 'horn', () => this.cast.sfx('horn', 1));
+    this.cue(EN.look, 'truck', () => this.cast.mark('truck'));
     if (time >= EN.truckFrom && this.hitAt === null) {
       const front = -10 + (time - EN.truckFrom) * EN.truckSpeed;
       road.setTruck(front);

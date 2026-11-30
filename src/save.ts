@@ -16,10 +16,13 @@ export interface SaveData {
   dishes: Record<DishId, number>;
   /** Times the truck was reached. */
   clears: number;
+  /** The offline page's switches (src/audio/mixer.ts); M flips both. */
+  sound: boolean;
+  music: boolean;
 }
 
 export function freshSave(): SaveData {
-  return { v: SAVE_VERSION, checkpoint: 0, seen: [], dishes: { luoc: 0, nuong: 0, vang: 0 }, clears: 0 };
+  return { v: SAVE_VERSION, checkpoint: 0, seen: [], dishes: { luoc: 0, nuong: 0, vang: 0 }, clears: 0, sound: true, music: true };
 }
 
 const count = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0);
@@ -35,6 +38,9 @@ export function parseSave(text: string | null): SaveData {
     save.seen = Array.isArray(raw.seen) ? raw.seen.filter((s): s is string => typeof s === 'string') : [];
     for (const k of Object.keys(save.dishes) as DishId[]) save.dishes[k] = count(raw.dishes?.[k]);
     save.clears = count(raw.clears);
+    // Added after version 1 shipped: a save without them keeps the default (on).
+    if (typeof raw.sound === 'boolean') save.sound = raw.sound;
+    if (typeof raw.music === 'boolean') save.music = raw.music;
   } catch {
     return freshSave();
   }

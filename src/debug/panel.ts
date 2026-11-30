@@ -4,12 +4,16 @@
 // Slider changes are saved in this browser (localStorage) and come back on reload, so tuning on
 // the phone survives live reloads. "send tuning to terminal" prints them in the dev server's
 // terminal, so Claude can read the numbers you settled on. The Touch folder lays out the phone
-// controls (◀ ▶ size and place, how wide the steering side is) the same way.
+// controls (◀ ▶ size and place, how wide the steering side is) the same way, and the Gap cues
+// folder sets the "Đứng lại!" levels (src/audio/gap-cues.ts).
 
 import GUI, { type Controller } from 'lil-gui';
 import type Phaser from 'phaser';
-import { RESTART_EVENT, SAY_EVENT, SKIP_CUTSCENE_EVENT, SKIP_TO_EVENT, debug, input, session } from '../app.ts';
-import { SFX, sfxKey, type SfxName } from '../audio/sfx.ts';
+import { RESTART_EVENT, SAY_EVENT, SKIP_CUTSCENE_EVENT, SKIP_TO_EVENT, SKIP_TO_SLIPPER, debug, input, session } from '../app.ts';
+import { CUE_TUNING_DEFAULTS, cueTuning, rawLevel, type CueTuning } from '../audio/gap-cues.ts';
+import { mixer } from '../audio/mixer.ts';
+import { SFX_NAMES, sfxGain } from '../audio/sfx-data.ts';
+import { sfxKey } from '../audio/sfx.ts';
 import { playSound } from '../audio/sound.ts';
 import { SPEECH_LINES, type LineId } from '../view/speech-lines.ts';
 import { TOUCH_LAYOUT_DEFAULTS, applyTouchLayout, touchLayout, type TouchLayout } from '../input/touch-layout.ts';
@@ -20,6 +24,7 @@ import { rlog } from './remote-log.ts';
 
 const STORAGE_KEY = 'mm-tuning-v1';
 const TOUCH_KEY = 'mm-touch-v1';
+const SOUND_KEY = 'mm-sound-v1';
 
 type NumKey = { [K in keyof Tuning]: Tuning[K] extends number ? K : never }[keyof Tuning];
 type Slider = [NumKey, number, number, number, string?];
@@ -156,6 +161,8 @@ function loadSaved() {
     const touch = JSON.parse(localStorage.getItem(TOUCH_KEY) ?? 'null') as { tuning?: unknown; layout?: unknown } | null;
     merge(touchTuning, TOUCH_TUNING_DEFAULTS, touch?.tuning);
     merge(touchLayout, TOUCH_LAYOUT_DEFAULTS, touch?.layout);
+    const sound = JSON.parse(localStorage.getItem(SOUND_KEY) ?? 'null') as { cues?: unknown } | null;
+    merge(cueTuning, CUE_TUNING_DEFAULTS, sound?.cues);
   } catch {
     // ignore a broken save
   }
@@ -163,6 +170,16 @@ function loadSaved() {
 
 const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(tuning));
 const saveTouch = () => localStorage.setItem(TOUCH_KEY, JSON.stringify({ tuning: touchTuning, layout: touchLayout }));
+const saveSound = () => localStorage.setItem(SOUND_KEY, JSON.stringify({ cues: cueTuning }));
+
+type CueSlider = [keyof CueTuning, number, number, number, string];
+const CUE_SLIDERS: CueSlider[] = [
+  ['angryBelow', 0.2, 2.3, 0.05, 'level 2 below (hits)'],
+  ['closeBelow', 0, 1.5, 0.05, 'level 3 below (hits)'],
+  ['levelHysteresis', 0, 0.6, 0.01, 'level drops after (hits)'],
+  ['lineGap', 0, 10, 0.1, 'between lines (s)'],
+  ['repeatGap', 0, 30, 0.5, 'same line again after (s)'],
+];
 
 /** Only the knobs that differ from their defaults (what to copy into the source). */
 function changed(knobs: object, defaults: object): Knobs {
@@ -186,7 +203,8 @@ export function createDebugPanel(game: Phaser.Game): GUI {
   const test = gui.addFolder('Test');
   test.add({ restart: () => game.events.emit(RESTART_EVENT) }, 'restart').name('↺ restart round');
   const jump = { round: 1, go: () => game.events.emit(SKIP_TO_EVENT, jump.round) };
-  test.add(jump, 'round', { ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`round ${i + 1}`, i + 1])), 'the ending': 11 }).name('skip to');
+  const rounds = (from: number, to: number) => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`round ${from + i}`, from + i]));
+  test.add(jump, 'round', { ...rounds(1, 5), 'the slipper (his entrance)': SKIP_TO_SLIPPER, ...rounds(6, 10), 'the ending': 11 }).name('skip to');
   test.add(jump, 'go').name('⏭ go there (also ?round=7)');
   test.add({ skip: () => game.events.emit(SKIP_CUTSCENE_EVENT) }, 'skip').name('⏭ skip cutscene');
   test.add(tuning, 'regrowth', REGROWTH_VARIANTS).name('Gap regrowth').onChange(save).listen();
@@ -199,7 +217,12 @@ export function createDebugPanel(game: Phaser.Game): GUI {
     .add(
       {
         send: () => {
-          const all = { tuning: changed(tuning, TUNING_DEFAULTS), touch: changed(touchTuning, TOUCH_TUNING_DEFAULTS), layout: changed(touchLayout, TOUCH_LAYOUT_DEFAULTS) };
+          const all = {
+            tuning: changed(tuning, TUNING_DEFAULTS),
+            touch: changed(touchTuning, TOUCH_TUNING_DEFAULTS),
+            layout: changed(touchLayout, TOUCH_LAYOUT_DEFAULTS),
+            cues: changed(cueTuning, CUE_TUNING_DEFAULTS),
+          };
           rlog(`tuning (changed from defaults): ${JSON.stringify(all)}`);
           console.info('tuning (changed from defaults)', all);
         },
@@ -214,9 +237,11 @@ export function createDebugPanel(game: Phaser.Game): GUI {
           Object.assign(tuning, TUNING_DEFAULTS);
           Object.assign(touchTuning, TOUCH_TUNING_DEFAULTS);
           Object.assign(touchLayout, TOUCH_LAYOUT_DEFAULTS);
+          Object.assign(cueTuning, CUE_TUNING_DEFAULTS);
           if (touchRoot) applyTouchLayout(touchRoot);
           localStorage.removeItem(STORAGE_KEY);
           localStorage.removeItem(TOUCH_KEY);
+          localStorage.removeItem(SOUND_KEY);
           controllers.forEach((c) => c.updateDisplay());
         },
       },
@@ -226,7 +251,7 @@ export function createDebugPanel(game: Phaser.Game): GUI {
 
   // Live readouts.
   const live = gui.addFolder('Live');
-  const state = { gap: '', pursuer: '', chicken: '', run: '', input: '', fps: '' };
+  const state = { gap: '', pursuer: '', chicken: '', run: '', audio: '', input: '', fps: '' };
   for (const k of Object.keys(state) as (keyof typeof state)[]) live.add(state, k).disable().listen();
 
   // Tuning sliders.
@@ -263,12 +288,22 @@ export function createDebugPanel(game: Phaser.Game): GUI {
     controllers.push(touch.add(touchLayout, key, min, max, step).name(label).onChange(relayout));
   }
 
+  // Sound: the limiter, every effect, the speech bubbles. (/sounds.html lists the effects with what
+  // each is for.)
   const sound = gui.addFolder('Sound').close();
-  const sfxActions = Object.fromEntries((Object.keys(SFX) as SfxName[]).map((n) => [n, () => playSound(scene(), sfxKey(n))]));
-  for (const n of Object.keys(sfxActions)) sound.add(sfxActions, n).name(`▶ sfx: ${n}`);
+  const limiter = { on: true };
+  sound.add(limiter, 'on').name('limiter on the master').onChange((on: boolean) => mixer.setLimiter(on));
+  const sfxActions: Record<string, () => void> = Object.fromEntries(SFX_NAMES.map((n) => [n, () => playSound(scene(), sfxKey(n), { volume: sfxGain(n) })]));
+  for (const n of Object.keys(sfxActions)) sound.add(sfxActions, n).name(`▶ ${n}`);
   const speech = { line: SPEECH_LINES[0].id as LineId, show: () => game.events.emit(SAY_EVENT, speech.line) };
   sound.add(speech, 'line', SPEECH_LINES.map((l) => l.id)).name('speech bubble');
   sound.add(speech, 'show').name('▶ show it (over its speaker)');
+
+  // The Gap by bubble: the "Đứng lại!" levels.
+  const cues = gui.addFolder('Gap cues (Đứng lại! bubbles)').close();
+  for (const [key, min, max, step, label] of CUE_SLIDERS) {
+    controllers.push(cues.add(cueTuning, key, min, max, step).name(label).onChange(saveSound));
+  }
 
   const view = gui.addFolder('View').close();
   const opts = { touchUI: session.touch };
@@ -289,6 +324,10 @@ export function createDebugPanel(game: Phaser.Game): GUI {
     state.run = r
       ? `round ${roundNumber(r)} ${Math.round(roundProgress(r) * 100)}% · ${r.phase} · hits ${r.stats.hits} · dodges ${r.stats.dodges} · lures ${r.stats.lures} · deaths ${session.deaths}`
       : '–';
+    const hits = gap === null ? null : gapInHits(gap, tuning);
+    state.audio =
+      `${mixer.state} · limiter −${Math.abs(mixer.reduction).toFixed(1)} dB` +
+      (hits === null ? '' : ` · Đứng lại! level ${rawLevel(hits)}`);
     const h = input.peek();
     state.input = (Object.keys(h) as (keyof typeof h)[]).filter((k) => h[k]).join(' ') || '–';
     state.fps = game.loop.actualFps.toFixed(0);
