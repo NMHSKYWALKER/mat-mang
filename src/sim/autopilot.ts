@@ -48,7 +48,7 @@ function nextThing(s: RunState, t: Tuning): Thing | null {
   const back = s.chicken.x - t.boxW / 2;
   let found: Thing | null = null;
   for (const o of s.obstacles) {
-    if (o.hit || o.smashed || o.timed?.state === 'gone') continue;
+    if (o.hit || o.timed?.state === 'gone') continue;
     if (o.box.x + o.box.w > back) {
       found = { kind: o.kind, box: o.box, obstacle: o };
       break;

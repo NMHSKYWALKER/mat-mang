@@ -56,11 +56,4 @@ describe('new obstacles', () => {
     expect(attempt('fallpot', jumpAt(30))).toBe(true);
   });
 
-  it('a smashed obstacle is out of the way', () => {
-    const round = parseRound({ id: 'o', pursuer: 'auntie', length: 2400, obstacles: [{ kind: 'pot', x: X }] });
-    const s = createRun([round], t, { god: true });
-    s.obstacles[0]!.smashed = true;
-    for (let i = 0; i < 60 * 15 && s.chicken.x < X + 200; i++) stepRun(s, frame({ right: true }), t, SIM_DT);
-    expect(s.stats.hits).toBe(0);
-  });
 });

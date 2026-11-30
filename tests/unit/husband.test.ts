@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ActionFlags } from '../../src/input/input.ts';
 import { SIM_DT } from '../../src/sim/fixed-step.ts';
 import { gapInHits } from '../../src/sim/gap.ts';
+import { isSolid } from '../../src/sim/obstacles.ts';
 import { parseRound } from '../../src/sim/round.ts';
 import { createRun, runGap, stepRun, type RunEvents, type RunState } from '../../src/sim/run.ts';
 import { frame, tune } from './helpers.ts';
@@ -159,7 +160,7 @@ describe('the Lunge', () => {
     expect(s.stats.hits).toBe(1);
   });
 
-  it('luring: if his slide hits an obstacle he smashes it and stays down longer', () => {
+  it('luring: if his slide hits an obstacle he bounces off it and stays down longer; the obstacle stays put', () => {
     // A row of stools where he lands: dodge by braking and he slides into one.
     const round = night({
       obstacles: [
@@ -179,14 +180,18 @@ describe('the Lunge', () => {
     }
     expect(crashed).toBe(true);
     expect(s.stats.lures).toBe(1);
-    // Stools this close together go down like dominoes.
-    expect(s.obstacles.filter((o) => o.smashed).length).toBeGreaterThanOrEqual(1);
     expect(s.pursuer.downFor).toBe(t.crashDazedTime);
+    // Every stool is still there and still in the way.
+    expect(s.obstacles.map((o) => o.box.x)).toEqual([1760, 1840, 1920, 2000]);
+    expect(s.obstacles.every((o) => isSolid(o))).toBe(true);
+    // He bounced back off the first one, leaving the chicken room to land after hopping him.
+    expect(s.obstacles[0]!.box.x - (s.pursuer.x + t.bellyW / 2)).toBeGreaterThanOrEqual(80);
   });
 
-  it('he never ends up lying just in front of an obstacle (hopping him would land you on it)', () => {
-    // Obstacles at every distance past where he lands: his momentum carries him into (or under)
-    // anything within reach, so there's always room to land after hopping him.
+  it('he never ends up lying just in front of or just past an obstacle (you would land on one of them)', () => {
+    // Obstacles at every distance past where he lands: he bounces off (or slides under) anything
+    // within reach, so there's always room to land after hopping him, and after jumping a pot
+    // before hopping him.
     for (let x = 1640; x <= 1900; x += 20) {
       for (const kind of ['pot', 'wires'] as const) {
         const s = createRun([night({ obstacles: [{ kind, x }] })], t);
@@ -196,9 +201,14 @@ describe('the Lunge', () => {
           stepRun(s, frame(committed ? { left: s.chicken.vx > 0 } : { right: true }), t, SIM_DT);
         }
         expect(s.pursuer.state).toBe('dazed');
+        const near = s.pursuer.x - t.bellyW / 2;
         const far = s.pursuer.x + t.bellyW / 2;
         for (const o of s.obstacles) {
-          if (o.smashed || o.box.x + o.box.w <= s.pursuer.x - t.bellyW / 2) continue;
+          const end = o.box.x + o.box.w;
+          if (end <= near) {
+            if (kind === 'pot' && end > s.chicken.x) expect(near - end, `${kind} at ${x}, behind him`).toBeGreaterThanOrEqual(80);
+            continue;
+          }
           expect(o.box.x - far, `${kind} at ${x}`).toBeGreaterThanOrEqual(80);
         }
       }

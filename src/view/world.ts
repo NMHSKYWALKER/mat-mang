@@ -277,29 +277,28 @@ export class WorldView {
       case 'pot':
       case 'parked':
       case 'pothole':
-        // "hit": the chicken ran into it; "wreck": the husband slid into it.
-        put(`${s}/${o.smashed ? 'wreck' : o.hit ? 'hit' : 'idle'}`, x, base);
+        // "hit": the chicken ran into it. The husband never touches them.
+        put(`${s}/${o.hit ? 'hit' : 'idle'}`, x, base);
         return;
       case 'wires':
       case 'clothesline':
-        // The husband slides under these: they're never wrecked.
+        // The husband slides under these.
         put(o.hit ? `${s}/hit` : this.animFrame(`${s}/sway`, time + x * 0.01), x, base);
         return;
       case 'moto': {
         // The house's folding gate opens (the warning), then the bike backs out into the lane.
         const tm = o.timed!;
         const k = tm.state === 'warn' ? tm.t / tm.warn : 0;
-        const gate = o.smashed || tm.state === 'block' || tm.state === 'gone' ? 'open' : tm.state === 'idle' ? 'closed' : k < 0.3 ? 'open1' : k < 0.6 ? 'open2' : 'open';
+        const gate = tm.state === 'block' || tm.state === 'gone' ? 'open' : tm.state === 'idle' ? 'closed' : k < 0.3 ? 'open1' : k < 0.6 ? 'open2' : 'open';
         put(`gate/${gate}`, x, GROUND_Y, DEPTH.facade);
-        if (o.smashed) put(`${s}/wreck`, x, base);
-        else if (tm.state === 'block' || (o.hit && tm.state !== 'gone')) put(`${s}/${o.hit ? 'hit' : 'out'}`, x, base);
+        if (tm.state === 'block' || (o.hit && tm.state !== 'gone')) put(`${s}/${o.hit ? 'hit' : 'out'}`, x, base);
         else if (tm.state === 'warn' && k > 0.35) put(`${s}/inside`, x, base);
         return;
       }
       case 'cart': {
         // In the lane until its vendor pushes it off (it rocks), then back against the wall.
         const tm = o.timed!;
-        const frame = o.smashed ? 'wreck' : tm.state === 'gone' ? 'gone' : o.hit ? 'hit' : tm.state === 'block' ? null : 'idle';
+        const frame = tm.state === 'gone' ? 'gone' : o.hit ? 'hit' : tm.state === 'block' ? null : 'idle';
         put(frame ? `${s}/${frame}` : this.animFrame(`${s}/push`, time), x, base);
         return;
       }
@@ -309,7 +308,7 @@ export class WorldView {
         const tm = o.timed!;
         const cx = x + Math.round(w / 2);
         put('balcony/idle', x, GROUND_Y, DEPTH.facade);
-        if (o.smashed || o.hit || tm.state === 'gone') {
+        if (o.hit || tm.state === 'gone') {
           put(`${s}/shards`, cx, GROUND_Y);
           return;
         }

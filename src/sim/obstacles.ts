@@ -76,8 +76,6 @@ export interface Obstacle {
   box: Box;
   /** The chicken already stumbled on this one (it passes through). */
   hit: boolean;
-  /** The husband slid into it and knocked it over (src/sim/pursuer.ts): no longer in the way. */
-  smashed: boolean;
   timed: (Timing & { state: TimedState; t: number; startsBlocking: boolean }) | null;
 }
 
@@ -89,7 +87,6 @@ export function createObstacle(def: ObstacleDef, offset = 0): Obstacle {
     kind: def.kind,
     box: { x: offset + def.x, y: spec.y, w: def.w ?? spec.w, h: spec.h },
     hit: false,
-    smashed: false,
     timed: timing
       ? {
           trigger: def.trigger ?? timing.trigger,
@@ -127,7 +124,6 @@ export function stepObstacle(o: Obstacle, chickenX: number, dt: number): boolean
 
 /** Can the chicken run into it right now? */
 export function isSolid(o: Obstacle): boolean {
-  if (o.smashed) return false;
   const tm = o.timed;
   if (!tm) return true;
   return tm.state === 'block' || (tm.state === 'idle' && tm.startsBlocking);
@@ -136,7 +132,7 @@ export function isSolid(o: Obstacle): boolean {
 /** Seconds until a timed obstacle is out of the way for good (Infinity for a plain one). */
 export function clearsIn(o: Obstacle): number {
   const tm = o.timed;
-  if (!tm || o.smashed) return o.smashed ? 0 : Infinity;
+  if (!tm) return Infinity;
   switch (tm.state) {
     case 'idle':
       return tm.warn + tm.block;

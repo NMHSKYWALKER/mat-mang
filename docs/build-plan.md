@@ -118,7 +118,7 @@ The doc's two embedded diagrams (game flow and build roadmap) didn't come throug
 - My calls beyond the plan (overrule any of them at the gate):
   - **A "ROUND N" banner with the address** shows for 2 s as each round starts, as well as the street sign. It confirms the checkpoint.
   - **Round 6's warning is 0.8 s, not 0.6.** From round 6 to 10 the crouch lasts 0.8, 0.6, 0.55, 0.42 and 0.38 s. Round 6 teaches the lunge, so it got extra time.
-  - **The husband tumbles through low obstacles in his slide.** A stool or pot in his path gets smashed and he ends up past it. He never lies just in front of one, where hopping over him would land you in it. This makes luring generous: one dive can smash a row of pots.
+  - **The husband bounces off obstacles in his slide; they never move.** (Changed 2026-11-30: he used to smash them.) A stool or pot in his path stays put and he bounces back off it, lying 80 px short of it. He never lies just in front of or just past one, where hopping him or jumping it would land you on the other: if his spot is too close, he lies at the nearest spot that leaves 80 px each side.
   - **The motorbike blocks for 0.65 s instead of 0.7.** Its answer is now "ease off" rather than a hard brake, which matters now that the Gap carries from round to round.
   - **"VÀNG ƠI!" comes at 6310 px in round 10.** The rustling bush scrolls on screen about 0.2 s after the yell, and he leaps about 1 s after it.
   - **The camera keeps the heap** (the husband out cold under the dog) whole on screen about 0.7 s longer, by letting the chicken run further right. Nothing is left to dodge by then.
@@ -204,7 +204,8 @@ Offline page → Space or tap → **day: rounds 1–5** with the auntie (the Dro
   - **Dodge B (reading him):** brake or ease off just before he leaps. He flies over you and lands short of nothing.
   - Brake too early and he runs into you on the ground. Keep sprinting without jumping and he lands on you. Either way that's **Gà nướng**. The rule players learn is "he aims at where you'd be, so don't be there".
   - After either dodge he skids, faceplants ("Trời ơi…") and lies dazed ahead of you. Hop over him and the Gap is yours (up to the leash). Trip over him and you stumble. He only gets up once you're past him, so you can't die by being stuck behind him.
-- **Luring:** if his belly slide hits an obstacle, he smashes it (the obstacle is gone) and stays down longer. Round 8 is built around this. Jump a stool just as he lands, or brake in front of a pot.
+- **Luring:** if his belly slide hits an obstacle, he bounces off it and stays down longer. The obstacle doesn't react. Round 8 is built around this: each lure obstacle sits 360 px after its lunge point, past where a chicken that jumped his belly-flop comes down.
+- **More obstacles each night round:** about 30% more per round: 8, 10, 14, 18 and 23 (round 10 has nearly 3× round 6's).
 
 ### Cậu Vàng (placeholder: a yellow box dog, a tail sticking out of the bush, two glinting eyes)
 

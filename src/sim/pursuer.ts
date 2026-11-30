@@ -16,7 +16,8 @@
 //   leaves the chicken short of the spot, so he flies over it. Slowing down during the crouch
 //   doesn't work: he aims at the slower chicken.
 // - slide: on his belly at the charge's speed for `slideTime`: still a catch if he slides into a
-//   chicken on the ground, and he smashes the first obstacle in his way (luring) and stops there.
+//   chicken on the ground. If he slides into an obstacle (luring) he bounces off it and lies
+//   dazed for longer; the obstacle stays put (nothing he does moves or breaks one).
 // - dazed: lies there. The chicken trips over him if it doesn't hop. He gets up once the chicken
 //   is past him and has stayed past for long enough, or once it's nearly a leash ahead.
 // - chase (both): runs at the speed from gap.ts (base, regrowth, rubber band). Grabs on contact.
@@ -83,7 +84,7 @@ export interface PursuerEvents {
   leapt: boolean;
   /** He belly-flopped and missed. */
   slammed: boolean;
-  /** He slid into this obstacle and smashed it. */
+  /** He slid into this obstacle and bounced off it. */
   crashed: Obstacle | null;
   /** He's lying still (after a slide or a crash). */
   downed: boolean;
@@ -108,13 +109,14 @@ const noEvents = (): PursuerEvents => ({
 const MIN_LUNGE_TIME = 0.3;
 /** While charging, he leaps early if the chicken is this close in front (px, centre to centre). */
 const LEAP_RANGE = 30;
-/** How far past an obstacle he lands when his slide trips over it (px). */
-const TUMBLE = 24;
 /**
- * Room a chicken needs after hopping over him before the next obstacle (px): a full jump lands
- * about this far past him, and needs a moment on the ground to jump again.
+ * Room a chicken needs between him lying down and an obstacle it has to jump (px), on either
+ * side: a full jump lands about this far past what it cleared, and needs a moment on the ground
+ * to jump again.
  */
 const CLEAR_AHEAD = 80;
+/** Room the chicken needs to see him lying in front of it and hop him (px). */
+const HOP_ROOM = 30;
 
 export function createPursuer(kind: PursuerKind, chickenX: number, t: Tuning): Pursuer {
   const p: Pursuer = {
@@ -277,15 +279,13 @@ export function stepPursuer(
       const belly = bellyBox(p, t);
       const hit = obstacles.find((o) => isSolid(o) && overlaps(belly, o.box));
       if (hit) {
-        // Lured: he smashes it (out of everyone's way), tumbles over it and lands on his face
-        // beyond it, clear of a chicken coming down from its jump.
-        smash(p, hit, t);
+        // Lured: he slams into it and bounces back off it. The obstacle stays where it is.
+        settle(p, c, obstacles, t);
         ev.crashed = hit;
-        settle(p, obstacles, t);
         goDown(p, t.crashDazedTime, true);
         ev.downed = true;
       } else if (p.t >= t.slideTime) {
-        const crashed = settle(p, obstacles, t);
+        const crashed = settle(p, c, obstacles, t);
         if (crashed) ev.crashed = crashed;
         goDown(p, crashed ? t.crashDazedTime : t.dazedTime, !!crashed);
         ev.downed = true;
@@ -321,32 +321,55 @@ export function stepPursuer(
   return ev;
 }
 
-/** He smashes an obstacle and tumbles over it, landing beyond it. */
-function smash(p: Pursuer, o: Obstacle, t: Tuning) {
-  o.smashed = true;
-  p.x = Math.max(p.x, o.box.x + o.box.w + t.bellyW / 2 + TUMBLE);
+/** Something he lies down next to that the chicken has to jump (not wires or washing: it ducks those). */
+const isLow = (o: Obstacle, t: Tuning): boolean => o.box.y < t.bellyH;
+
+/**
+ * Can he lie at x? Not on or under anything, not on or just in front of the chicken, and with
+ * room for the chicken to land between him and anything ahead of it that it has to jump, on
+ * either side of him (it ducks wires and washing, so behind him those only mustn't overlap).
+ */
+function canLieAt(x: number, c: Chicken, obstacles: readonly Obstacle[], t: Tuning): boolean {
+  const b0 = x - t.bellyW / 2;
+  const b1 = x + t.bellyW / 2;
+  const cb = chickenBox(c, t);
+  if (!(b1 <= cb.x || b0 >= cb.x + cb.w + HOP_ROOM)) return false;
+  for (const o of obstacles) {
+    if (o.timed?.state === 'gone') continue;
+    const end = o.box.x + o.box.w;
+    const ahead = end > cb.x; // still to be crossed
+    const before = ahead && isLow(o, t) ? CLEAR_AHEAD : 0;
+    const after = ahead ? CLEAR_AHEAD : 0;
+    if (end > b0 - before && o.box.x < b1 + after) return false;
+  }
+  return true;
 }
 
 /**
- * Where he finally lies: never just in front of an obstacle, where hopping over him would drop
- * the chicken onto it. His momentum carries him into anything that close (a low obstacle gets
- * smashed and he tumbles past it; wires and washing he slides under). Returns the last obstacle
- * he smashed, if any.
+ * Where he finally lies: where he is if he can (canLieAt), or else the nearest spot he can,
+ * either just short of an obstacle (he ran into it and bounced back off it) or just past it
+ * (his momentum carried him over it, or under wires). Nothing he passes moves. Returns the low
+ * obstacle he ran into, if that's what moved him.
  */
-function settle(p: Pursuer, obstacles: readonly Obstacle[], t: Tuning): Obstacle | null {
-  let smashed: Obstacle | null = null;
-  for (let n = 0; n < 4; n++) {
-    const far = p.x + t.bellyW / 2;
-    const next = obstacles.find((o) => !o.smashed && o.timed?.state !== 'gone' && o.box.x + o.box.w > p.x - t.bellyW / 2 && o.box.x < far + CLEAR_AHEAD);
-    if (!next) break;
-    if (next.box.y < t.bellyH) {
-      smash(p, next, t);
-      smashed = next;
-    } else {
-      p.x = Math.max(p.x, next.box.x + next.box.w + t.bellyW / 2 + TUMBLE);
-    }
+function settle(p: Pursuer, c: Chicken, obstacles: readonly Obstacle[], t: Tuning): Obstacle | null {
+  if (canLieAt(p.x, c, obstacles, t)) return null;
+  const half = t.bellyW / 2;
+  const cb = chickenBox(c, t);
+  const spots = [cb.x - half, cb.x + cb.w + HOP_ROOM + half];
+  for (const o of obstacles) {
+    const end = o.box.x + o.box.w;
+    spots.push(o.box.x - half, o.box.x - CLEAR_AHEAD - half, end + half, end + CLEAR_AHEAD + half);
   }
-  return smashed;
+  let best = Infinity;
+  for (const x of spots) {
+    if (Math.abs(x - p.x) < Math.abs(best - p.x) && canLieAt(x, c, obstacles, t)) best = x;
+  }
+  // Nowhere (never seen): stay put rather than jump somewhere strange.
+  if (best === Infinity) return null;
+  const from = p.x;
+  p.x = best;
+  // Did he run into something low just ahead of where he'd have lain?
+  return obstacles.find((o) => isLow(o, t) && o.timed?.state !== 'gone' && o.box.x + o.box.w > from - half && o.box.x < from + half + CLEAR_AHEAD) ?? null;
 }
 
 /** He lies down for at least `downFor` s of the chicken being past him. */
