@@ -374,9 +374,13 @@ export class ChaseScene extends Phaser.Scene {
   override update(_time: number, deltaMs: number) {
     const dt = deltaMs / 1000;
     this.clock += dt;
-    const frame = input.poll();
     const live = this.clock >= this.deafUntil;
-    const pressed = live && Object.values(frame.pressed).some(Boolean);
+    // Presses stay latched in `input` until read(). While playing, only a sim step reads them:
+    // on a 120 or 144 Hz screen most frames run no 60 Hz step at all, and reading every frame
+    // threw away the jumps pressed just before those frames (about half of them).
+    let frame: InputFrame | undefined;
+    const read = () => (frame ??= input.poll());
+    const pressed = () => live && Object.values(read().pressed).some(Boolean);
     let alpha = 1;
     this.tune();
     // Assist slows the whole chase (animations and bubbles too), not the cutscenes.
@@ -392,6 +396,7 @@ export class ChaseScene extends Phaser.Scene {
         alpha = this.stepper.advance(dt * debug.timeScale * speed, (first) => {
           if (this.flow !== 'play') return;
           this.resetPrev();
+          const frame = read();
           const f: InputFrame = debug.autopilot ? this.bot.next(this.run, this.t) : first && live ? frame : { held: frame.held, pressed: NO_PRESSES };
           this.run.god = debug.god;
           const vx = this.run.chicken.vx;
@@ -403,14 +408,14 @@ export class ChaseScene extends Phaser.Scene {
       case 'dead': {
         const since = this.clock - this.endedAt;
         if (since >= CARD_DELAY && !this.hud.cardShown) this.showCard();
-        else if (this.hud.cardShown && (pressed || (debug.autopilot && since > 1.5))) this.newAttempt();
+        else if (this.hud.cardShown && (pressed() || (debug.autopilot && since > 1.5))) this.newAttempt();
         break;
       }
       case 'cutscene': {
         const cs = this.cutscene!;
         // Hell mode skips them all by itself (the ending once the finish has sunk in).
         const hellSkip = this.hellMode && (cs.name === 'slipper' || cs.time >= HELL_FINISH_HOLD);
-        if (hellSkip || ((pressed || debug.autopilot) && session.seen.has(cs.name))) this.skipCutscene();
+        if (hellSkip || ((pressed() || debug.autopilot) && session.seen.has(cs.name))) this.skipCutscene();
         // In the ending, the husband and the dog stay where they fell (the cutscene moves the chicken).
         if (cs.name === 'ending') this.actors.update(this.run, this.positions(1), this.t, this.clock);
         cs.update(dt * debug.timeScale);
@@ -421,6 +426,10 @@ export class ChaseScene extends Phaser.Scene {
       case 'offline':
         break;
     }
+    // Every other frame drops the presses nobody read: the ones before the card can skip it
+    // (CARD_DELAY), and the ones in an attempt's first moment (START_DEAF).
+    const waiting = this.flow === 'play' && frame === undefined && this.clock >= this.deafUntil;
+    if (!waiting) read();
 
     this.render(alpha, dt);
   }
